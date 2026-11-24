@@ -6,6 +6,8 @@ import android.widget.Toast
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.integration.Step
+import com.bestassistant.skills.plan
+import com.bestassistant.skills.reply
 import com.fastsearch.FastSearchApp
 import com.fastsearch.R
 import com.fastsearch.data.Contact
@@ -88,11 +90,10 @@ class RoutineRunner(private val app: FastSearchApp) {
                 return false
             }
         }
-        return handle(app.commands.plan(command, contact), command, contact, speak, launch)
+        return handle(app.skills.plan(command, contact), command, contact, speak, launch)
     }
 
     private suspend fun handle(step: Step, command: Command, contact: Contact?, speak: Boolean, launch: (List<Intent>) -> Boolean): Boolean {
-        val responder = app.responder
         when (step) {
             is Step.Launch -> {
                 val found = step.lookup?.let { lookup -> withTimeoutOrNull(LOOKUP_TIMEOUT_MS) { lookup() } }.orEmpty()
@@ -102,10 +103,10 @@ class RoutineRunner(private val app: FastSearchApp) {
                     return false
                 }
                 step.then?.let { then -> app.appScope.launch { then() } }
-                say(step.spoken ?: responder.forCommand(command, contact), speak)
+                say(step.spoken ?: app.skills.reply(command, contact), speak)
                 return true
             }
-            is Step.Done -> say(step.spoken ?: responder.forCommand(command, contact, torchOn = app.commands.isTorchOn), speak)
+            is Step.Done -> say(step.spoken ?: app.skills.reply(command, contact), speak)
             is Step.Remote -> return handle(step.run(), command, contact, speak, launch)
             is Step.Failed -> say(step.message, speak)
             // A routine can't wait for an answer: "remind me" without a time is skipped.

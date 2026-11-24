@@ -1,6 +1,7 @@
 package com.bestassistant.device
 
 import com.bestassistant.commands.Command
+import com.bestassistant.skills.reply
 import com.fastsearch.FastSearchApp
 
 /**
@@ -47,7 +48,7 @@ class Answers(private val app: FastSearchApp) {
             } else {
                 responder.forMissedCalls(app.calls.missed(), app.calls.lastIncoming())
             }
-            else -> responder.forCommand(command)
+            else -> app.skills.reply(command)
         }
     }
 

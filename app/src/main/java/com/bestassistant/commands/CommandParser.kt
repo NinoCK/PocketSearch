@@ -1,5 +1,7 @@
 package com.bestassistant.commands
 
+import com.bestassistant.commands.route.Matcher
+import com.bestassistant.commands.route.Utterance
 import com.bestassistant.integration.RequestParser
 import com.bestassistant.integration.Slot
 import java.time.DayOfWeek
@@ -1378,6 +1380,41 @@ object CommandParser {
     private fun conversion(text: String): Command? = UnitConverter.parse(text)?.let(Command::Convert)
 
     private fun currency(text: String): Command? = Currencies.parse(text)
+
+    /**
+     * Stand-in for phase 3's matchers: the step of [parse] called [id] (its function's name), as a
+     * [Matcher] a skill can name as one of its own.
+     */
+    internal fun matcher(id: String): Matcher {
+        val match: (String, LocalDateTime) -> Command? = when (id) {
+            "routine" -> { text, _ -> routine(text) }
+            "youTube" -> { text, _ -> youTube(text) }
+            "reminder" -> { text, now -> reminder(text, now) }
+            "parking" -> { text, _ -> parking(text) }
+            "shareLocation" -> { text, _ -> shareLocation(text) }
+            "clockControls" -> { text, _ -> clockControls(text) }
+            "timer" -> { text, _ -> timer(text) }
+            "alarm" -> { text, now -> alarm(text, now) }
+            "flashlight" -> { text, _ -> flashlight(text) }
+            "volume" -> { text, _ -> volume(text) }
+            "phoneSettings" -> { text, _ -> phoneSettings(text) }
+            "battery" -> { text, _ -> battery(text) }
+            "media" -> { text, _ -> media(text) }
+            "music" -> { text, _ -> music(text) }
+            "camera" -> { text, _ -> camera(text) }
+            "navigate" -> { text, _ -> navigate(text) }
+            "call" -> { text, _ -> call(text) }
+            "message" -> { text, _ -> message(text) }
+            "panel" -> { text, _ -> panel(text) }
+            "webSearch" -> { text, _ -> webSearch(text) }
+            "openApp" -> { text, _ -> openApp(text) }
+            else -> throw IllegalArgumentException("No matcher called $id")
+        }
+        return object : Matcher {
+            override val id = id
+            override fun match(u: Utterance): Command? = match(u.text, u.now)
+        }
+    }
 
     private const val MAX_LENGTH = 160
     private const val MAX_TIMER_SECONDS = 24 * 3600

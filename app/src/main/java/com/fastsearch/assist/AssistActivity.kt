@@ -49,6 +49,8 @@ import com.bestassistant.language.AppLanguage
 import com.bestassistant.listen.ListenState
 import com.bestassistant.listen.VoiceInput
 import com.bestassistant.media.MusicPause
+import com.bestassistant.skills.plan
+import com.bestassistant.skills.reply
 import com.bestassistant.wake.WakeControl
 import com.bestassistant.wake.WakePhrase
 import kotlinx.coroutines.launch
@@ -437,7 +439,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
                 CallsUi.NeedsAccess -> if (fastSearch.calls.canRead()) null else responder.forCallsNeedAccess()
                 null -> null
             }
-            else -> responder.forCommand(command)
+            else -> fastSearch.skills.reply(command)
         }
     }
 
@@ -566,7 +568,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
             if (reply != null) say(reply) else pendingAnswer = command
             return
         }
-        when (val step = fastSearch.commands.plan(command, contact)) {
+        when (val step = fastSearch.skills.plan(command, contact)) {
             is Step.Launch -> {
                 haptic()
                 val lookup = step.lookup
@@ -629,7 +631,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
             is Step.Done -> {
                 haptic()
                 step.confirmation?.let(::toastText)
-                say(step.spoken ?: command?.let { fastSearch.responder.forCommand(it, contact, torchOn = fastSearch.commands.isTorchOn) })
+                say(step.spoken ?: command?.let { fastSearch.skills.reply(it, contact) })
                 dismissSignal++
             }
             is Step.Failed -> {
@@ -698,7 +700,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
             say(fastSearch.localized.getString(R.string.error_no_app))
             return
         }
-        say(step.spoken ?: fastSearch.responder.forCommand(command, contact))
+        say(step.spoken ?: fastSearch.skills.reply(command, contact))
         step.then?.let { then -> fastSearch.appScope.launch { then() } }
         step.confirmation?.let { confirmation ->
             // Clock intents with EXTRA_SKIP_UI show nothing; confirm and close ourselves.
