@@ -1,6 +1,8 @@
 package com.bestassistant.device
 
 import com.bestassistant.commands.Command
+import com.bestassistant.skills.answer
+import com.bestassistant.skills.reply
 import com.fastsearch.FastSearchApp
 
 /**
@@ -12,7 +14,6 @@ class Answers(private val app: FastSearchApp) {
     suspend fun answer(command: Command): String? {
         val responder = app.responder
         return when (command) {
-            is Command.Weather -> weather(command)
             is Command.Lookup -> {
                 val found = app.wikipedia.lookup(command.topic)
                 val article = found.getOrNull()
@@ -47,23 +48,7 @@ class Answers(private val app: FastSearchApp) {
             } else {
                 responder.forMissedCalls(app.calls.missed(), app.calls.lastIncoming())
             }
-            else -> responder.forCommand(command)
+            else -> app.skills.answer(command) ?: app.skills.reply(command)
         }
-    }
-
-    private suspend fun weather(command: Command.Weather): String {
-        val responder = app.responder
-        val imperial = app.preferences.settings.value.units.isImperial()
-        val place = command.place
-        val forecast = if (place == null) {
-            if (!app.location.hasPermission()) return responder.forWeatherNeedsLocation()
-            val here = app.location.current() ?: return responder.forWeatherUnavailable()
-            app.weather.forecast(here.latitude, here.longitude, null, imperial)
-        } else {
-            val found = app.weather.geocode(place)
-            val geo = found.getOrNull() ?: return if (found.isFailure) responder.forWeatherUnavailable() else responder.forWeatherNotFound(place)
-            app.weather.forecast(geo.latitude, geo.longitude, geo.name, imperial)
-        }
-        return forecast?.let { responder.forWeather(it, command.day) } ?: responder.forWeatherUnavailable()
     }
 }

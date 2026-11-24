@@ -82,6 +82,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.bestassistant.commands.Command
+import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.needsContact
 import com.fastsearch.R
 import com.fastsearch.assist.AgendaUi
 import com.fastsearch.assist.CallsUi
@@ -175,7 +177,7 @@ sealed interface ResultRow {
     }
 }
 
-fun buildRows(state: SearchUiState): List<ResultRow> = buildList {
+fun buildRows(state: SearchUiState, skills: SkillRegistry): List<ResultRow> = buildList {
     if (state.query.isEmpty()) {
         if (state.suggestedApps.isNotEmpty()) {
             add(ResultRow.Header(R.string.section_suggested))
@@ -196,7 +198,7 @@ fun buildRows(state: SearchUiState): List<ResultRow> = buildList {
         command is Command.Agenda || command == Command.NextEvent -> state.agenda?.let { add(ResultRow.Agenda(command, it)) }
         command == Command.MissedCalls -> state.calls?.let { add(ResultRow.Calls(command, it)) }
         command is Command.OpenApp -> Unit
-        command != null && command.needsContact -> state.commandContact?.let { add(ResultRow.CommandItem(command, it)) }
+        command != null && command.needsContact(skills) -> state.commandContact?.let { add(ResultRow.CommandItem(command, it)) }
         command != null -> add(ResultRow.CommandItem(command, null))
     }
     state.calculation?.let { add(ResultRow.Calculation(it)) }

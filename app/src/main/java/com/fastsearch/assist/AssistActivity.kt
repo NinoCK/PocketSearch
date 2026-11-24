@@ -49,6 +49,16 @@ import com.bestassistant.language.AppLanguage
 import com.bestassistant.listen.ListenState
 import com.bestassistant.listen.VoiceInput
 import com.bestassistant.media.MusicPause
+import com.bestassistant.skills.Requirement
+import com.bestassistant.skills.isInformation
+import com.bestassistant.skills.needsCallLog
+import com.bestassistant.skills.needsCalendar
+import com.bestassistant.skills.needsContact
+import com.bestassistant.skills.needsLocation
+import com.bestassistant.skills.plan
+import com.bestassistant.skills.reply
+import com.bestassistant.skills.usesMediaSession
+import com.bestassistant.skills.weather.WeatherSkill
 import com.bestassistant.wake.WakeControl
 import com.bestassistant.wake.WakePhrase
 import kotlinx.coroutines.launch
@@ -397,13 +407,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
     private fun replyFor(command: Command, state: SearchUiState): String? {
         val responder = fastSearch.responder
         return when (command) {
-            is Command.Weather -> when (val weather = state.weather) {
-                is WeatherUi.Ready -> responder.forWeather(weather.forecast, weather.day)
-                is WeatherUi.NotFound -> responder.forWeatherNotFound(weather.place)
-                is WeatherUi.NeedsLocation -> responder.forWeatherNeedsLocation()
-                is WeatherUi.Unavailable, is WeatherUi.NoFix -> responder.forWeatherUnavailable()
-                is WeatherUi.Loading, null -> null
-            }
+            is Command.Weather -> state.weather?.let(fastSearch.skills.get<WeatherSkill>()::fromLoaded)
             is Command.Lookup -> when (val wiki = state.wiki) {
                 is WikiUi.Ready -> responder.forArticle(wiki.article)
                 is WikiUi.NotFound -> responder.forArticleMissing(wiki.topic)
@@ -437,7 +441,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
                 CallsUi.NeedsAccess -> if (fastSearch.calls.canRead()) null else responder.forCallsNeedAccess()
                 null -> null
             }
-            else -> responder.forCommand(command)
+            else -> fastSearch.skills.reply(command)
         }
     }
 
@@ -466,7 +470,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
                 pendingSpoken = null
                 performTopHit(hit, null)
             }
-            state.command?.needsContact == true -> Unit // still looking up the person
+            state.command?.needsContact(fastSearch.skills) == true -> Unit // still looking up the person
             hit is TopHit.App && state.command is Command.OpenApp -> {
                 pendingSpoken = null
                 if (enabled) {
@@ -516,17 +520,18 @@ class AssistActivity : ComponentActivity(), SearchActions {
         }
         fun missing(permission: String) =
             ContextCompat.checkSelfPermission(this@AssistActivity, permission) != PackageManager.PERMISSION_GRANTED
-        if (command.needsCalendar) {
+        val skills = fastSearch.skills
+        if (command.needsCalendar(skills)) {
             if (missing(Manifest.permission.READ_CALENDAR)) add(Manifest.permission.READ_CALENDAR)
-            if (command is Command.AddEvent && missing(Manifest.permission.WRITE_CALENDAR)) add(Manifest.permission.WRITE_CALENDAR)
+            if (Requirement.CALENDAR_WRITE in skills.needs(command) && missing(Manifest.permission.WRITE_CALENDAR)) add(Manifest.permission.WRITE_CALENDAR)
         }
-        if (command.needsCallLog && missing(Manifest.permission.READ_CALL_LOG)) add(Manifest.permission.READ_CALL_LOG)
+        if (command.needsCallLog(skills) && missing(Manifest.permission.READ_CALL_LOG)) add(Manifest.permission.READ_CALL_LOG)
         // Exact location is asked for, but approximate will do (the reply then says how rough the spot is).
-        if (command.needsLocation && !fastSearch.location.hasPermission()) {
+        if (command.needsLocation(skills) && !fastSearch.location.hasPermission()) {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
             add(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
-        val notifies = command is Command.Remind
+        val notifies = Requirement.NOTIFICATIONS in skills.needs(command)
         if (notifies && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this@AssistActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -549,7 +554,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
         voice.cancel()
         // "pause" and "play ..." decide what plays; anything else gets the music back first.
         if (command is Command.PlayMusic || command == Command.Media(MediaAction.PAUSE)) music.forget() else music.resume()
-        if (command.usesMediaSession && !fastSearch.media.hasAccess()) {
+        if (command.usesMediaSession(fastSearch.skills) && !fastSearch.media.hasAccess()) {
             // One-time setup: Android's notification-access screen is what grants media control.
             say(fastSearch.localized.getString(R.string.error_media_access))
             start(fastSearch.media.accessIntent(), bounds)
@@ -559,14 +564,14 @@ class AssistActivity : ComponentActivity(), SearchActions {
             runRoutine(command)
             return
         }
-        if (command.isInformation) {
+        if (command.isInformation(fastSearch.skills)) {
             // Answers stay on screen; Enter or a tap reads them out (once they've loaded).
             haptic()
             val reply = replyFor(command, latestState)
             if (reply != null) say(reply) else pendingAnswer = command
             return
         }
-        when (val step = fastSearch.commands.plan(command, contact)) {
+        when (val step = fastSearch.skills.plan(command, contact)) {
             is Step.Launch -> {
                 haptic()
                 val lookup = step.lookup
@@ -629,7 +634,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
             is Step.Done -> {
                 haptic()
                 step.confirmation?.let(::toastText)
-                say(step.spoken ?: command?.let { fastSearch.responder.forCommand(it, contact, torchOn = fastSearch.commands.isTorchOn) })
+                say(step.spoken ?: command?.let { fastSearch.skills.reply(it, contact) })
                 dismissSignal++
             }
             is Step.Failed -> {
@@ -698,7 +703,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
             say(fastSearch.localized.getString(R.string.error_no_app))
             return
         }
-        say(step.spoken ?: fastSearch.responder.forCommand(command, contact))
+        say(step.spoken ?: fastSearch.skills.reply(command, contact))
         step.then?.let { then -> fastSearch.appScope.launch { then() } }
         step.confirmation?.let { confirmation ->
             // Clock intents with EXTRA_SKIP_UI show nothing; confirm and close ourselves.

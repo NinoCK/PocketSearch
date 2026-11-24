@@ -18,11 +18,9 @@ import com.bestassistant.commands.SettingsPanel
 import com.bestassistant.commands.Switch
 import com.bestassistant.commands.UnitConverter
 import com.bestassistant.commands.VolumeChange
-import com.bestassistant.commands.WeatherDay
 import com.bestassistant.device.TimeText
 import com.bestassistant.media.MediaControl
 import com.bestassistant.namedays.NameDayCalendar
-import com.bestassistant.weather.Forecast
 import com.bestassistant.wiki.Article
 import com.bestassistant.wiki.WikipediaClient
 import com.fastsearch.R
@@ -147,7 +145,8 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.OpenApp -> s(R.string.say_open_app, command.name)
         is Command.Convert -> forConversion(command.conversion)
         is Command.Clock -> forClock(command)
-        is Command.Weather, is Command.Lookup -> null // answered once their data arrives
+        is Command.Lookup -> null // answered once its data arrives
+        else -> error("${command::class.java.simpleName} is answered by its skill")
     }
 
     fun forApp(label: String) = s(R.string.say_open_app, label)
@@ -159,60 +158,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
     fun forNoApp(name: String) = s(R.string.say_no_app, name)
 
     fun forFailure(message: String) = message
-
-    // region Weather
-
-    fun forWeather(forecast: Forecast, day: WeatherDay): String {
-        val place = forecast.place?.substringBefore(',') ?: ""
-        val where = if (place.isNotEmpty()) s(R.string.say_in_place, place) else ""
-        val unit = context.getString(if (forecast.imperial) R.string.say_unit_f else R.string.say_unit_c)
-        val today = forecast.days.firstOrNull()
-        return when (day) {
-            WeatherDay.TOMORROW -> forecast.days.getOrNull(1)?.let { d ->
-                listOfNotNull(
-                    s(R.string.say_weather_tomorrow, where, condition(d.code), d.max.roundToInt(), d.min.roundToInt(), unit),
-                    rain(d.precipitation),
-                ).joinToString(" ")
-            } ?: now(forecast, where, unit)
-            WeatherDay.WEEK -> {
-                val days = forecast.days.take(WEEK_DAYS).drop(1)
-                val warmest = days.maxByOrNull { it.max }
-                val wettest = days.filter { (it.precipitation ?: 0) >= RAINY_PERCENT }.map { dayName(it.date.dayOfWeek) }
-                listOfNotNull(
-                    now(forecast, where, unit),
-                    warmest?.let { s(R.string.say_weather_warmest, dayName(it.date.dayOfWeek), it.max.roundToInt(), unit) },
-                    if (wettest.isEmpty()) s(R.string.say_weather_dry) else s(R.string.say_weather_rainy_days, list(wettest)),
-                ).joinToString(" ")
-            }
-            else -> listOfNotNull(
-                now(forecast, where, unit),
-                today?.let { s(R.string.say_weather_range, it.max.roundToInt(), it.min.roundToInt()) },
-                rain(today?.precipitation),
-            ).joinToString(" ")
-        }
-    }
-
-    fun forWeatherNotFound(place: String) = s(R.string.say_weather_not_found, place)
-    fun forWeatherUnavailable() = s(R.string.say_weather_unavailable)
-    fun forWeatherNeedsLocation() = s(R.string.say_weather_needs_location)
-
-    private fun now(f: Forecast, where: String, unit: String): String {
-        val feels = f.feelsLike.roundToInt()
-        val temperature = f.temperature.roundToInt()
-        val base = s(R.string.say_weather_now, where, temperature, unit, condition(f.code)).replace("  ", " ").trim()
-        return if (abs(feels - temperature) >= FEELS_LIKE_GAP) "$base ${s(R.string.say_weather_feels, feels)}" else base
-    }
-
-    private fun rain(percent: Int?): String? = when {
-        percent == null -> null
-        percent >= RAINY_PERCENT -> s(R.string.say_weather_rain, percent)
-        percent <= DRY_PERCENT -> s(R.string.say_weather_no_rain)
-        else -> s(R.string.say_weather_some_rain, percent)
-    }
-
-    private fun condition(code: Int): String = context.getString(WeatherWords.condition(code)).lowercase(Locale.getDefault())
-
-    // endregion
 
     // region Name days
 
@@ -488,8 +433,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
     private fun spokenHours(hours: Double): String = TimeText.spokenDuration(context, (hours * 3600).roundToInt())
 
-    private fun dayName(day: java.time.DayOfWeek) = day.getDisplayName(TextStyle.FULL, Locale.getDefault())
-
     private fun list(items: List<String>): String = when (items.size) {
         1 -> items[0]
         else -> items.dropLast(1).joinToString(", ") + " ${context.getString(R.string.say_and)} " + items.last()
@@ -524,10 +467,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
         /** "The next few days" (see CommandParser). */
         const val COMING_DAYS = 3
-        const val RAINY_PERCENT = 50
-        const val DRY_PERCENT = 10
-        const val FEELS_LIKE_GAP = 3
-        const val WEEK_DAYS = 7
 
         val unitNames = mapOf(
             "mm" to ("millimeter" to "millimeters"), "cm" to ("centimeter" to "centimeters"), "m" to ("meter" to "meters"),

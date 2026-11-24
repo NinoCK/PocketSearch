@@ -20,6 +20,9 @@ import com.bestassistant.phone.CallHistory
 import com.bestassistant.reminders.Reminders
 import com.bestassistant.routines.RoutineRunner
 import com.bestassistant.routines.Routines
+import com.bestassistant.skills.AppSkillHost
+import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.builtInSkills
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -83,6 +86,9 @@ class FastSearchApp : Application() {
     lateinit var routines: Routines
         private set
     val routineRunner by lazy { RoutineRunner(this) }
+
+    /** Every capability of the assistant, each in one place: which one serves a command, and how. */
+    val skills by lazy { SkillRegistry(builtInSkills(AppSkillHost(this))) }
 
     /** Answers to information requests, looked up on the spot (for routines). */
     val answers by lazy { Answers(this) }

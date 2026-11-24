@@ -169,10 +169,11 @@ class CommandRunner(
         is Command.Shuffle -> withPlayer { media.shuffle(command.on); Step.Done(null) }
         is Command.Repeat -> withPlayer { media.repeat(command.on); Step.Done(null) }
         // Shown inline or launched as an app result: nothing to run here.
-        is Command.OpenApp, is Command.Weather, is Command.Clock, is Command.Convert, is Command.Lookup,
+        is Command.OpenApp, is Command.Clock, is Command.Convert, is Command.Lookup,
         is Command.NameDays, is Command.NameDay, is Command.Battery, is Command.DaysUntil, is Command.WhatDay,
         is Command.Currency, is Command.Define, is Command.Spell, is Command.Agenda, Command.NextEvent, Command.MissedCalls,
         -> Step.Done(null)
+        else -> error("${command::class.java.simpleName} is run by its skill")
     }
 
     // region Clock, chance

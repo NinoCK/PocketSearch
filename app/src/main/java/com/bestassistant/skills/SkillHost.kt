@@ -1,0 +1,31 @@
+package com.bestassistant.skills
+
+import com.bestassistant.device.CommandRunner
+import com.bestassistant.speech.Responder
+import com.bestassistant.weather.DeviceLocation
+import com.bestassistant.weather.WeatherClient
+import com.fastsearch.FastSearchApp
+
+/** What skills use of the app: its words, data sources and settings, reached when a skill runs. */
+interface SkillHost {
+    val texts: Texts
+    val weather: WeatherClient
+    val location: DeviceLocation
+
+    /** Temperatures in Fahrenheit, as chosen in settings. */
+    val imperial: Boolean
+
+    /** Run and answer the commands not yet moved into skills of their own ([LegacySkill]). */
+    val commands: CommandRunner
+    val responder: Responder
+}
+
+/** The app's [SkillHost]. */
+class AppSkillHost(private val app: FastSearchApp) : SkillHost {
+    override val texts: Texts = ResourceTexts { app.localized }
+    override val weather: WeatherClient get() = app.weather
+    override val location: DeviceLocation get() = app.location
+    override val imperial: Boolean get() = app.preferences.settings.value.units.isImperial()
+    override val commands: CommandRunner get() = app.commands
+    override val responder: Responder get() = app.responder
+}

@@ -11,6 +11,11 @@ import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.phone.PhoneCall
+import com.bestassistant.skills.isConfident
+import com.bestassistant.skills.isInformation
+import com.bestassistant.skills.isSelfContained
+import com.bestassistant.skills.needsContact
+import com.bestassistant.skills.weather.WeatherSkill
 import com.bestassistant.weather.Forecast
 import com.bestassistant.wiki.Article
 import com.bestassistant.wiki.Definition
@@ -152,6 +157,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private val calendarPermission = MutableStateFlow(app.calendar.canRead())
     private val callLogPermission = MutableStateFlow(app.calls.canRead())
     private val settings = app.preferences.settings
+    private val skills = app.skills
 
     fun onQueryChange(text: String) {
         query.value = text
@@ -192,7 +198,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private val suggestions = combine(query, settings.map { it.webSuggestions }.distinctUntilChanged()) { q, enabled ->
         q.trim() to enabled
     }.transformLatest { (q, enabled) ->
-        if (q.isEmpty() || !enabled || Calculator.evaluate(q) != null || CommandParser.parse(q)?.isConfident == true) {
+        if (q.isEmpty() || !enabled || Calculator.evaluate(q) != null || CommandParser.parse(q)?.isConfident(skills) == true) {
             emit(emptyList())
         } else {
             delay(90) // coalesce fast typing
@@ -223,35 +229,13 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
                 emit(null)
                 return@transformLatest
             }
-            val day = command.day
-            val place = command.place
-            if (place == null) {
-                if (!request.located) {
-                    emit(WeatherUi.NeedsLocation(day))
-                    return@transformLatest
-                }
-                emit(WeatherUi.Loading(null, day))
-                val position = app.location.current()
-                if (position == null) {
-                    emit(WeatherUi.NoFix(day))
-                    return@transformLatest
-                }
-                val forecast = app.weather.forecast(position.latitude, position.longitude, null, request.imperial)
-                emit(forecast?.let { WeatherUi.Ready(it, day) } ?: WeatherUi.Unavailable(day))
-            } else {
-                emit(WeatherUi.Loading(place, day))
-                delay(350) // don't geocode every keystroke of "weather in lon..."
-                val found = app.weather.geocode(place)
-                val geo = found.getOrNull()
-                when {
-                    found.isFailure -> emit(WeatherUi.Unavailable(day))
-                    geo == null -> emit(WeatherUi.NotFound(place, day))
-                    else -> {
-                        val forecast = app.weather.forecast(geo.latitude, geo.longitude, geo.name, request.imperial)
-                        emit(forecast?.let { WeatherUi.Ready(it, day) } ?: WeatherUi.Unavailable(day))
-                    }
-                }
+            if (command.place == null && !request.located) {
+                emit(WeatherUi.NeedsLocation(command.day))
+                return@transformLatest
             }
+            emit(WeatherUi.Loading(command.place, command.day))
+            if (command.place != null) delay(350) // don't geocode every keystroke of "weather in lon..."
+            emit(skills.get<WeatherSkill>().load(command, request.imperial, request.located))
         }
 
     private val wiki = combine(
@@ -361,7 +345,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             s.filter { it.lowercase() != normalizedQuery }.take(MAX_SUGGESTIONS)
         }
         val command = l.command
-        val commandContact = if (command?.needsContact == true) c.firstOrNull { it.number != null } else null
+        val commandContact = if (command?.needsContact(skills) == true) c.firstOrNull { it.number != null } else null
         SearchUiState(
             query = l.query,
             suggestedApps = l.suggested,
@@ -375,7 +359,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             engine = st.engine,
             // "timer 5 min" isn't looking for a person; "call mom" is.
             showContactsPrompt = st.searchContacts && !contactsPermission.value && l.query.length >= 2 &&
-                command?.isConfident != true,
+                command?.isConfident(skills) != true,
             command = command,
             commandContact = commandContact,
             weather = extras.weather,
@@ -430,9 +414,9 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         if (local.query.isEmpty()) return null
         val command = local.command
         return when {
-            command != null && command.isSelfContained -> TopHit.Run(command)
+            command != null && command.isSelfContained(skills) -> TopHit.Run(command)
             command != null && commandContact != null -> TopHit.Reach(command, commandContact)
-            command != null && command.isInformation -> TopHit.Info(command)
+            command != null && command.isInformation(skills) -> TopHit.Info(command)
             local.calculation != null -> TopHit.Calculation(local.calculation)
             local.url != null -> TopHit.Url(local.url)
             local.apps.isNotEmpty() && local.bestAppScore >= FuzzyMatcher.TYPO -> TopHit.App(local.apps.first())
