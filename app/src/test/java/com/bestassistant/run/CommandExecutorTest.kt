@@ -3,6 +3,7 @@ package com.bestassistant.run
 import android.content.Intent
 import com.bestassistant.commands.Command
 import com.bestassistant.integration.Step
+import com.bestassistant.routines.RoutineSurface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -217,5 +218,55 @@ class CommandExecutorTest {
         assertEquals(listOf<String?>(null), surface.said)
         assertEquals(listOf("Added"), surface.shown)
         assertEquals(1, surface.done)
+    }
+
+    /** A routine's surface over [overlay] (null once it has closed), starting apps itself after that. */
+    private class RoutineRun(val overlay: FakeSurface = FakeSurface(), speaks: Boolean = true) {
+        var overlayOpen = true
+        val inBackground = mutableListOf<List<Intent>>()
+        val spoken = mutableListOf<String>()
+        val shown = mutableListOf<String>()
+        val surface = RoutineSurface(
+            overlay = { overlay.takeIf { overlayOpen } },
+            inBackground = { intents -> inBackground += intents; true },
+            speaks = speaks,
+            speak = { text, then -> spoken += text; then() },
+            showLong = { text -> shown += text },
+        )
+    }
+
+    @Test
+    fun launchesWhenSurfaceIsGone() = runBlocking {
+        val routine = RoutineRun()
+        val executor = executor(Step.Launch(listOf(plain), spoken = "Here's the map."))
+        // While the overlay is open, the app opens over it.
+        assertTrue(executor.executeAndWait(command, null, routine.surface))
+        assertEquals(1, routine.overlay.started.size)
+        // A later step, after the overlay has closed: the app still opens, from the background, and the reply is still said.
+        routine.overlayOpen = false
+        assertTrue(executor.executeAndWait(command, null, routine.surface))
+        assertEquals(1, routine.overlay.started.size)
+        assertEquals(1, routine.inBackground.size)
+        assertSame(plain, routine.inBackground[0][0])
+        assertEquals(listOf("Here's the map.", "Here's the map."), routine.spoken)
+    }
+
+    @Test
+    fun routineStepsDontConfirmOrClose() = runBlocking {
+        val routine = RoutineRun()
+        executor(Step.Done("Torch on", spoken = "The torch is on.")).executeAndWait(command, null, routine.surface)
+        assertEquals(listOf("The torch is on."), routine.spoken)
+        // No toast, no haptic, and the overlay stays open for the next step.
+        assertTrue(routine.overlay.shown.isEmpty())
+        assertEquals(0, routine.overlay.done)
+        assertEquals(0, routine.overlay.acknowledged)
+    }
+
+    @Test
+    fun routineRepliesAreShownWhenNotSpoken() = runBlocking {
+        val routine = RoutineRun(speaks = false)
+        executor(Step.Failed("No torch on this phone.")).executeAndWait(command, null, routine.surface)
+        assertEquals(listOf("No torch on this phone."), routine.shown)
+        assertTrue(routine.spoken.isEmpty())
     }
 }

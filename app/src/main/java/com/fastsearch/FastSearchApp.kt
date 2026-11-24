@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import com.bestassistant.calendar.CalendarStore
+import com.bestassistant.commands.Command
+import com.bestassistant.commands.CommandParser
 import com.bestassistant.device.Answers
 import com.bestassistant.device.CommandRunner
 import com.bestassistant.integrations.AppIntegrationHost
@@ -83,7 +85,10 @@ class FastSearchApp : Application() {
     /** "Good morning" and the like: the user's routines, and what runs them. */
     lateinit var routines: Routines
         private set
-    val routineRunner by lazy { RoutineRunner(this) }
+    val routineRunner by lazy { RoutineRunner(this, parse) }
+
+    /** What a request asks for, for what reads requests outside the search screen (routines, their permissions). */
+    val parse: (String) -> Command? = { CommandParser.parse(it) }
 
     /** Answers to information requests, looked up on the spot (for routines). */
     val answers by lazy { Answers(this) }

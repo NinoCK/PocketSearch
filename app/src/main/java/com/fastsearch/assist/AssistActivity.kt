@@ -580,19 +580,14 @@ class AssistActivity : ComponentActivity(), SearchActions {
         toastText(getString(R.string.routine_running, routine.name))
         // A routine that plays music decides about the music itself; otherwise it comes back at the end.
         val playsMusic = routine.steps.any { step ->
-            CommandParser.parse(step).let { it is Command.PlayMusic || it is Command.Media }
+            fastSearch.parse(step).let { it is Command.PlayMusic || it is Command.Media }
         }
         if (playsMusic) music.forget()
         fastSearch.routineRunner.start(
             routine,
             speak = speaks,
-            launch = { intents ->
-                if (isDestroyed) {
-                    intents.any { intent -> runCatching { applicationContext.startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
-                } else {
-                    startFirst(intents, null)
-                }
-            },
+            // Apps open over the overlay while it's open; once it has closed, the runner opens them itself.
+            overlay = { if (isDestroyed) null else Overlay(null) },
         ) { openedApp, finished ->
             if (!playsMusic) music.resume()
             if (finished && !openedApp && !isFinishing) dismissSignal++
