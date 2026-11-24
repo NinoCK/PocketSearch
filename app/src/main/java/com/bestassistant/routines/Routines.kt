@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.core.content.edit
 import com.bestassistant.commands.CommandParser
+import com.bestassistant.commands.match.RoutineTrigger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,16 +38,12 @@ data class Routine(val id: String, val phrases: List<String>, val steps: List<St
     }
 }
 
-/** The user's routines, kept on the phone; their phrases are taught to the [CommandParser]. */
+/** The user's routines, kept on the phone; the app's router is built from their [triggers]. */
 class Routines(context: Context) {
 
     private val prefs = context.getSharedPreferences("routines", Context.MODE_PRIVATE)
     private val state = MutableStateFlow(read())
     val all: StateFlow<List<Routine>> = state.asStateFlow()
-
-    init {
-        publish()
-    }
 
     fun find(name: String): Routine? = state.value.firstOrNull { it.isUsable && it.name.equals(name, ignoreCase = true) }
 
@@ -74,7 +71,6 @@ class Routines(context: Context) {
             )
         }
         prefs.edit { putString(KEY, array.toString()) }
-        publish()
     }
 
     private fun read(): List<Routine> = runCatching {
@@ -87,13 +83,12 @@ class Routines(context: Context) {
 
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }
 
-    private fun publish() {
-        CommandParser.routines = state.value.filter { it.isUsable }.map { routine ->
-            CommandParser.RoutineTrigger(routine.name, routine.phrases.map(CommandParser::normalize).filter { it.isNotEmpty() }.toSet())
+    companion object {
+        /** What runs each usable routine of [routines]: its phrases, the way requests are matched. */
+        fun triggers(routines: List<Routine>): List<RoutineTrigger> = routines.filter { it.isUsable }.map { routine ->
+            RoutineTrigger(routine.name, routine.phrases.map(CommandParser::normalize).filter { it.isNotEmpty() }.toSet())
         }
-    }
 
-    private companion object {
-        const val KEY = "routines"
+        private const val KEY = "routines"
     }
 }

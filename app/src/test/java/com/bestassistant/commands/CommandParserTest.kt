@@ -1,5 +1,8 @@
 package com.bestassistant.commands
 
+import com.bestassistant.commands.route.CommandRouter
+import com.bestassistant.commands.route.MatcherOrder
+import com.bestassistant.integration.RequestParser
 import com.bestassistant.integrations.homeassistant.DeviceKind
 import com.bestassistant.integrations.homeassistant.DeviceSetting
 import com.bestassistant.integrations.homeassistant.DeviceVerb
@@ -21,12 +24,10 @@ import com.bestassistant.integrations.jellyfin.SubtitleRequest
 import com.bestassistant.integrations.tasker.TaskRequest
 import com.bestassistant.integrations.tasker.TaskRequests
 import com.bestassistant.integrations.tasker.TaskerIntegration
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -36,18 +37,10 @@ class CommandParserTest {
     /** Saturday 17 Oct 2026, 08:15 in the morning. */
     private val morning = LocalDateTime.of(2026, 10, 17, 8, 15)
 
-    private fun parse(text: String, now: LocalDateTime = morning) = CommandParser.parse(text, now)
+    /** The installed integrations, in the order they're asked: Home Assistant, as most of these sentences assume. */
+    private var installed: List<Pair<String, RequestParser>> = listOf(HomeAssistantIntegration.ID to HomeRequests)
 
-    /** With the Home Assistant integration installed, as most of these sentences assume. */
-    @Before
-    fun installHomeAssistant() {
-        CommandParser.integrations = listOf(CommandParser.Installed(HomeAssistantIntegration.ID, HomeRequests))
-    }
-
-    @After
-    fun uninstall() {
-        CommandParser.integrations = emptyList()
-    }
+    private fun parse(text: String, now: LocalDateTime = morning) = CommandRouter(MatcherOrder.installed(installed)).parse(text, now)
 
     private fun smartHome(text: String, group: HomeGroup? = null, setting: DeviceSetting? = null) =
         Command.Integration(HomeAssistantIntegration.ID, HomeRequest(text, group, setting))
@@ -338,7 +331,7 @@ class CommandParserTest {
 
     /** With Tasker installed too, ahead of Home Assistant as in the app. */
     private fun installTasker() {
-        CommandParser.integrations = listOf(CommandParser.Installed(TaskerIntegration.ID, TaskRequests)) + CommandParser.integrations
+        installed = listOf(TaskerIntegration.ID to TaskRequests) + installed
     }
 
     private fun task(name: String) = Command.Integration(TaskerIntegration.ID, TaskRequest(name))
@@ -369,10 +362,10 @@ class CommandParserTest {
     /** With Tasker and Jellyfin installed too, in the app's order, and a library with one movie PocketSearch knows by name. */
     private fun installJellyfin() {
         val library = Library().apply { set(listOf("Inception")) }
-        CommandParser.integrations = listOf(
-            CommandParser.Installed(TaskerIntegration.ID, TaskRequests),
-            CommandParser.Installed(JellyfinIntegration.ID, JellyfinRequests({ true }, library)),
-        ) + CommandParser.integrations
+        installed = listOf(
+            TaskerIntegration.ID to TaskRequests,
+            JellyfinIntegration.ID to JellyfinRequests({ true }, library),
+        ) + installed
     }
 
     private fun jellyfin(text: String) = (parse(text) as? Command.Integration)?.takeIf { it.integration == JellyfinIntegration.ID }?.request
@@ -543,7 +536,7 @@ class CommandParserTest {
 
     @Test
     fun withoutHomeAssistantInstalled() {
-        CommandParser.integrations = emptyList()
+        installed = emptyList()
         assertTrue(parse("turn off all the lights") !is Command.Integration)
         assertTrue(parse("is the front door locked") !is Command.Integration)
         assertEquals(Command.Flashlight(Switch.ON), parse("turn on the flashlight"))

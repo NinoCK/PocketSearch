@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import com.bestassistant.calendar.CalendarStore
+import com.bestassistant.commands.route.CommandRouter
 import com.bestassistant.device.Answers
 import com.bestassistant.device.CommandRunner
 import com.bestassistant.integrations.AppIntegrationHost
@@ -35,6 +36,7 @@ import com.fastsearch.data.UsageStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.StateFlow
 
 class FastSearchApp : Application() {
 
@@ -84,6 +86,13 @@ class FastSearchApp : Application() {
         private set
     val routineRunner by lazy { RoutineRunner(this) }
 
+    /**
+     * What requests mean, with the [integrations] and [routines] installed now: built in [onCreate]
+     * from what is installed, so the very first request already knows them, and again when they change.
+     */
+    lateinit var router: StateFlow<CommandRouter>
+        private set
+
     /** Answers to information requests, looked up on the spot (for routines). */
     val answers by lazy { Answers(this) }
 
@@ -99,8 +108,8 @@ class FastSearchApp : Application() {
         contacts = ContactRepository(this)
         location = DeviceLocation(this)
         media = MediaControl(this)
-        val host = AppIntegrationHost(this, { localized }, appScope)
-        // Jellyfin before Home Assistant: "pause the movie", "turn on subtitles" are what's playing, not a device.
+        val host = AppIntegrationHost(this, { localized }, appScope, understands = { router.value.parse(it) != null })
+        // Their requests are matched in Integrations.ORDER, whatever the order here.
         integrations = Integrations(
             this, host,
             listOf(TaskerIntegration(host), JellyfinIntegration(host), HomeAssistantIntegration(host), SpotifyIntegration(host)),
@@ -111,8 +120,9 @@ class FastSearchApp : Application() {
         calls = CallHistory(this)
         exchangeRates = ExchangeRates(this)
         routines = Routines(this)
+        router = installedRouters(integrations.installed, routines.all, appScope)
         commands = CommandRunner(
-            this, { localized }, media,
+            this, { localized }, media, router = { router.value },
             settings = { preferences.settings.value }, integrations = integrations,
             location = location, reminders = reminders, parking = parking,
             calendar = calendar, calls = calls,

@@ -42,7 +42,6 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.bestassistant.commands.Command
-import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.MediaAction
 import com.bestassistant.integration.Step
 import com.bestassistant.language.AppLanguage
@@ -511,7 +510,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
     private fun missingPermissions(command: Command): List<String> = buildList {
         if (command is Command.Routine) {
             val steps = fastSearch.routines.find(command.name)?.steps.orEmpty()
-            steps.mapNotNull { CommandParser.parse(it) }.filter { it !is Command.Routine }.flatMap(::missingPermissions).distinct().let(::addAll)
+            steps.mapNotNull { fastSearch.router.value.parse(it) }.filter { it !is Command.Routine }.flatMap(::missingPermissions).distinct().let(::addAll)
             return@buildList
         }
         fun missing(permission: String) =
@@ -604,7 +603,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
         toastText(getString(R.string.routine_running, routine.name))
         // A routine that plays music decides about the music itself; otherwise it comes back at the end.
         val playsMusic = routine.steps.any { step ->
-            CommandParser.parse(step).let { it is Command.PlayMusic || it is Command.Media }
+            fastSearch.router.value.parse(step).let { it is Command.PlayMusic || it is Command.Media }
         }
         if (playsMusic) music.forget()
         fastSearch.routineRunner.start(

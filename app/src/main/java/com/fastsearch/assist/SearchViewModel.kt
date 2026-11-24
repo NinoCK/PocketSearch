@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bestassistant.calendar.CalendarEvent
 import com.bestassistant.commands.Command
-import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.phone.PhoneCall
 import com.bestassistant.weather.Forecast
@@ -146,6 +145,9 @@ data class SearchUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
 
+    /** What [q] asks for, with what is installed now. */
+    private fun parse(q: String): Command? = app.router.value.parse(q)
+
     private val query = MutableStateFlow("")
     private val contactsPermission = MutableStateFlow(app.contacts.hasPermission())
     private val locationPermission = MutableStateFlow(app.location.hasPermission())
@@ -166,7 +168,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     }
 
     fun recordLaunch(entry: AppEntry) {
-        app.usage.recordLaunch(entry.key, FuzzyMatcher.normalize(appQuery(query.value)).replace(" ", ""))
+        app.usage.recordLaunch(entry.key, FuzzyMatcher.normalize(appQuery(query.value, parse(query.value))).replace(" ", ""))
     }
 
     private data class Local(
@@ -184,7 +186,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         .flowOn(Dispatchers.Default)
 
     private val contacts = combine(query, contactsPermission, settings.map { it.searchContacts }.distinctUntilChanged()) { q, granted, enabled ->
-        Triple(contactQuery(q.trim()), granted, enabled)
+        Triple(q.trim().let { contactQuery(it, parse(it)) }, granted, enabled)
     }.transformLatest { (q, granted, enabled) ->
         if (q.isEmpty() || !granted || !enabled) emit(emptyList()) else emit(app.contacts.search(q))
     }
@@ -192,7 +194,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private val suggestions = combine(query, settings.map { it.webSuggestions }.distinctUntilChanged()) { q, enabled ->
         q.trim() to enabled
     }.transformLatest { (q, enabled) ->
-        if (q.isEmpty() || !enabled || Calculator.evaluate(q) != null || CommandParser.parse(q)?.isConfident == true) {
+        if (q.isEmpty() || !enabled || Calculator.evaluate(q) != null || parse(q)?.isConfident == true) {
             emit(emptyList())
         } else {
             delay(90) // coalesce fast typing
@@ -204,7 +206,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         q.trim() to enabled
     }.transformLatest { (q, enabled) ->
         emit(null)
-        if (enabled && q.length >= 3 && Calculator.evaluate(q) == null && CommandParser.parse(q) == null) {
+        if (enabled && q.length >= 3 && Calculator.evaluate(q) == null && parse(q) == null) {
             delay(450) // only ask once the user pauses
             emit(app.web.instantAnswer(q))
         }
@@ -213,7 +215,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private data class WeatherRequest(val command: Command.Weather?, val enabled: Boolean, val imperial: Boolean, val located: Boolean)
 
     private val weather = combine(
-        query.map { CommandParser.parse(it) as? Command.Weather }.distinctUntilChanged(),
+        query.map { parse(it) as? Command.Weather }.distinctUntilChanged(),
         settings.map { it.weather to it.units.isImperial() }.distinctUntilChanged(),
         locationPermission,
     ) { command, (enabled, imperial), located -> WeatherRequest(command, enabled, imperial, located) }
@@ -255,7 +257,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
 
     private val wiki = combine(
-        query.map { CommandParser.parse(it) as? Command.Lookup }.distinctUntilChanged(),
+        query.map { parse(it) as? Command.Lookup }.distinctUntilChanged(),
         settings.map { it.wikipedia }.distinctUntilChanged(),
     ) { command, enabled -> command.takeIf { enabled } }
         .transformLatest { command ->
@@ -277,7 +279,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
 
     /** What the query asks for, worked out once for the answer cards below. */
-    private val parsed = query.map { CommandParser.parse(it) }.flowOn(Dispatchers.Default).distinctUntilChanged()
+    private val parsed = query.map { parse(it) }.flowOn(Dispatchers.Default).distinctUntilChanged()
 
     private val currency = parsed.map { it as? Command.Currency }.distinctUntilChanged().transformLatest { command ->
         if (command == null) {
@@ -398,7 +400,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             return Local(query = q, suggested = suggested)
         }
 
-        val command = CommandParser.parse(q)
+        val command = parse(q)
         // "open spotify" ranks apps by "spotify".
         val normalized = FuzzyMatcher.normalize((command as? Command.OpenApp)?.name ?: q)
         val compact = normalized.replace(" ", "")
@@ -446,15 +448,15 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         private const val MAX_APPS = 10
         private const val MAX_SUGGESTIONS = 5
 
-        /** What contacts are searched for: the name in "call mom", otherwise the query. */
-        private fun contactQuery(q: String): String = when (val command = CommandParser.parse(q)) {
+        /** What contacts are searched for: the name in "call mom" ([command]), otherwise the query. */
+        private fun contactQuery(q: String, command: Command?): String = when (command) {
             is Command.Call -> command.who
             is Command.Message -> command.who
             is Command.ShareLocation -> command.who
             else -> q
         }
 
-        private fun appQuery(q: String): String = (CommandParser.parse(q) as? Command.OpenApp)?.name ?: q
+        private fun appQuery(q: String, command: Command?): String = (command as? Command.OpenApp)?.name ?: q
 
         private val urlPattern = Regex(
             "^(https?://)?(localhost|([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,24})(:\\d{1,5})?(/\\S*)?$",

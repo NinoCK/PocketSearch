@@ -2,6 +2,16 @@ package com.bestassistant.commands.route
 
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.Switch
+import com.bestassistant.commands.match.IntegrationMatcher
+import com.bestassistant.device.planIntegration
+import com.bestassistant.integration.Integration
+import com.bestassistant.integration.Request
+import com.bestassistant.integration.RequestParser
+import com.bestassistant.integration.Setting
+import com.bestassistant.integration.Slot
+import com.bestassistant.integration.Step
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -44,5 +54,35 @@ class CommandRouterTest {
         assertEquals(listOf("timer", "for", "twenty-five", "minutes"), u.words)
         assertEquals("timer for 25 minutes", u.digitized)
         assertEquals(morning, u.now)
+    }
+
+    /** A request only the integration "lights" understands: "lights up". */
+    private object LightsUp : Request
+
+    private class Lights : Integration {
+        override val id = "lights"
+        override val name = "Lights"
+        override val description = ""
+        override val icon = 0
+        override val summary: Flow<String> = emptyFlow()
+        override fun settings(): List<Setting> = emptyList()
+        override val parser = RequestParser { text, slot -> LightsUp.takeIf { slot == Slot.EARLY && text == "lights up" } }
+        override fun plan(request: Request): Step = Step.Done("Lights up")
+    }
+
+    @Test
+    fun removedIntegration() {
+        val lights = Lights()
+        var installed = listOf<Integration>(lights)
+        fun router() = CommandRouter(installed.map { IntegrationMatcher(it.id, it.parser!!, Slot.EARLY) })
+        fun plan(command: Command.Integration) = planIntegration(command, { id -> installed.firstOrNull { it.id == id } }) { "removed" }
+
+        // On screen while it's installed.
+        val command = router().parse("lights up", morning) as Command.Integration
+        assertEquals(Step.Done("Lights up"), plan(command))
+        // Removed before it runs: the router no longer understands it, and running it says so.
+        installed = emptyList()
+        assertNull(router().parse("lights up", morning))
+        assertEquals(Step.Failed("removed"), plan(command))
     }
 }

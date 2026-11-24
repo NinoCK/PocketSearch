@@ -3,12 +3,17 @@ package com.bestassistant.commands.route
 import com.bestassistant.commands.match.CalendarMatchers
 import com.bestassistant.commands.match.ClockMatchers
 import com.bestassistant.commands.match.DeviceMatchers
+import com.bestassistant.commands.match.IntegrationMatcher
 import com.bestassistant.commands.match.KnowledgeMatchers
 import com.bestassistant.commands.match.MediaMatchers
 import com.bestassistant.commands.match.PeopleMatchers
 import com.bestassistant.commands.match.PlaceMatchers
 import com.bestassistant.commands.match.ReminderMatchers
+import com.bestassistant.commands.match.RoutineMatcher
+import com.bestassistant.commands.match.RoutineTrigger
 import com.bestassistant.commands.match.SearchMatchers
+import com.bestassistant.integration.RequestParser
+import com.bestassistant.integration.Slot
 
 /**
  * The order matchers are asked in, which decides between two that accept the same words. Each
@@ -17,6 +22,17 @@ import com.bestassistant.commands.match.SearchMatchers
  * phrase two matchers claim today, and fails when a new one appears.
  */
 object MatcherOrder {
+
+    /**
+     * [builtIn] with each of [parsers] (an integration's id and its parser, in the order they're
+     * asked) at both slots, and the user's [routines].
+     */
+    fun installed(parsers: List<Pair<String, RequestParser>>, routines: List<RoutineTrigger> = emptyList()): List<Matcher> =
+        builtIn(
+            parsers.map { (id, parser) -> IntegrationMatcher(id, parser, Slot.EARLY) },
+            parsers.map { (id, parser) -> IntegrationMatcher(id, parser, Slot.LATE) },
+            RoutineMatcher(routines),
+        )
 
     /**
      * PocketSearch's own matchers, the user's [routines] first, and the installed integrations':

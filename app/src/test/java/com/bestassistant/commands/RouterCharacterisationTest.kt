@@ -1,5 +1,8 @@
 package com.bestassistant.commands
 
+import com.bestassistant.commands.match.RoutineTrigger
+import com.bestassistant.commands.route.CommandRouter
+import com.bestassistant.commands.route.MatcherOrder
 import com.bestassistant.integrations.homeassistant.HomeAssistantIntegration
 import com.bestassistant.integrations.homeassistant.HomeRequests
 import com.bestassistant.integrations.jellyfin.JellyfinIntegration
@@ -7,9 +10,7 @@ import com.bestassistant.integrations.jellyfin.JellyfinRequests
 import com.bestassistant.integrations.jellyfin.Library
 import com.bestassistant.integrations.tasker.TaskRequests
 import com.bestassistant.integrations.tasker.TaskerIntegration
-import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.time.LocalDateTime
@@ -26,24 +27,18 @@ class RouterCharacterisationTest {
     private val now = LocalDateTime.of(2026, 10, 17, 8, 15)
 
     /** Tasker, Jellyfin (knowing one movie) and Home Assistant, in the app's order, and one routine. */
-    @Before
-    fun install() {
-        val library = Library().apply { set(listOf("Inception")) }
-        CommandParser.integrations = listOf(
-            CommandParser.Installed(TaskerIntegration.ID, TaskRequests),
-            CommandParser.Installed(JellyfinIntegration.ID, JellyfinRequests({ true }, library)),
-            CommandParser.Installed(HomeAssistantIntegration.ID, HomeRequests),
-        )
-        CommandParser.routines = listOf(CommandParser.RoutineTrigger("Good morning", setOf("good morning", "morning routine")))
-    }
+    private val router = CommandRouter(
+        MatcherOrder.installed(
+            listOf(
+                TaskerIntegration.ID to TaskRequests,
+                JellyfinIntegration.ID to JellyfinRequests({ true }, Library().apply { set(listOf("Inception")) }),
+                HomeAssistantIntegration.ID to HomeRequests,
+            ),
+            listOf(RoutineTrigger("Good morning", setOf("good morning", "morning routine"))),
+        ),
+    )
 
-    @After
-    fun uninstall() {
-        CommandParser.integrations = emptyList()
-        CommandParser.routines = emptyList()
-    }
-
-    private fun meaning(phrase: String): String = CommandParser.parse(phrase, now)?.toString() ?: "SEARCH"
+    private fun meaning(phrase: String): String = router.parse(phrase, now)?.toString() ?: "SEARCH"
 
     @Test
     fun everyPhraseMeansWhatItDid() {

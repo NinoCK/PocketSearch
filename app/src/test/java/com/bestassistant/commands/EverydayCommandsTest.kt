@@ -1,11 +1,12 @@
 package com.bestassistant.commands
 
+import com.bestassistant.commands.match.RoutineTrigger
+import com.bestassistant.commands.route.CommandRouter
+import com.bestassistant.commands.route.MatcherOrder
 import com.bestassistant.integrations.homeassistant.HomeAssistantIntegration
 import com.bestassistant.integrations.homeassistant.HomeRequests
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -17,19 +18,12 @@ class EverydayCommandsTest {
     private val morning = LocalDateTime.of(2026, 10, 17, 8, 15)
     private val today = morning.toLocalDate()
 
-    private fun parse(text: String, now: LocalDateTime = morning) = CommandParser.parse(text, now)
+    /** The user's routines; none unless a test sets some up. */
+    private var routines = emptyList<RoutineTrigger>()
 
     /** With Home Assistant installed, so none of these end up as smart-home requests. */
-    @Before
-    fun installHomeAssistant() {
-        CommandParser.integrations = listOf(CommandParser.Installed(HomeAssistantIntegration.ID, HomeRequests))
-    }
-
-    @After
-    fun uninstall() {
-        CommandParser.integrations = emptyList()
-        CommandParser.routines = emptyList()
-    }
+    private fun parse(text: String, now: LocalDateTime = morning) =
+        CommandRouter(MatcherOrder.installed(listOf(HomeAssistantIntegration.ID to HomeRequests), routines)).parse(text, now)
 
     @Test
     fun battery() {
@@ -238,11 +232,11 @@ class EverydayCommandsTest {
 
     @Test
     fun routines() {
-        CommandParser.routines = listOf(CommandParser.RoutineTrigger("Good morning", setOf("good morning", "morning routine")))
+        routines = listOf(RoutineTrigger("Good morning", setOf("good morning", "morning routine")))
         assertEquals(Command.Routine("Good morning"), parse("good morning"))
         assertEquals(Command.Routine("Good morning"), parse("Hey Pocket, good morning!"))
         assertEquals(Command.Routine("Good morning"), parse("morning routine"))
-        CommandParser.routines = emptyList()
+        routines = emptyList()
         assertTrue(parse("good morning") !is Command.Routine)
     }
 
