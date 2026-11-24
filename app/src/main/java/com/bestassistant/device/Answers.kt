@@ -14,11 +14,6 @@ class Answers(private val app: FastSearchApp) {
     suspend fun answer(command: Command): String? {
         val responder = app.responder
         return when (command) {
-            is Command.Currency -> {
-                val rates = app.exchangeRates.rates().getOrNull() ?: return responder.forCurrencyUnavailable()
-                val result = rates.convert(command.amount, command.from, command.to) ?: return responder.forCurrencyUnsupported(command)
-                responder.forCurrency(command, result)
-            }
             is Command.Agenda -> if (!app.calendar.canRead()) {
                 responder.forCalendarNeedsAccess()
             } else {

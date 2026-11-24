@@ -20,7 +20,6 @@ import android.view.KeyEvent
 import com.bestassistant.calendar.CalendarStore
 import com.bestassistant.commands.AlarmTarget
 import com.bestassistant.commands.BrightnessChange
-import com.bestassistant.commands.ChanceKind
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.EventTime
@@ -111,7 +110,6 @@ class CommandRunner(
             listOf(Intent(AlarmClock.ACTION_DISMISS_TIMER), Intent(AlarmClock.ACTION_SHOW_TIMERS)),
             s(R.string.done_timer_stopped),
         )
-        is Command.Chance -> chance(command.kind)
         is Command.Brightness -> brightness(command.change)
         is Command.Ringer -> ringer(command.mode)
         is Command.AddEvent -> addEvent(command)
@@ -169,14 +167,13 @@ class CommandRunner(
         is Command.Shuffle -> withPlayer { media.shuffle(command.on); Step.Done(null) }
         is Command.Repeat -> withPlayer { media.repeat(command.on); Step.Done(null) }
         // Shown inline or launched as an app result: nothing to run here.
-        is Command.OpenApp, is Command.Clock, is Command.Convert,
-        is Command.NameDays, is Command.NameDay, is Command.Battery, is Command.DaysUntil, is Command.WhatDay,
-        is Command.Currency, is Command.Agenda, Command.NextEvent, Command.MissedCalls,
+        is Command.OpenApp, is Command.NameDays, is Command.NameDay, is Command.Battery,
+        is Command.Agenda, Command.NextEvent, Command.MissedCalls,
         -> Step.Done(null)
         else -> error("${command::class.java.simpleName} is run by its skill")
     }
 
-    // region Clock, chance
+    // region Clock
 
     /** The clock app's own "dismiss": it finds the alarm (or asks which one) and turns it off. */
     private fun dismissAlarm(target: AlarmTarget): Step {
@@ -210,34 +207,6 @@ class CommandRunner(
     /** "7:00 PM", or "7:00" when the user didn't say which. */
     fun alarmTime(target: AlarmTarget.At): String =
         if (target.pm == null) String.format(Locale.ROOT, "%d:%02d", target.hour, target.minute) else TimeText.clock(context, target.hour, target.minute)
-
-    private fun chance(kind: ChanceKind): Step {
-        val random = kotlin.random.Random.Default
-        val (shown, said) = when (kind) {
-            ChanceKind.Coin -> {
-                val heads = random.nextBoolean()
-                s(if (heads) R.string.coin_heads else R.string.coin_tails) to s(if (heads) R.string.say_coin_heads else R.string.say_coin_tails)
-            }
-            is ChanceKind.Dice -> {
-                val rolls = List(kind.count) { random.nextInt(1, kind.sides + 1) }
-                val total = rolls.sum()
-                val shown = if (rolls.size == 1) "$total" else rolls.joinToString(" + ") + " = $total"
-                shown to if (rolls.size == 1) {
-                    s(R.string.say_dice, total)
-                } else {
-                    s(R.string.say_dice_many, list(rolls.map(Int::toString)), total)
-                }
-            }
-            is ChanceKind.Number -> {
-                val number = random.nextInt(kind.min, kind.max + 1)
-                "$number" to s(R.string.say_number, number)
-            }
-        }
-        return Step.Done(shown, spoken = said)
-    }
-
-    private fun list(items: List<String>): String =
-        if (items.size == 1) items[0] else items.dropLast(1).joinToString(", ") + " ${s(R.string.say_and)} " + items.last()
 
     // endregion
 

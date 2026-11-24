@@ -50,6 +50,7 @@ import com.bestassistant.listen.ListenState
 import com.bestassistant.listen.VoiceInput
 import com.bestassistant.media.MusicPause
 import com.bestassistant.skills.Requirement
+import com.bestassistant.skills.facts.CurrencySkill
 import com.bestassistant.skills.isInformation
 import com.bestassistant.skills.knowledge.DefineSkill
 import com.bestassistant.skills.knowledge.LookupSkill
@@ -411,12 +412,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
         return when (command) {
             is Command.Weather -> state.weather?.let(fastSearch.skills.get<WeatherSkill>()::fromLoaded)
             is Command.Lookup -> state.wiki?.let(fastSearch.skills.get<LookupSkill>()::fromLoaded)
-            is Command.Currency -> when (val currency = state.currency) {
-                is CurrencyUi.Ready -> if (currency.command == command) responder.forCurrency(command, currency.result) else null
-                is CurrencyUi.Unsupported -> responder.forCurrencyUnsupported(command)
-                CurrencyUi.Unavailable -> responder.forCurrencyUnavailable()
-                is CurrencyUi.Loading, null -> null
-            }
+            is Command.Currency -> state.currency?.let { fastSearch.skills.get<CurrencySkill>().fromLoaded(command, it) }
             is Command.Define -> state.definition?.let(fastSearch.skills.get<DefineSkill>()::fromLoaded)
             is Command.Agenda, Command.NextEvent -> when (val agenda = state.agenda) {
                 is AgendaUi.Ready -> when {

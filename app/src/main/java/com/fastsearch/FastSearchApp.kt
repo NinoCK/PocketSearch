@@ -21,7 +21,9 @@ import com.bestassistant.reminders.Reminders
 import com.bestassistant.routines.RoutineRunner
 import com.bestassistant.routines.Routines
 import com.bestassistant.skills.AppSkillHost
+import com.bestassistant.skills.ResourceTexts
 import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.Texts
 import com.bestassistant.skills.builtInSkills
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
@@ -86,6 +88,9 @@ class FastSearchApp : Application() {
     lateinit var routines: Routines
         private set
     val routineRunner by lazy { RoutineRunner(this) }
+
+    /** The words replies and cards are made of, in the assistant's language. */
+    val texts: Texts by lazy { ResourceTexts { localized } }
 
     /** Every capability of the assistant, each in one place: which one serves a command, and how. */
     val skills by lazy { SkillRegistry(builtInSkills(AppSkillHost(this))) }

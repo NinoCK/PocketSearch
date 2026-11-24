@@ -1,5 +1,11 @@
 package com.bestassistant.skills
 
+import com.bestassistant.skills.facts.ChanceSkill
+import com.bestassistant.skills.facts.ClockSkill
+import com.bestassistant.skills.facts.ConvertSkill
+import com.bestassistant.skills.facts.CurrencySkill
+import com.bestassistant.skills.facts.DaysUntilSkill
+import com.bestassistant.skills.facts.WhatDaySkill
 import com.bestassistant.skills.knowledge.DefineSkill
 import com.bestassistant.skills.knowledge.LookupSkill
 import com.bestassistant.skills.knowledge.SpellSkill
@@ -11,4 +17,10 @@ fun builtInSkills(host: SkillHost): List<Skill<*>> = listOf<Skill<*>>(
     LookupSkill(host),
     DefineSkill(host),
     SpellSkill(host),
+    ClockSkill(host),
+    ConvertSkill(host),
+    CurrencySkill(host),
+    DaysUntilSkill(host),
+    WhatDaySkill(host),
+    ChanceSkill(host),
 ) + LegacySkill.all(host)

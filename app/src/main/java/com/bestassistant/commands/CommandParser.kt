@@ -1390,6 +1390,11 @@ object CommandParser {
             "weather" -> { text, _ -> weather(text) }
             "dictionary" -> { text, _ -> dictionary(text) }
             "lookup" -> { text, _ -> lookup(text) }
+            "clock" -> { text, _ -> clock(text) }
+            "conversion" -> { text, _ -> conversion(text) }
+            "currency" -> { text, _ -> currency(text) }
+            "dates" -> { text, now -> dates(text, now) }
+            "chance" -> { text, _ -> chance(text) }
             else -> throw IllegalArgumentException("No matcher called $id")
         }
         return object : Matcher {

@@ -4,18 +4,13 @@ import android.content.Context
 import com.bestassistant.calendar.CalendarEvent
 import com.bestassistant.commands.AlarmTarget
 import com.bestassistant.commands.Command
-import com.bestassistant.commands.Currencies
 import com.bestassistant.commands.MediaAction
 import com.bestassistant.device.Battery
 import com.bestassistant.phone.PhoneCall
-import java.math.BigDecimal
-import java.math.MathContext
-import java.math.RoundingMode
 import java.time.temporal.ChronoUnit
 import com.bestassistant.commands.SavedPlace
 import com.bestassistant.commands.SettingsPanel
 import com.bestassistant.commands.Switch
-import com.bestassistant.commands.UnitConverter
 import com.bestassistant.commands.VolumeChange
 import com.bestassistant.device.TimeText
 import com.bestassistant.media.MediaControl
@@ -27,12 +22,9 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * What the assistant says back. Every reply is a fixed sentence template filled in with the
@@ -71,12 +63,10 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.SnoozeAlarm -> command.minutes?.let { s(R.string.say_snooze_for, TimeText.spokenDuration(context, it * 60)) } ?: s(R.string.say_snooze)
         Command.StopTimer -> s(R.string.say_timer_stopped)
         is Command.Battery -> forBattery(command)
-        is Command.DaysUntil -> forDaysUntil(command)
-        is Command.WhatDay -> forWhatDay(command)
         // Said by the runner, which knows what came up, what it set and who it calls.
-        is Command.Chance, is Command.AddEvent, is Command.Brightness, is Command.Ringer, is Command.CallBack, is Command.Routine -> null
+        is Command.AddEvent, is Command.Brightness, is Command.Ringer, is Command.CallBack, is Command.Routine -> null
         // Answered once their data arrives.
-        is Command.Currency, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
+        is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
         is Command.Flashlight -> s(if (torchOn) R.string.say_torch_on else R.string.say_torch_off)
         is Command.Volume -> when (val change = command.change) {
             VolumeChange.Up -> s(R.string.say_volume_up)
@@ -139,8 +129,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
             if (command.body != null) s(R.string.say_message_body, name, command.body) else s(R.string.say_message, name)
         }
         is Command.OpenApp -> s(R.string.say_open_app, command.name)
-        is Command.Convert -> forConversion(command.conversion)
-        is Command.Clock -> forClock(command)
         else -> error("${command::class.java.simpleName} is answered by its skill")
     }
 
@@ -206,36 +194,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         }
     }
 
-    /** "Christmas is in 68 days, on Friday 25 December." */
-    fun forDaysUntil(command: Command.DaysUntil, today: LocalDate = LocalDate.now()): String {
-        val days = abs(ChronoUnit.DAYS.between(today, command.date)).toInt()
-        val date = longDate(command.date, today)
-        val count = count(days, command.weeks)
-        val name = command.name?.replaceFirstChar { it.titlecase(Locale.ROOT) }
-        return when {
-            days == 0 -> if (name != null) s(R.string.say_occasion_today, name) else s(R.string.say_date_today, date)
-            command.since -> if (name != null) s(R.string.say_occasion_ago, name, count, date) else s(R.string.say_date_ago, date, count)
-            days == 1 -> if (name != null) s(R.string.say_occasion_tomorrow, name) else s(R.string.say_date_tomorrow, date)
-            name != null -> s(R.string.say_occasion_in, name, count, date)
-            else -> s(R.string.say_date_in, count, date)
-        }
-    }
-
-    /** "Christmas is on Friday, 25 December." or "3 March 2027 is a Wednesday." */
-    fun forWhatDay(command: Command.WhatDay, today: LocalDate = LocalDate.now()): String {
-        val name = command.name?.replaceFirstChar { it.titlecase(Locale.ROOT) }
-        if (name != null) return s(R.string.say_what_day_named, name, longDate(command.date, today))
-        return s(R.string.say_what_day, shortDate(command.date, today), command.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale()))
-    }
-
-    /** "5 days", "9 weeks and 3 days". */
-    private fun count(days: Int, weeks: Boolean): String {
-        val r = context.resources
-        if (!weeks || days < 7) return r.getQuantityString(R.plurals.spoken_days, days, days)
-        val whole = r.getQuantityString(R.plurals.spoken_weeks, days / 7, days / 7)
-        return if (days % 7 == 0) whole else "$whole ${s(R.string.say_and)} ${r.getQuantityString(R.plurals.spoken_days, days % 7, days % 7)}"
-    }
-
     /** "Friday, 25 December", with the year when it isn't this one. */
     fun longDate(date: LocalDate, today: LocalDate = LocalDate.now()): String =
         date.format(DateTimeFormatter.ofPattern(if (date.year == today.year) "EEEE, d MMMM" else "EEEE, d MMMM yyyy", locale()))
@@ -243,38 +201,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
     /** "25 December", with the year when it isn't this one. */
     fun shortDate(date: LocalDate, today: LocalDate = LocalDate.now()): String =
         date.format(DateTimeFormatter.ofPattern(if (date.year == today.year) "d MMMM" else "d MMMM yyyy", locale()))
-
-    // endregion
-
-    // region Money
-
-    /** "100 US dollars is 88.87 euros." */
-    fun forCurrency(command: Command.Currency, result: Double): String =
-        s(R.string.say_currency, money(command.amount), currencyName(command.from, command.amount), money(result), currencyName(command.to, result))
-
-    fun forCurrencyUnavailable() = s(R.string.say_currency_unavailable)
-    fun forCurrencyUnsupported(command: Command.Currency) = s(R.string.say_currency_unsupported, command.from, command.to)
-
-    /** Two decimals for most amounts; small ones keep enough digits to mean something ("0.0056"). */
-    fun money(value: Double): String {
-        val rounded = if (abs(value) >= 1 || value == 0.0) {
-            BigDecimal(value).setScale(2, RoundingMode.HALF_UP)
-        } else {
-            BigDecimal(value).round(MathContext(3, RoundingMode.HALF_UP))
-        }
-        // Whole amounts without decimals ("100"), others with all of them ("88.80").
-        val whole = rounded.stripTrailingZeros().scale() <= 0
-        val format = java.text.NumberFormat.getNumberInstance(locale()).apply {
-            maximumFractionDigits = rounded.scale().coerceAtLeast(0)
-            minimumFractionDigits = if (whole) 0 else rounded.scale()
-        }
-        return format.format(rounded)
-    }
-
-    fun currencyName(code: String, amount: Double): String {
-        val (one, many) = Currencies.names[code] ?: return code
-        return if (amount == 1.0) one else many
-    }
 
     // endregion
 
@@ -359,28 +285,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
     private fun locale(): Locale = context.resources.configuration.locales[0]
 
-    private fun forConversion(c: UnitConverter.Conversion): String {
-        val amount = c.formattedAmount()
-        val result = c.formattedResult()
-        return s(R.string.say_conversion, amount, unitName(c.from, c.amount), result, unitName(c.to, c.result))
-    }
-
-    private fun forClock(command: Command.Clock): String {
-        val zone = command.zone ?: ZoneId.systemDefault()
-        val now = ZonedDateTime.now(zone)
-        val time = TimeText.clock(context, now)
-        if (command.zone == null) return s(R.string.say_time_here, time, TimeText.date(now))
-        val hours = (zone.rules.getOffset(now.toInstant()).totalSeconds -
-            ZoneId.systemDefault().rules.getOffset(now.toInstant()).totalSeconds) / 3600.0
-        val place = command.place ?: zone.id
-        val difference = when {
-            hours == 0.0 -> s(R.string.say_time_same)
-            hours > 0 -> s(R.string.say_time_ahead, spokenHours(hours))
-            else -> s(R.string.say_time_behind, spokenHours(-hours))
-        }
-        return "${s(R.string.say_time_in, place, time)} $difference"
-    }
-
     private fun untilAlarm(hour: Int, minute: Int): String {
         val now = LocalDateTime.now()
         var at = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
@@ -389,20 +293,12 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         return TimeText.spokenDuration(context, minutes * 60)
     }
 
-    private fun spokenHours(hours: Double): String = TimeText.spokenDuration(context, (hours * 3600).roundToInt())
-
     private fun list(items: List<String>): String = when (items.size) {
         1 -> items[0]
         else -> items.dropLast(1).joinToString(", ") + " ${context.getString(R.string.say_and)} " + items.last()
     }
 
     private fun titleCase(text: String) = text.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
-
-    /** Units read as words ("3.1 miles"), singular for exactly one. */
-    private fun unitName(unit: UnitConverter.Unit, amount: Double): String {
-        val (one, many) = unitNames[unit.symbol] ?: return unit.symbol
-        return if (amount == 1.0) one else many
-    }
 
     private fun panelName(panel: SettingsPanel): Int = when (panel) {
         SettingsPanel.WIFI -> R.string.panel_wifi
@@ -424,29 +320,5 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
         /** "The next few days" (see CommandParser). */
         const val COMING_DAYS = 3
-
-        val unitNames = mapOf(
-            "mm" to ("millimeter" to "millimeters"), "cm" to ("centimeter" to "centimeters"), "m" to ("meter" to "meters"),
-            "km" to ("kilometer" to "kilometers"), "in" to ("inch" to "inches"), "ft" to ("foot" to "feet"),
-            "yd" to ("yard" to "yards"), "mi" to ("mile" to "miles"), "nmi" to ("nautical mile" to "nautical miles"),
-            "mg" to ("milligram" to "milligrams"), "g" to ("gram" to "grams"), "kg" to ("kilogram" to "kilograms"),
-            "t" to ("tonne" to "tonnes"), "oz" to ("ounce" to "ounces"), "lb" to ("pound" to "pounds"), "st" to ("stone" to "stone"),
-            "ml" to ("milliliter" to "milliliters"), "cl" to ("centiliter" to "centiliters"), "dl" to ("deciliter" to "deciliters"),
-            "L" to ("liter" to "liters"), "m³" to ("cubic meter" to "cubic meters"), "tsp" to ("teaspoon" to "teaspoons"),
-            "tbsp" to ("tablespoon" to "tablespoons"), "fl oz" to ("fluid ounce" to "fluid ounces"), "cup" to ("cup" to "cups"),
-            "pt" to ("pint" to "pints"), "qt" to ("quart" to "quarts"), "gal" to ("gallon" to "gallons"),
-            "°C" to ("degree Celsius" to "degrees Celsius"), "°F" to ("degree Fahrenheit" to "degrees Fahrenheit"),
-            "K" to ("kelvin" to "kelvin"), "m/s" to ("meter per second" to "meters per second"),
-            "km/h" to ("kilometer per hour" to "kilometers per hour"), "mph" to ("mile per hour" to "miles per hour"),
-            "kn" to ("knot" to "knots"), "m²" to ("square meter" to "square meters"), "km²" to ("square kilometer" to "square kilometers"),
-            "ft²" to ("square foot" to "square feet"), "mi²" to ("square mile" to "square miles"), "ac" to ("acre" to "acres"),
-            "ha" to ("hectare" to "hectares"), "bit" to ("bit" to "bits"), "B" to ("byte" to "bytes"), "kB" to ("kilobyte" to "kilobytes"),
-            "MB" to ("megabyte" to "megabytes"), "GB" to ("gigabyte" to "gigabytes"), "TB" to ("terabyte" to "terabytes"),
-            "KiB" to ("kibibyte" to "kibibytes"), "MiB" to ("mebibyte" to "mebibytes"), "GiB" to ("gibibyte" to "gibibytes"),
-            "ms" to ("millisecond" to "milliseconds"), "s" to ("second" to "seconds"), "min" to ("minute" to "minutes"),
-            "h" to ("hour" to "hours"), "days" to ("day" to "days"), "weeks" to ("week" to "weeks"), "years" to ("year" to "years"),
-            "J" to ("joule" to "joules"), "kJ" to ("kilojoule" to "kilojoules"), "cal" to ("calorie" to "calories"),
-            "kcal" to ("kilocalorie" to "kilocalories"), "kWh" to ("kilowatt hour" to "kilowatt hours"),
-        )
     }
 }

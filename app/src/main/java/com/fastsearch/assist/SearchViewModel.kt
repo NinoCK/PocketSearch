@@ -11,6 +11,7 @@ import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.phone.PhoneCall
+import com.bestassistant.skills.facts.CurrencySkill
 import com.bestassistant.skills.isConfident
 import com.bestassistant.skills.isInformation
 import com.bestassistant.skills.isSelfContained
@@ -264,15 +265,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
         emit(CurrencyUi.Loading(command))
         delay(250) // the amount may still be being typed
-        val rates = app.exchangeRates.rates().getOrNull()
-        val result = rates?.convert(command.amount, command.from, command.to)
-        emit(
-            when {
-                rates == null -> CurrencyUi.Unavailable
-                result == null -> CurrencyUi.Unsupported(command)
-                else -> CurrencyUi.Ready(command, result, rates.date)
-            },
-        )
+        emit(skills.get<CurrencySkill>().load(command))
     }
 
     private val definition = parsed.map { it as? Command.Define }.distinctUntilChanged().transformLatest { command ->

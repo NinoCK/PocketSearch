@@ -1,6 +1,7 @@
 package com.bestassistant.skills
 
 import com.bestassistant.device.CommandRunner
+import com.bestassistant.money.ExchangeRates
 import com.bestassistant.speech.Responder
 import com.bestassistant.weather.DeviceLocation
 import com.bestassistant.weather.WeatherClient
@@ -18,6 +19,7 @@ interface SkillHost {
     val imperial: Boolean
     val wikipedia: WikipediaClient
     val wiktionary: WiktionaryClient
+    val exchangeRates: ExchangeRates
 
     /** Run and answer the commands not yet moved into skills of their own ([LegacySkill]). */
     val commands: CommandRunner
@@ -26,12 +28,13 @@ interface SkillHost {
 
 /** The app's [SkillHost]. */
 class AppSkillHost(private val app: FastSearchApp) : SkillHost {
-    override val texts: Texts = ResourceTexts { app.localized }
+    override val texts: Texts get() = app.texts
     override val weather: WeatherClient get() = app.weather
     override val location: DeviceLocation get() = app.location
     override val imperial: Boolean get() = app.preferences.settings.value.units.isImperial()
     override val wikipedia: WikipediaClient get() = app.wikipedia
     override val wiktionary: WiktionaryClient get() = app.wiktionary
+    override val exchangeRates: ExchangeRates get() = app.exchangeRates
     override val commands: CommandRunner get() = app.commands
     override val responder: Responder get() = app.responder
 }
