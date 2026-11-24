@@ -2,7 +2,6 @@ package com.bestassistant.speech
 
 import android.content.Context
 import com.bestassistant.calendar.CalendarEvent
-import com.bestassistant.commands.AlarmTarget
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.Currencies
 import com.bestassistant.commands.MediaAction
@@ -28,7 +27,6 @@ import com.bestassistant.wiki.WikipediaClient
 import com.fastsearch.R
 import com.fastsearch.data.Contact
 import com.fastsearch.search.Calculator
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -52,29 +50,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
     /** The reply for a command that has just run. */
     fun forCommand(command: Command, contact: Contact? = null, torchOn: Boolean = false): String? = when (command) {
-        is Command.SetAlarm -> {
-            val time = TimeText.clock(context, command.hour, command.minute)
-            val until = untilAlarm(command.hour, command.minute)
-            if (command.label != null) s(R.string.say_alarm_label, time, command.label, until) else s(R.string.say_alarm, time, until)
-        }
-        Command.ShowAlarms -> s(R.string.say_show_alarms)
-        is Command.SetTimer -> {
-            val length = TimeText.spokenDuration(context, command.seconds)
-            if (command.label != null) s(R.string.say_timer_label, length, command.label) else s(R.string.say_timer, length)
-        }
-        Command.ShowTimers -> s(R.string.say_show_timers)
-        is Command.DismissAlarm -> when (val target = command.target) {
-            AlarmTarget.Ringing -> s(R.string.say_alarm_dismissed)
-            AlarmTarget.Next -> s(R.string.say_alarm_next_off)
-            AlarmTarget.All -> s(R.string.say_alarms_off)
-            is AlarmTarget.At -> s(
-                R.string.say_alarm_off,
-                if (target.pm == null) String.format(Locale.ROOT, "%d:%02d", target.hour, target.minute) else TimeText.clock(context, target.hour, target.minute),
-            )
-            is AlarmTarget.Labeled -> s(R.string.say_alarm_off, target.label)
-        }
-        is Command.SnoozeAlarm -> command.minutes?.let { s(R.string.say_snooze_for, TimeText.spokenDuration(context, it * 60)) } ?: s(R.string.say_snooze)
-        Command.StopTimer -> s(R.string.say_timer_stopped)
         is Command.Battery -> forBattery(command)
         is Command.DaysUntil -> forDaysUntil(command)
         is Command.WhatDay -> forWhatDay(command)
@@ -148,6 +123,8 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.Convert -> forConversion(command.conversion)
         is Command.Clock -> forClock(command)
         is Command.Weather, is Command.Lookup -> null // answered once their data arrives
+        // Said by their skills.
+        else -> error("${command::class.simpleName} is answered by its skill")
     }
 
     fun forApp(label: String) = s(R.string.say_open_app, label)
@@ -476,14 +453,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
             else -> s(R.string.say_time_behind, spokenHours(-hours))
         }
         return "${s(R.string.say_time_in, place, time)} $difference"
-    }
-
-    private fun untilAlarm(hour: Int, minute: Int): String {
-        val now = LocalDateTime.now()
-        var at = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-        if (!at.isAfter(now)) at = at.plusDays(1)
-        val minutes = Duration.between(now, at).toMinutes().toInt().coerceAtLeast(1)
-        return TimeText.spokenDuration(context, minutes * 60)
     }
 
     private fun spokenHours(hours: Double): String = TimeText.spokenDuration(context, (hours * 3600).roundToInt())

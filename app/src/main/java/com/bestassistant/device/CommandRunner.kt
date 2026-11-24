@@ -12,13 +12,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
 import com.bestassistant.calendar.CalendarStore
-import com.bestassistant.commands.AlarmTarget
 import com.bestassistant.commands.BrightnessChange
 import com.bestassistant.commands.ChanceKind
 import com.bestassistant.commands.Command
@@ -80,37 +78,6 @@ class CommandRunner(
     private val torch = Torch(context)
 
     fun plan(command: Command, contact: Contact? = null): Step = when (command) {
-        is Command.SetAlarm -> Step.Launch(
-            listOf(
-                Intent(AlarmClock.ACTION_SET_ALARM)
-                    .putExtra(AlarmClock.EXTRA_HOUR, command.hour)
-                    .putExtra(AlarmClock.EXTRA_MINUTES, command.minute)
-                    .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                    .apply { command.label?.let { putExtra(AlarmClock.EXTRA_MESSAGE, it.replaceFirstChar(Char::titlecase)) } },
-            ),
-            s(R.string.done_alarm, TimeText.clock(context, command.hour, command.minute)),
-        )
-        is Command.SetTimer -> Step.Launch(
-            listOf(
-                Intent(AlarmClock.ACTION_SET_TIMER)
-                    .putExtra(AlarmClock.EXTRA_LENGTH, command.seconds)
-                    .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                    .apply { command.label?.let { putExtra(AlarmClock.EXTRA_MESSAGE, it.replaceFirstChar(Char::titlecase)) } },
-            ),
-            s(R.string.done_timer, TimeText.duration(strings(), command.seconds)),
-        )
-        Command.ShowAlarms -> Step.Launch(listOf(Intent(AlarmClock.ACTION_SHOW_ALARMS)))
-        Command.ShowTimers -> Step.Launch(listOf(Intent(AlarmClock.ACTION_SHOW_TIMERS), Intent(AlarmClock.ACTION_SHOW_ALARMS)))
-        is Command.DismissAlarm -> dismissAlarm(command.target)
-        is Command.SnoozeAlarm -> Step.Launch(
-            listOf(Intent(AlarmClock.ACTION_SNOOZE_ALARM).apply { command.minutes?.let { putExtra(AlarmClock.EXTRA_ALARM_SNOOZE_DURATION, it) } }),
-            s(R.string.done_snooze),
-        )
-        // Only a ringing timer can be stopped from outside the clock app; otherwise its timers screen.
-        Command.StopTimer -> Step.Launch(
-            listOf(Intent(AlarmClock.ACTION_DISMISS_TIMER), Intent(AlarmClock.ACTION_SHOW_TIMERS)),
-            s(R.string.done_timer_stopped),
-        )
         is Command.Chance -> chance(command.kind)
         is Command.Brightness -> brightness(command.change)
         is Command.Ringer -> ringer(command.mode)
@@ -173,42 +140,11 @@ class CommandRunner(
         is Command.NameDays, is Command.NameDay, is Command.Battery, is Command.DaysUntil, is Command.WhatDay,
         is Command.Currency, is Command.Define, is Command.Spell, is Command.Agenda, Command.NextEvent, Command.MissedCalls,
         -> Step.Done(null)
+        // Planned by their skills.
+        else -> error("${command::class.simpleName} is planned by its skill")
     }
 
-    // region Clock, chance
-
-    /** The clock app's own "dismiss": it finds the alarm (or asks which one) and turns it off. */
-    private fun dismissAlarm(target: AlarmTarget): Step {
-        val intent = Intent(AlarmClock.ACTION_DISMISS_ALARM)
-        val confirmation = when (target) {
-            AlarmTarget.Ringing -> s(R.string.done_alarm_dismissed)
-            AlarmTarget.Next -> {
-                intent.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_NEXT)
-                s(R.string.done_alarm_next_off)
-            }
-            AlarmTarget.All -> {
-                intent.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_ALL)
-                s(R.string.done_alarms_off)
-            }
-            is AlarmTarget.At -> {
-                intent.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_TIME)
-                    .putExtra(AlarmClock.EXTRA_HOUR, target.hour)
-                    .putExtra(AlarmClock.EXTRA_MINUTES, target.minute)
-                target.pm?.let { intent.putExtra(AlarmClock.EXTRA_IS_PM, it) }
-                s(R.string.done_alarm_off, alarmTime(target))
-            }
-            is AlarmTarget.Labeled -> {
-                intent.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_LABEL)
-                    .putExtra(AlarmClock.EXTRA_MESSAGE, target.label)
-                s(R.string.done_alarm_off, target.label)
-            }
-        }
-        return Step.Launch(listOf(intent), confirmation)
-    }
-
-    /** "7:00 PM", or "7:00" when the user didn't say which. */
-    fun alarmTime(target: AlarmTarget.At): String =
-        if (target.pm == null) String.format(Locale.ROOT, "%d:%02d", target.hour, target.minute) else TimeText.clock(context, target.hour, target.minute)
+    // region Chance
 
     private fun chance(kind: ChanceKind): Step {
         val random = kotlin.random.Random.Default

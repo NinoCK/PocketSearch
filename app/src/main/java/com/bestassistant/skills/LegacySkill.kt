@@ -41,13 +41,6 @@ class LegacySkill<C : Command>(
         fun all(runner: CommandRunner, responder: Responder): List<Skill<*>> {
             fun <C : Command> legacy(type: KClass<C>, kind: Kind) = LegacySkill(type, kind, runner, responder)
             return listOf(
-                legacy(Command.SetAlarm::class, Kind.ACTION),
-                legacy(Command.ShowAlarms::class, Kind.ACTION),
-                legacy(Command.SetTimer::class, Kind.ACTION),
-                legacy(Command.ShowTimers::class, Kind.ACTION),
-                legacy(Command.DismissAlarm::class, Kind.ACTION),
-                legacy(Command.SnoozeAlarm::class, Kind.ACTION),
-                legacy(Command.StopTimer::class, Kind.ACTION),
                 legacy(Command.Battery::class, Kind.INFORMATION),
                 legacy(Command.DaysUntil::class, Kind.INFORMATION),
                 legacy(Command.WhatDay::class, Kind.INFORMATION),

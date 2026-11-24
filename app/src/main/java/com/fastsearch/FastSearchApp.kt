@@ -21,7 +21,10 @@ import com.bestassistant.reminders.Reminders
 import com.bestassistant.routines.RoutineRunner
 import com.bestassistant.routines.Routines
 import com.bestassistant.skills.LegacySkill
+import com.bestassistant.skills.ResourceTexts
 import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.Texts
+import com.bestassistant.skills.clock.ClockSkills
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -65,6 +68,9 @@ class FastSearchApp : Application() {
         private set
     /** What runs each kind of request, and what is said about it. */
     lateinit var skills: SkillRegistry
+        private set
+    /** The words skills say and show, in the assistant's language. */
+    lateinit var texts: Texts
         private set
     lateinit var media: MediaControl
         private set
@@ -124,7 +130,11 @@ class FastSearchApp : Application() {
         )
         speaker = Speaker(this, preferences)
         responder = Responder({ localized }, media)
-        skills = SkillRegistry(LegacySkill.all(commands, responder))
+        texts = ResourceTexts(this) { localized }
+        skills = SkillRegistry(
+            ClockSkills(texts).all +
+                LegacySkill.all(commands, responder),
+        )
         wakeModel = WakeModel(this, appScope)
         apps = AppRepository(this, appScope)
         // Index apps right away so the first assistant invocation already has results.
