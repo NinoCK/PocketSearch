@@ -49,10 +49,10 @@ import com.bestassistant.language.AppLanguage
 import com.bestassistant.listen.ListenState
 import com.bestassistant.listen.VoiceInput
 import com.bestassistant.media.MusicPause
+import com.bestassistant.run.Surface
 import com.bestassistant.wake.WakeControl
 import com.bestassistant.wake.WakePhrase
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import com.fastsearch.data.SpeechMode
 import com.fastsearch.R
 import com.fastsearch.assist.ui.ImageSource
@@ -566,32 +566,8 @@ class AssistActivity : ComponentActivity(), SearchActions {
             if (reply != null) say(reply) else pendingAnswer = command
             return
         }
-        when (val step = fastSearch.commands.plan(command, contact)) {
-            is Step.Launch -> {
-                haptic()
-                val lookup = step.lookup
-                if (lookup == null) {
-                    launchStep(step, step.intents, command, contact, bounds)
-                } else {
-                    // A quick online lookup (the artist's Spotify page); slow or offline falls back to the plain intents.
-                    lifecycleScope.launch {
-                        val found = withTimeoutOrNull(LOOKUP_TIMEOUT_MS) { lookup() }.orEmpty()
-                        launchStep(step, found + step.intents, command, contact, bounds)
-                    }
-                }
-            }
-            is Step.Done, is Step.Failed, is Step.Ask -> finishStep(step, command, contact)
-            is Step.Remote -> {
-                haptic()
-                lifecycleScope.launch {
-                    // Some open an app with what they found ("send alex my location" opens Messages).
-                    when (val result = step.run()) {
-                        is Step.Launch -> launchStep(result, result.intents, command, contact, bounds)
-                        else -> finishStep(result, command, contact)
-                    }
-                }
-            }
-        }
+        // What waits (a lookup, a remote step) waits with the overlay: closing it drops the request.
+        fastSearch.executor.execute(command, contact, Overlay(bounds), within = lifecycleScope)
     }
 
     /**
@@ -623,22 +599,16 @@ class AssistActivity : ComponentActivity(), SearchActions {
         }
     }
 
-    /** Confirms a command that ran in-process (or failed), aloud and on screen, or asks what it needs to know. */
-    private fun finishStep(step: Step, command: Command?, contact: Contact?) {
-        when (step) {
-            is Step.Done -> {
-                haptic()
-                step.confirmation?.let(::toastText)
-                say(step.spoken ?: command?.let { fastSearch.responder.forCommand(it, contact, torchOn = fastSearch.commands.isTorchOn) })
-                dismissSignal++
-            }
-            is Step.Failed -> {
-                toastText(step.message)
-                say(step.message)
-            }
-            is Step.Ask -> ask(step)
-            is Step.Launch, is Step.Remote -> Unit
+    /** The overlay as the place a command's outcome shows: apps open from [bounds], and a confirmation closes it. */
+    private inner class Overlay(private val bounds: ComposeRect?) : Surface {
+        override fun start(intents: List<Intent>) = startFirst(intents, bounds)
+        override fun say(text: String?, then: (() -> Unit)?) = this@AssistActivity.say(text, then)
+        override fun show(text: String) = toastText(text)
+        override fun ask(question: Step.Ask) = this@AssistActivity.ask(question)
+        override fun done() {
+            dismissSignal++
         }
+        override fun acknowledge() = haptic()
     }
 
     /** Asks [step]'s question, then listens for the answer. */
@@ -658,7 +628,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
                 heard(text)
             } else {
                 music.resume()
-                finishStep(step, null, null)
+                fastSearch.executor.finish(step, Overlay(null))
             }
         }
     }
@@ -675,7 +645,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
         }
         lifecycleScope.launch {
             when (val step = fastSearch.commands.tryIntegrations(text)) {
-                is Step.Done, is Step.Failed, is Step.Ask -> finishStep(step, null, null)
+                is Step.Done, is Step.Failed, is Step.Ask -> fastSearch.executor.finish(step, Overlay(null))
                 else -> otherwise()
             }
         }
@@ -689,21 +659,6 @@ class AssistActivity : ComponentActivity(), SearchActions {
             prefs.askedForLocation = true
             awaitingResult = true
             locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-        }
-    }
-
-    private fun launchStep(step: Step.Launch, intents: List<Intent>, command: Command, contact: Contact?, bounds: ComposeRect?) {
-        if (!startFirst(intents, bounds)) {
-            toast(R.string.error_no_app)
-            say(fastSearch.localized.getString(R.string.error_no_app))
-            return
-        }
-        say(step.spoken ?: fastSearch.responder.forCommand(command, contact))
-        step.then?.let { then -> fastSearch.appScope.launch { then() } }
-        step.confirmation?.let { confirmation ->
-            // Clock intents with EXTRA_SKIP_UI show nothing; confirm and close ourselves.
-            toastText(confirmation)
-            dismissSignal++
         }
     }
 
@@ -971,8 +926,5 @@ class AssistActivity : ComponentActivity(), SearchActions {
 
         /** How long a question ("Which one?") waits for its answer. */
         private const val QUESTION_TIMEOUT_MS = 30_000L
-
-        /** How long "play ..." waits for the artist's Spotify page before using search instead. */
-        private const val LOOKUP_TIMEOUT_MS = 3_000L
     }
 }

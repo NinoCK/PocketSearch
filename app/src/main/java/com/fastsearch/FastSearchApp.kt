@@ -20,6 +20,7 @@ import com.bestassistant.phone.CallHistory
 import com.bestassistant.reminders.Reminders
 import com.bestassistant.routines.RoutineRunner
 import com.bestassistant.routines.Routines
+import com.bestassistant.run.CommandExecutor
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -86,6 +87,16 @@ class FastSearchApp : Application() {
 
     /** Answers to information requests, looked up on the spot (for routines). */
     val answers by lazy { Answers(this) }
+
+    /** Runs what a command comes to, the same way for the overlay and for routines. */
+    val executor by lazy {
+        CommandExecutor(
+            plan = commands::plan,
+            reply = { command, contact -> responder.forCommand(command, contact, torchOn = commands.isTorchOn) },
+            scope = appScope,
+            noApp = { localized.getString(R.string.error_no_app) },
+        )
+    }
 
     /** This app's resources in the assistant's language, for replies spoken after the overlay closes. */
     lateinit var localized: Context
