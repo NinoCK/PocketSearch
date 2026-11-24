@@ -25,6 +25,7 @@ import com.fastsearch.search.FuzzyMatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -143,6 +144,18 @@ data class SearchUiState(
     val topHit: TopHit? = null,
 )
 
+/** A query as typed, and the [command] it asks for (null for a plain search). */
+internal data class ParsedQuery(val query: String, val command: Command?)
+
+/**
+ * Parses each new query once, on [Dispatchers.Default], so every result and card on the search
+ * screen reads the same [ParsedQuery]. A query and its command always travel together: a slow
+ * parse of an older query can't be paired with a newer one.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun parsedQueries(queries: Flow<String>, parse: (String) -> Command?): Flow<ParsedQuery> =
+    queries.distinctUntilChanged().mapLatest { ParsedQuery(it, parse(it)) }.flowOn(Dispatchers.Default)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
 
@@ -152,6 +165,10 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private val calendarPermission = MutableStateFlow(app.calendar.canRead())
     private val callLogPermission = MutableStateFlow(app.calls.canRead())
     private val settings = app.preferences.settings
+
+    /** What the query asks for, worked out once for everything below. */
+    private val parsed: StateFlow<ParsedQuery> = parsedQueries(query) { CommandParser.parse(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ParsedQuery("", null))
 
     fun onQueryChange(text: String) {
         query.value = text
@@ -166,7 +183,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     }
 
     fun recordLaunch(entry: AppEntry) {
-        app.usage.recordLaunch(entry.key, FuzzyMatcher.normalize(appQuery(query.value)).replace(" ", ""))
+        app.usage.recordLaunch(entry.key, FuzzyMatcher.normalize(appQuery(parsed.value)).replace(" ", ""))
     }
 
     private data class Local(
@@ -179,20 +196,20 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         val command: Command? = null,
     )
 
-    private val local = combine(query, app.apps.apps, settings) { q, apps, s -> Triple(q, apps, s) }
-        .mapLatest { (q, apps, s) -> computeLocal(q, apps, s) }
+    private val local = combine(parsed, app.apps.apps, settings) { p, apps, s -> Triple(p, apps, s) }
+        .mapLatest { (p, apps, s) -> computeLocal(p, apps, s) }
         .flowOn(Dispatchers.Default)
 
-    private val contacts = combine(query, contactsPermission, settings.map { it.searchContacts }.distinctUntilChanged()) { q, granted, enabled ->
-        Triple(contactQuery(q.trim()), granted, enabled)
+    private val contacts = combine(parsed, contactsPermission, settings.map { it.searchContacts }.distinctUntilChanged()) { p, granted, enabled ->
+        Triple(contactQuery(p), granted, enabled)
     }.transformLatest { (q, granted, enabled) ->
         if (q.isEmpty() || !granted || !enabled) emit(emptyList()) else emit(app.contacts.search(q))
     }
 
-    private val suggestions = combine(query, settings.map { it.webSuggestions }.distinctUntilChanged()) { q, enabled ->
-        q.trim() to enabled
-    }.transformLatest { (q, enabled) ->
-        if (q.isEmpty() || !enabled || Calculator.evaluate(q) != null || CommandParser.parse(q)?.isConfident == true) {
+    private val suggestions = combine(parsed, settings.map { it.webSuggestions }.distinctUntilChanged()) { p, enabled ->
+        Triple(p.query.trim(), p.command, enabled)
+    }.transformLatest { (q, command, enabled) ->
+        if (q.isEmpty() || !enabled || Calculator.evaluate(q) != null || command?.isConfident == true) {
             emit(emptyList())
         } else {
             delay(90) // coalesce fast typing
@@ -200,11 +217,11 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
     }
 
-    private val answer = combine(query, settings.map { it.instantAnswers }.distinctUntilChanged()) { q, enabled ->
-        q.trim() to enabled
-    }.transformLatest { (q, enabled) ->
+    private val answer = combine(parsed, settings.map { it.instantAnswers }.distinctUntilChanged()) { p, enabled ->
+        Triple(p.query.trim(), p.command, enabled)
+    }.transformLatest { (q, command, enabled) ->
         emit(null)
-        if (enabled && q.length >= 3 && Calculator.evaluate(q) == null && CommandParser.parse(q) == null) {
+        if (enabled && q.length >= 3 && Calculator.evaluate(q) == null && command == null) {
             delay(450) // only ask once the user pauses
             emit(app.web.instantAnswer(q))
         }
@@ -213,7 +230,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private data class WeatherRequest(val command: Command.Weather?, val enabled: Boolean, val imperial: Boolean, val located: Boolean)
 
     private val weather = combine(
-        query.map { CommandParser.parse(it) as? Command.Weather }.distinctUntilChanged(),
+        parsed.map { it.command as? Command.Weather }.distinctUntilChanged(),
         settings.map { it.weather to it.units.isImperial() }.distinctUntilChanged(),
         locationPermission,
     ) { command, (enabled, imperial), located -> WeatherRequest(command, enabled, imperial, located) }
@@ -255,7 +272,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
 
     private val wiki = combine(
-        query.map { CommandParser.parse(it) as? Command.Lookup }.distinctUntilChanged(),
+        parsed.map { it.command as? Command.Lookup }.distinctUntilChanged(),
         settings.map { it.wikipedia }.distinctUntilChanged(),
     ) { command, enabled -> command.takeIf { enabled } }
         .transformLatest { command ->
@@ -276,10 +293,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             )
         }
 
-    /** What the query asks for, worked out once for the answer cards below. */
-    private val parsed = query.map { CommandParser.parse(it) }.flowOn(Dispatchers.Default).distinctUntilChanged()
-
-    private val currency = parsed.map { it as? Command.Currency }.distinctUntilChanged().transformLatest { command ->
+    private val currency = parsed.map { it.command as? Command.Currency }.distinctUntilChanged().transformLatest { command ->
         if (command == null) {
             emit(null)
             return@transformLatest
@@ -297,7 +311,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         )
     }
 
-    private val definition = parsed.map { it as? Command.Define }.distinctUntilChanged().transformLatest { command ->
+    private val definition = parsed.map { it.command as? Command.Define }.distinctUntilChanged().transformLatest { command ->
         if (command == null) {
             emit(null)
             return@transformLatest
@@ -316,7 +330,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     }
 
     private val agenda = combine(
-        parsed.map { c -> c.takeIf { it is Command.Agenda || it == Command.NextEvent } }.distinctUntilChanged(),
+        parsed.map { p -> p.command.takeIf { it is Command.Agenda || it == Command.NextEvent } }.distinctUntilChanged(),
         calendarPermission,
     ) { command, granted -> command to granted }.transformLatest { (command, granted) ->
         when {
@@ -333,7 +347,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
     }
 
-    private val calls = combine(parsed.map { it == Command.MissedCalls }.distinctUntilChanged(), callLogPermission) { asked, granted ->
+    private val calls = combine(parsed.map { it.command == Command.MissedCalls }.distinctUntilChanged(), callLogPermission) { asked, granted ->
         asked to granted
     }.transformLatest { (asked, granted) ->
         when {
@@ -391,14 +405,14 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
 
     private data class Extras(val settings: AppSettings, val weather: WeatherUi?, val wiki: WikiUi?, val cards: Cards)
 
-    private fun computeLocal(rawQuery: String, apps: List<AppEntry>, settings: AppSettings): Local {
-        val q = rawQuery.trim()
+    private fun computeLocal(parsed: ParsedQuery, apps: List<AppEntry>, settings: AppSettings): Local {
+        val q = parsed.query.trim()
         if (q.isEmpty()) {
             val suggested = if (settings.suggestedApps) app.apps.suggestions(apps, app.usage, SUGGESTED_APPS) else emptyList()
             return Local(query = q, suggested = suggested)
         }
 
-        val command = CommandParser.parse(q)
+        val command = parsed.command
         // "open spotify" ranks apps by "spotify".
         val normalized = FuzzyMatcher.normalize((command as? Command.OpenApp)?.name ?: q)
         val compact = normalized.replace(" ", "")
@@ -447,14 +461,14 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         private const val MAX_SUGGESTIONS = 5
 
         /** What contacts are searched for: the name in "call mom", otherwise the query. */
-        private fun contactQuery(q: String): String = when (val command = CommandParser.parse(q)) {
+        private fun contactQuery(parsed: ParsedQuery): String = when (val command = parsed.command) {
             is Command.Call -> command.who
             is Command.Message -> command.who
             is Command.ShareLocation -> command.who
-            else -> q
+            else -> parsed.query.trim()
         }
 
-        private fun appQuery(q: String): String = (CommandParser.parse(q) as? Command.OpenApp)?.name ?: q
+        private fun appQuery(parsed: ParsedQuery): String = (parsed.command as? Command.OpenApp)?.name ?: parsed.query
 
         private val urlPattern = Regex(
             "^(https?://)?(localhost|([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,24})(:\\d{1,5})?(/\\S*)?$",
