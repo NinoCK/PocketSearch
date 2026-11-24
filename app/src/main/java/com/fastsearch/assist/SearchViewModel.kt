@@ -14,6 +14,8 @@ import com.bestassistant.phone.PhoneCall
 import com.bestassistant.skills.isConfident
 import com.bestassistant.skills.isInformation
 import com.bestassistant.skills.isSelfContained
+import com.bestassistant.skills.knowledge.DefineSkill
+import com.bestassistant.skills.knowledge.LookupSkill
 import com.bestassistant.skills.needsContact
 import com.bestassistant.skills.weather.WeatherSkill
 import com.bestassistant.weather.Forecast
@@ -249,15 +251,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             }
             emit(WikiUi.Loading(command.topic))
             delay(400) // wait for the user to finish the question
-            val result = app.wikipedia.lookup(command.topic)
-            val article = result.getOrNull()
-            emit(
-                when {
-                    result.isFailure -> WikiUi.Unavailable
-                    article == null -> WikiUi.NotFound(command.topic)
-                    else -> WikiUi.Ready(article)
-                },
-            )
+            emit(skills.get<LookupSkill>().load(command))
         }
 
     /** What the query asks for, worked out once for the answer cards below. */
@@ -288,15 +282,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
         emit(DefinitionUi.Loading(command.word))
         delay(400) // wait for the user to finish the word
-        val result = app.wiktionary.define(command.word)
-        val found = result.getOrNull()
-        emit(
-            when {
-                result.isFailure -> DefinitionUi.Unavailable
-                found == null -> DefinitionUi.NotFound(command.word)
-                else -> DefinitionUi.Ready(found)
-            },
-        )
+        emit(skills.get<DefineSkill>().load(command))
     }
 
     private val agenda = combine(

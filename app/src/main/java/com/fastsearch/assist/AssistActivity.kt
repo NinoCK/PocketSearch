@@ -51,6 +51,8 @@ import com.bestassistant.listen.VoiceInput
 import com.bestassistant.media.MusicPause
 import com.bestassistant.skills.Requirement
 import com.bestassistant.skills.isInformation
+import com.bestassistant.skills.knowledge.DefineSkill
+import com.bestassistant.skills.knowledge.LookupSkill
 import com.bestassistant.skills.needsCallLog
 import com.bestassistant.skills.needsCalendar
 import com.bestassistant.skills.needsContact
@@ -408,24 +410,14 @@ class AssistActivity : ComponentActivity(), SearchActions {
         val responder = fastSearch.responder
         return when (command) {
             is Command.Weather -> state.weather?.let(fastSearch.skills.get<WeatherSkill>()::fromLoaded)
-            is Command.Lookup -> when (val wiki = state.wiki) {
-                is WikiUi.Ready -> responder.forArticle(wiki.article)
-                is WikiUi.NotFound -> responder.forArticleMissing(wiki.topic)
-                WikiUi.Unavailable -> responder.forArticleUnavailable()
-                is WikiUi.Loading, null -> null
-            }
+            is Command.Lookup -> state.wiki?.let(fastSearch.skills.get<LookupSkill>()::fromLoaded)
             is Command.Currency -> when (val currency = state.currency) {
                 is CurrencyUi.Ready -> if (currency.command == command) responder.forCurrency(command, currency.result) else null
                 is CurrencyUi.Unsupported -> responder.forCurrencyUnsupported(command)
                 CurrencyUi.Unavailable -> responder.forCurrencyUnavailable()
                 is CurrencyUi.Loading, null -> null
             }
-            is Command.Define -> when (val definition = state.definition) {
-                is DefinitionUi.Ready -> responder.forDefinition(definition.definition)
-                is DefinitionUi.NotFound -> responder.forDefinitionMissing(definition.word)
-                DefinitionUi.Unavailable -> responder.forDefinitionUnavailable()
-                is DefinitionUi.Loading, null -> null
-            }
+            is Command.Define -> state.definition?.let(fastSearch.skills.get<DefineSkill>()::fromLoaded)
             is Command.Agenda, Command.NextEvent -> when (val agenda = state.agenda) {
                 is AgendaUi.Ready -> when {
                     agenda.command != command -> null

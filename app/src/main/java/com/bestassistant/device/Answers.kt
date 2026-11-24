@@ -14,28 +14,10 @@ class Answers(private val app: FastSearchApp) {
     suspend fun answer(command: Command): String? {
         val responder = app.responder
         return when (command) {
-            is Command.Lookup -> {
-                val found = app.wikipedia.lookup(command.topic)
-                val article = found.getOrNull()
-                when {
-                    found.isFailure -> responder.forArticleUnavailable()
-                    article == null -> responder.forArticleMissing(command.topic)
-                    else -> responder.forArticle(article)
-                }
-            }
             is Command.Currency -> {
                 val rates = app.exchangeRates.rates().getOrNull() ?: return responder.forCurrencyUnavailable()
                 val result = rates.convert(command.amount, command.from, command.to) ?: return responder.forCurrencyUnsupported(command)
                 responder.forCurrency(command, result)
-            }
-            is Command.Define -> {
-                val found = app.wiktionary.define(command.word)
-                val definition = found.getOrNull()
-                when {
-                    found.isFailure -> responder.forDefinitionUnavailable()
-                    definition == null -> responder.forDefinitionMissing(command.word)
-                    else -> responder.forDefinition(definition)
-                }
             }
             is Command.Agenda -> if (!app.calendar.canRead()) {
                 responder.forCalendarNeedsAccess()

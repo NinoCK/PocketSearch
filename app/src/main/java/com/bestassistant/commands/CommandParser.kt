@@ -1388,6 +1388,8 @@ object CommandParser {
     internal fun matcher(id: String): Matcher {
         val match: (String, LocalDateTime) -> Command? = when (id) {
             "weather" -> { text, _ -> weather(text) }
+            "dictionary" -> { text, _ -> dictionary(text) }
+            "lookup" -> { text, _ -> lookup(text) }
             else -> throw IllegalArgumentException("No matcher called $id")
         }
         return object : Matcher {

@@ -8,7 +8,6 @@ import com.bestassistant.commands.Currencies
 import com.bestassistant.commands.MediaAction
 import com.bestassistant.device.Battery
 import com.bestassistant.phone.PhoneCall
-import com.bestassistant.wiki.Definition
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -21,8 +20,6 @@ import com.bestassistant.commands.VolumeChange
 import com.bestassistant.device.TimeText
 import com.bestassistant.media.MediaControl
 import com.bestassistant.namedays.NameDayCalendar
-import com.bestassistant.wiki.Article
-import com.bestassistant.wiki.WikipediaClient
 import com.fastsearch.R
 import com.fastsearch.data.Contact
 import com.fastsearch.search.Calculator
@@ -76,11 +73,10 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.Battery -> forBattery(command)
         is Command.DaysUntil -> forDaysUntil(command)
         is Command.WhatDay -> forWhatDay(command)
-        is Command.Spell -> forSpelling(command.word)
         // Said by the runner, which knows what came up, what it set and who it calls.
         is Command.Chance, is Command.AddEvent, is Command.Brightness, is Command.Ringer, is Command.CallBack, is Command.Routine -> null
         // Answered once their data arrives.
-        is Command.Currency, is Command.Define, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
+        is Command.Currency, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
         is Command.Flashlight -> s(if (torchOn) R.string.say_torch_on else R.string.say_torch_off)
         is Command.Volume -> when (val change = command.change) {
             VolumeChange.Up -> s(R.string.say_volume_up)
@@ -145,7 +141,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.OpenApp -> s(R.string.say_open_app, command.name)
         is Command.Convert -> forConversion(command.conversion)
         is Command.Clock -> forClock(command)
-        is Command.Lookup -> null // answered once its data arrives
         else -> error("${command::class.java.simpleName} is answered by its skill")
     }
 
@@ -196,15 +191,7 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
     // endregion
 
-    // region Wikipedia
-
-    fun forArticle(article: Article) = s(R.string.say_wikipedia, WikipediaClient.spokenSummary(article.extract))
-    fun forArticleMissing(topic: String) = s(R.string.say_wikipedia_missing, topic)
-    fun forArticleUnavailable() = s(R.string.say_wikipedia_unavailable)
-
-    // endregion
-
-    // region Battery, dates, words
+    // region Battery, dates
 
     fun forBattery(command: Command.Battery): String {
         val state = Battery.read(context) ?: return s(R.string.say_battery_unknown)
@@ -256,35 +243,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
     /** "25 December", with the year when it isn't this one. */
     fun shortDate(date: LocalDate, today: LocalDate = LocalDate.now()): String =
         date.format(DateTimeFormatter.ofPattern(if (date.year == today.year) "d MMMM" else "d MMMM yyyy", locale()))
-
-    /** "Necessary is spelled: N, E, C, E, S, S, A, R, Y." */
-    fun forSpelling(word: String): String = s(R.string.say_spelling, word.replaceFirstChar { it.titlecase(locale()) }, spelledOut(word))
-
-    /** Letters to read out one by one, words apart. */
-    fun spelledOut(word: String): String = word.trim().split(Regex("\\s+")).joinToString(". ") { part ->
-        part.mapNotNull { c ->
-            when {
-                c.isLetterOrDigit() -> c.uppercaseChar().toString()
-                c == '-' -> s(R.string.spell_hyphen)
-                c == '\'' -> s(R.string.spell_apostrophe)
-                else -> null
-            }
-        }.joinToString(", ")
-    }
-
-    fun forDefinition(definition: Definition): String {
-        val first = definition.senses.first()
-        val word = definition.word.replaceFirstChar { it.titlecase(locale()) }
-        val said = StringBuilder(s(R.string.say_definition, word, first.partOfSpeech.lowercase(locale()), WikipediaClient.spokenSummary(first.text, MAX_SENSE_CHARS)))
-        // A different kind of word next ("as a verb: ...").
-        definition.senses.drop(1).firstOrNull { it.partOfSpeech != first.partOfSpeech }?.let { other ->
-            said.append(' ').append(s(R.string.say_definition_also, other.partOfSpeech.lowercase(locale()), WikipediaClient.spokenSummary(other.text, MAX_SENSE_CHARS)))
-        }
-        return said.toString()
-    }
-
-    fun forDefinitionMissing(word: String) = s(R.string.say_definition_missing, word)
-    fun forDefinitionUnavailable() = s(R.string.say_definition_unavailable)
 
     // endregion
 
@@ -462,7 +420,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
     private companion object {
         const val LOW_BATTERY = 15
-        const val MAX_SENSE_CHARS = 200
         const val MAX_EVENTS = 8
 
         /** "The next few days" (see CommandParser). */
