@@ -81,12 +81,18 @@ object CommandParser {
     )
     private val politeSuffixes = listOf(" please", " for me", " thanks", " thank you", " right now", " now")
 
+    /** A comma that ends a word, as opposed to one inside a number. */
+    private val wordComma = Regex(",(?=\\s|$)")
+
+    /** A run of whitespace, collapsed to one space. */
+    private val spaces = Regex("\\s+")
+
     internal fun normalize(input: String): String {
         var text = input.trim().lowercase(Locale.ROOT)
             .replace('’', '\'')
             // Commas between words are punctuation ("hey, set a timer"); inside numbers they're decimals.
-            .replace(Regex(",(?=\\s|$)"), " ")
-            .replace(Regex("\\s+"), " ")
+            .replace(wordComma, " ")
+            .replace(spaces, " ")
             .trimEnd('?', '!', '.', ',', ' ')
         var changed = true
         while (changed) {
@@ -179,7 +185,7 @@ object CommandParser {
             evening.containsMatchIn(text) -> Spoken.Meridiem.PM
             else -> null
         }
-        val stripped = text.replace(morning, " ").replace(evening, " ").replace(Regex("\\s+"), " ").trim()
+        val stripped = text.replace(morning, " ").replace(evening, " ").replace(spaces, " ").trim()
         val words = words(stripped)
         for (length in minOf(words.size, 5) downTo 1) {
             for (start in 0..words.size - length) {
@@ -398,6 +404,7 @@ object CommandParser {
     )
     private val reminderFillers = setOf("to", "that", "about", "of", "for", "me", "and", "so", "on", "at")
     private val manyDays = Regex("^(\\d+) (days?|weeks?)$")
+    private val anAmount = Regex("^an? ")
 
     private fun reminder(text: String, now: LocalDateTime): Command? {
         if (showReminders.matches(text)) return Command.ShowReminders
@@ -489,7 +496,7 @@ object CommandParser {
     }
 
     private fun days(span: String): Int? {
-        val m = manyDays.matchEntire(Spoken.digitize(span).replace(Regex("^an? "), "1 ")) ?: return null
+        val m = manyDays.matchEntire(Spoken.digitize(span).replace(anAmount, "1 ")) ?: return null
         val count = m.groupValues[1].toInt().takeIf { it in 1..MAX_REMINDER_DAYS } ?: return null
         return count * (if (m.groupValues[2].startsWith("week")) 7 else 1) * SECONDS_PER_DAY
     }
@@ -657,9 +664,10 @@ object CommandParser {
         "turn", "switch", "toggle", "the", "my", "on", "off", "flashlight", "flash", "light", "torch", "enable",
         "disable", "activate", "deactivate", "use",
     )
+    private val torchMention = Regex("\\b(?:flashlight|flash light|torch)\\b")
 
     private fun flashlight(text: String): Command? {
-        val mentionsTorch = Regex("\\b(?:flashlight|flash light|torch)\\b").containsMatchIn(text)
+        val mentionsTorch = torchMention.containsMatchIn(text)
         if (!mentionsTorch || !onlyWords(text, torchWords)) return null
         val words = words(text)
         val state = when {
@@ -789,11 +797,13 @@ object CommandParser {
             "(?: (?:between|from) (-?\\d+) (?:and|to|-) (-?\\d+))?$",
     )
     private val randomNumber = Regex("^(?:a )?random number(?: (?:between|from) (-?\\d+) (?:and|to|-) (-?\\d+))?$")
+    private val aHundred = Regex("(?:^| )(?:a|1) hundred(?= |$)")
+    private val aThousand = Regex("(?:^| )(?:a|1) thousand(?= |$)")
 
     /** "flip a coin", "roll two dice", "roll a d20", "pick a number from 1 to 10". */
     private fun chance(raw: String): Command? {
-        val text = Spoken.digitize(raw).replace(Regex("(?:^| )(?:a|1) hundred(?= |$)"), " 100").replace(Regex("(?:^| )(?:a|1) thousand(?= |$)"), " 1000")
-            .replace(Regex("\\s+"), " ").trim()
+        val text = Spoken.digitize(raw).replace(aHundred, " 100").replace(aThousand, " 1000")
+            .replace(spaces, " ").trim()
         if (coin.matches(text)) return Command.Chance(ChanceKind.Coin)
         dice.matchEntire(text)?.let { m ->
             val count = (m.groupValues[1].ifEmpty { m.groupValues[4] }).toIntOrNull() ?: 1
@@ -978,6 +988,12 @@ object CommandParser {
     )
     private val herePlaces = setOf("here", "my area", "my location", "outside", "current location", "near me", "around me", "me", "my city")
 
+    /** [dayWords] as [weatherTail] looks for them, longest first so "this weekend" isn't read as "weekend". */
+    private val dayPatterns = dayWords.entries.sortedByDescending { it.key.length }
+        .map { (phrase, value) -> Regex(" (?:for |on |over )?(?:the )?$phrase(?:'s)? ") to value }
+    private val weatherFiller = Regex(" (?:be|be like|like|outside|going to be|gonna be|today's) ")
+    private val weatherPlace = Regex("^(?:in|for|at|near|around|of) (.+)$")
+
     private fun weather(text: String): Command? {
         val tail = weatherLead.matchEntire(text)?.groupValues?.get(1)?.takeIf { it.isEmpty() || it.startsWith(" ") }
             ?: weatherQuestion.matchEntire(text)?.groupValues?.get(1)
@@ -1005,16 +1021,15 @@ object CommandParser {
     private fun weatherTail(rawTail: String): Command.Weather? {
         var tail = " ${rawTail.trim()} "
         var day = WeatherDay.NOW
-        for ((phrase, value) in dayWords.entries.sortedByDescending { it.key.length }) {
-            val pattern = Regex(" (?:for |on |over )?(?:the )?$phrase(?:'s)? ")
+        for ((pattern, value) in dayPatterns) {
             if (pattern.containsMatchIn(tail)) {
                 day = value
                 tail = tail.replace(pattern, " ")
             }
         }
-        tail = tail.replace(Regex(" (?:be|be like|like|outside|going to be|gonna be|today's) "), " ").trim()
+        tail = tail.replace(weatherFiller, " ").trim()
         if (tail.isEmpty()) return Command.Weather(null, day)
-        val place = Regex("^(?:in|for|at|near|around|of) (.+)$").matchEntire(tail)?.groupValues?.get(1)?.trim()
+        val place = weatherPlace.matchEntire(tail)?.groupValues?.get(1)?.trim()
             // "weather london": a short bare tail is a place, unless it names something else.
             ?: tail.takeIf { words(it).size <= 3 && words(it).none { word -> word in notPlaces } }
             ?: return null
@@ -1243,10 +1258,10 @@ object CommandParser {
         "location services" to SettingsPanel.LOCATION,
         "do not disturb" to SettingsPanel.DND, "dnd" to SettingsPanel.DND, "focus mode" to SettingsPanel.DND,
     ).sortedByDescending { it.first.length }
+        .map { (name, panel) -> Triple(Regex("(?:^| )${Regex.escape(name)}(?: |$)"), panel, name) }
 
     private fun panel(text: String): Command? {
-        for ((name, panel) in panelNames) {
-            val pattern = Regex("(?:^| )${Regex.escape(name)}(?: |$)")
+        for ((pattern, panel, name) in panelNames) {
             if (!pattern.containsMatchIn(text)) continue
             val rest = text.replace(pattern, " ").trim()
             if (!onlyWords(rest, panelVerbs)) return null
