@@ -1,0 +1,775 @@
+# What each phrase meant before requests were routed through matchers: phrase<TAB>result,
+# the parsed command's toString(), or SEARCH. Saturday 17 Oct 2026, 08:15; Tasker, Jellyfin and
+# Home Assistant installed, and a "Good morning" routine. Temporary, until the golden corpus is merged.
+# Every phrase in CommandParserTest and EverydayCommandsTest:
+set an alarm for 7:30 am	SetAlarm(hour=7, minute=30, label=null)
+alarm 7:30pm	SetAlarm(hour=19, minute=30, label=null)
+wake me up at 6am	SetAlarm(hour=6, minute=0, label=null)
+alarm 07:00	SetAlarm(hour=7, minute=0, label=null)
+Set alarm 21:45.	SetAlarm(hour=21, minute=45, label=null)
+alarm 0730	SetAlarm(hour=7, minute=30, label=null)
+alarm at noon	SetAlarm(hour=12, minute=0, label=null)
+alarm midnight	SetAlarm(hour=0, minute=0, label=null)
+alarm for half past 7 am	SetAlarm(hour=7, minute=30, label=null)
+alarm at quarter to 8 in the morning	SetAlarm(hour=7, minute=45, label=null)
+hey, could you wake me up at six tomorrow morning please?	SetAlarm(hour=6, minute=0, label=null)
+alarm 7	SetAlarm(hour=19, minute=0, label=null)
+alarm 9	SetAlarm(hour=9, minute=0, label=null)
+alarm 7 in the morning	SetAlarm(hour=7, minute=0, label=null)
+alarm 9 tonight	SetAlarm(hour=21, minute=0, label=null)
+alarm in 30 minutes	SetAlarm(hour=8, minute=45, label=null)
+wake me up in 8 hours	SetAlarm(hour=16, minute=15, label=null)
+alarm 6am gym	SetAlarm(hour=6, minute=0, label=gym)
+set an alarm for 6am called gym	SetAlarm(hour=6, minute=0, label=gym)
+timer 5 min	SetTimer(seconds=300, label=null)
+set a timer for 5 minutes	SetTimer(seconds=300, label=null)
+5 minute timer	SetTimer(seconds=300, label=null)
+timer 5	SetTimer(seconds=300, label=null)
+set a timer for 1 hour and 30 minutes	SetTimer(seconds=5400, label=null)
+timer 1h30	SetTimer(seconds=5400, label=null)
+timer for an hour and a half	SetTimer(seconds=5400, label=null)
+half an hour timer	SetTimer(seconds=1800, label=null)
+countdown 90 seconds	SetTimer(seconds=90, label=null)
+set a timer for twenty-five minutes	SetTimer(seconds=1500, label=null)
+10 minute pasta timer	SetTimer(seconds=600, label=pasta)
+set a timer for 10 minutes for pasta	SetTimer(seconds=600, label=pasta)
+timer 2.5 min	SetTimer(seconds=150, label=null)
+alarms	ShowAlarms
+show my alarms	ShowAlarms
+timer	ShowTimers
+timers	ShowTimers
+turn on the flashlight	Flashlight(state=ON)
+torch off	Flashlight(state=OFF)
+flashlight	Flashlight(state=TOGGLE)
+volume up	Volume(change=Up)
+turn it down	Volume(change=Down)
+set volume to 40%	Volume(change=Set(percent=40))
+max volume	Volume(change=Set(percent=100))
+mute	Volume(change=Mute)
+pause the music	Media(action=PAUSE)
+next song	Media(action=NEXT)
+resume	Media(action=PLAY)
+turn on wifi	OpenPanel(panel=WIFI, requested=ON)
+bluetooth off	OpenPanel(panel=BLUETOOTH, requested=OFF)
+wi-fi	OpenPanel(panel=WIFI, requested=null)
+do not disturb	OpenPanel(panel=DND, requested=null)
+open bluetooth settings	OpenPanel(panel=BLUETOOTH, requested=null)
+volume	OpenPanel(panel=VOLUME, requested=null)
+weather	Weather(place=null, day=NOW)
+what's the weather like?	Weather(place=null, day=NOW)
+weather in London	Weather(place=london, day=NOW)
+weather london	Weather(place=london, day=NOW)
+london weather	Weather(place=london, day=NOW)
+weather tomorrow in paris	Weather(place=paris, day=TOMORROW)
+will it rain tomorrow	Weather(place=null, day=TOMORROW)
+tomorrow's weather	Weather(place=null, day=TOMORROW)
+forecast for new york this week	Weather(place=new york, day=WEEK)
+how cold is it outside	Weather(place=null, day=NOW)
+do i need an umbrella today	Weather(place=null, day=TODAY)
+what time is it	Clock(zone=null, place=null)
+what's the date today	Clock(zone=null, place=null)
+time in tokyo	Clock(zone=Asia/Tokyo, place=Tokyo)
+what time is it in new york	Clock(zone=America/New_York, place=New York)
+sf time	Clock(zone=America/Los_Angeles, place=SF)
+5 km to miles	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=km, dimension=LENGTH, factor=1000.0), to=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), result=3.1068559611866697))
+100f in c	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), result=37.77777777777777))
+how many grams in a pound	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=g, dimension=MASS, factor=0.001), result=453.59237))
+call mom	Call(who=mom)
+call alex smith on mobile	Call(who=alex smith)
+call +1 555 123 4567	DialNumber(number=+15551234567)
+text alex saying on my way	Message(who=alex, body=on my way)
+send a message to mom	Message(who=mom, body=null)
+open spotify	OpenApp(name=spotify)
+launch the google maps app	OpenApp(name=google maps)
+navigate to the airport	Navigate(destination=airport, place=null, app=null, map=false)
+take me to eiffel tower	Navigate(destination=eiffel tower, place=null, app=null, map=false)
+show berlin on the map	Navigate(destination=berlin, place=null, app=null, map=true)
+take a selfie	Camera(video=false)
+record a video	Camera(video=true)
+playing Iron maiden in spotify	PlayMusic(query=iron maiden, app=SPOTIFY, kind=ANY, artist=null)
+play iron maiden on spotify	PlayMusic(query=iron maiden, app=SPOTIFY, kind=ANY, artist=null)
+Play Iron Maiden on Spotify.	PlayMusic(query=iron maiden, app=SPOTIFY, kind=ANY, artist=null)
+play some Metallica on YouTube Music	PlayMusic(query=metallica, app=YOUTUBE_MUSIC, kind=ANY, artist=null)
+put on lofi beats on youtube	PlayMusic(query=lofi beats, app=YOUTUBE, kind=ANY, artist=null)
+play the number of the beast	PlayMusic(query=the number of the beast, app=null, kind=ANY, artist=null)
+I want to listen to some jazz	PlayMusic(query=jazz, app=null, kind=ANY, artist=null)
+play spotify	OpenApp(name=Spotify)
+play music	Media(action=PLAY)
+play next song	Media(action=NEXT)
+play the song fear of the dark by iron maiden on spotify	PlayMusic(query=fear of the dark, app=SPOTIFY, kind=SONG, artist=iron maiden)
+play fear of the dark by iron maiden	PlayMusic(query=fear of the dark, app=null, kind=SONG, artist=iron maiden)
+play stand by me by ben e king	PlayMusic(query=stand by me, app=null, kind=SONG, artist=ben e king)
+play stand by me	PlayMusic(query=stand by me, app=null, kind=ANY, artist=null)
+play the song hallowed be thy name	PlayMusic(query=hallowed be thy name, app=null, kind=SONG, artist=null)
+play the album powerslave	PlayMusic(query=powerslave, app=null, kind=ALBUM, artist=null)
+play songs by metallica on spotify	PlayMusic(query=metallica, app=SPOTIFY, kind=ARTIST, artist=null)
+play the beatles	PlayMusic(query=the beatles, app=null, kind=ANY, artist=null)
+play my workout playlist on spotify	PlayMusic(query=workout, app=SPOTIFY, kind=PLAYLIST, artist=null)
+play the playlist road trip	PlayMusic(query=road trip, app=null, kind=PLAYLIST, artist=null)
+play playlist called chill vibes	PlayMusic(query=chill vibes, app=null, kind=PLAYLIST, artist=null)
+play my playlist road trip	PlayMusic(query=road trip, app=null, kind=PLAYLIST, artist=null)
+play my liked songs on spotify	PlayMusic(query=my liked songs, app=SPOTIFY, kind=LIKED, artist=null)
+what is a quasar?	Lookup(topic=quasar)
+Who was Ada Lovelace	Lookup(topic=ada lovelace)
+what's the eiffel tower	Lookup(topic=eiffel tower)
+what is the capital of Australia	Lookup(topic=capital of australia)
+tell me about Lisbon	Lookup(topic=lisbon)
+tell me about the theory of relativity	Lookup(topic=theory of relativity)
+black holes wikipedia	Lookup(topic=black holes)
+what's the weather	Weather(place=null, day=NOW)
+what is 5 km in miles	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=km, dimension=LENGTH, factor=1000.0), to=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), result=3.1068559611866697))
+what is 12*7	SEARCH
+what's up	SEARCH
+what's playing?	NowPlaying
+what song is this	NowPlaying
+like this song	LikeSong
+add this to my liked songs	LikeSong
+turn on shuffle	Shuffle(on=true)
+shuffle off	Shuffle(on=false)
+repeat this song	Repeat(on=true)
+stop repeating	Repeat(on=false)
+shuffle metallica	PlayMusic(query=metallica, app=null, kind=ANY, artist=null)
+ok pocket, set a timer for 5 minutes	SetTimer(seconds=300, label=null)
+hey pocket next song	Media(action=NEXT)
+take me home	Navigate(destination=home, place=HOME, app=null, map=false)
+navigate home	Navigate(destination=home, place=HOME, app=null, map=false)
+navigate to my house	Navigate(destination=home, place=HOME, app=null, map=false)
+go home	Navigate(destination=home, place=HOME, app=null, map=false)
+drive home	Navigate(destination=home, place=HOME, app=null, map=false)
+hey pocket, take me home please	Navigate(destination=home, place=HOME, app=null, map=false)
+take me to work	Navigate(destination=work, place=WORK, app=null, map=false)
+directions to the office	Navigate(destination=work, place=WORK, app=null, map=false)
+go to work	Navigate(destination=work, place=WORK, app=null, map=false)
+take me home with waze	Navigate(destination=home, place=HOME, app=WAZE, map=false)
+waze home	Navigate(destination=home, place=HOME, app=WAZE, map=false)
+navigate to work using google maps	Navigate(destination=work, place=WORK, app=GOOGLE_MAPS, map=false)
+navigate to the airport on waze	Navigate(destination=airport, place=null, app=WAZE, map=false)
+waze to the airport	Navigate(destination=airport, place=null, app=WAZE, map=false)
+let's go to the airport	Navigate(destination=airport, place=null, app=null, map=false)
+show me berlin on the map	Navigate(destination=berlin, place=null, app=null, map=true)
+open waze	OpenApp(name=waze)
+ways to save money	SEARCH
+open google maps	OpenApp(name=google maps)
+search for cheap flights to rome	WebSearch(query=cheap flights to rome)
+search pizza near me	WebSearch(query=pizza near me)
+google pizza near me	WebSearch(query=pizza near me)
+search the web for best headphones	WebSearch(query=best headphones)
+search for best headphones online	WebSearch(query=best headphones)
+look up train times online	WebSearch(query=train times)
+can you search online for kotlin coroutines	WebSearch(query=kotlin coroutines)
+google maps	SEARCH
+search wikipedia for quasar	Lookup(topic=quasar)
+look up quasar	Lookup(topic=quasar)
+run the task called lights out	Integration(integration=tasker, request=TaskRequest(name=lights out))
+run task lights out	Integration(integration=tasker, request=TaskRequest(name=lights out))
+start the lights out task	Integration(integration=tasker, request=TaskRequest(name=lights out))
+run lights out in tasker	Integration(integration=tasker, request=TaskRequest(name=lights out))
+tasker good night	Integration(integration=tasker, request=TaskRequest(name=good night))
+trigger the tasker task good night	Integration(integration=tasker, request=TaskRequest(name=good night))
+open tasker	OpenApp(name=tasker)
+turn off all the lights	Integration(integration=home_assistant, request=HomeRequest(text=turn off all the lights, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+play inception	Integration(integration=jellyfin, request=PlayRequest(what=Title(name=inception, type=ANY, shuffle=false, fromStart=false), player=null, unsplit=null, said=play inception))
+watch the matrix	Integration(integration=jellyfin, request=PlayRequest(what=Title(name=the matrix, type=ANY, shuffle=false, fromStart=false), player=null, unsplit=null, said=watch the matrix))
+play season 2 episode 3 of the office on the bedroom tv	Integration(integration=jellyfin, request=PlayRequest(what=Episode(show=the office, season=2, episode=3), player=bedroom tv, unsplit=Episode(show=the office on the bedroom tv, season=2, episode=3), said=play season 2 episode 3 of the office on the bedroom tv))
+pause the movie	Integration(integration=jellyfin, request=ControlRequest(action=PAUSE, player=null, said=pause the movie))
+pause the movie on the tv	Integration(integration=jellyfin, request=ControlRequest(action=PAUSE, player=tv, said=pause the movie on the tv))
+skip ahead 30 seconds	Integration(integration=jellyfin, request=SeekRequest(seconds=30, relative=true, said=skip ahead 30 seconds))
+turn on subtitles	Integration(integration=jellyfin, request=SubtitleRequest(on=true, language=null, said=turn on subtitles))
+pause	Media(action=PAUSE)
+play thriller	PlayMusic(query=thriller, app=null, kind=ANY, artist=null)
+play inception on spotify	PlayMusic(query=inception, app=SPOTIFY, kind=ANY, artist=null)
+continue	SEARCH
+watch netflix	SEARCH
+pause the tv	Integration(integration=home_assistant, request=HomeRequest(text=pause the tv, group=null, setting=DeviceSetting(target=the tv, value=Action(verb=PAUSE, mode=null)), query=null))
+turn on the kitchen light	Integration(integration=home_assistant, request=HomeRequest(text=turn on the kitchen light, group=null, setting=DeviceSetting(target=the kitchen light, value=Word(text=on)), query=null))
+please turn off all the lights	Integration(integration=home_assistant, request=HomeRequest(text=turn off all the lights, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+turn the bedroom lamp off	Integration(integration=home_assistant, request=HomeRequest(text=turn the bedroom lamp off, group=null, setting=DeviceSetting(target=the bedroom lamp, value=Word(text=off)), query=null))
+switch on the tv	Integration(integration=home_assistant, request=HomeRequest(text=switch on the tv, group=null, setting=DeviceSetting(target=the tv, value=Word(text=on)), query=null))
+dim the living room lights	Integration(integration=home_assistant, request=HomeRequest(text=dim the living room lights, group=null, setting=null, query=null))
+set the thermostat to 21 degrees	Integration(integration=home_assistant, request=HomeRequest(text=set the thermostat to 21 degrees, group=null, setting=DeviceSetting(target=the thermostat, value=Number(value=21.0, unit=DEGREES)), query=null))
+set the living room lights to 40%	Integration(integration=home_assistant, request=HomeRequest(text=set the living room lights to 40%, group=null, setting=DeviceSetting(target=the living room lights, value=Number(value=40.0, unit=PERCENT)), query=null))
+lock the front door	Integration(integration=home_assistant, request=HomeRequest(text=lock the front door, group=null, setting=DeviceSetting(target=the front door, value=Action(verb=LOCK, mode=null)), query=null))
+close the garage door	Integration(integration=home_assistant, request=HomeRequest(text=close the garage door, group=null, setting=null, query=null))
+open the blinds	Integration(integration=home_assistant, request=HomeRequest(text=open the blinds, group=HomeGroup(action=OPEN, kind=COVER, area=null), setting=null, query=null))
+activate movie night scene	Integration(integration=home_assistant, request=HomeRequest(text=activate movie night scene, group=null, setting=null, query=null))
+ask home assistant is the front door locked	Integration(integration=home_assistant, request=HomeRequest(text=is the front door locked, group=null, setting=null, query=DeviceQuery(target=front door, asked=State(condition=LOCKED))))
+start the vacuum in home assistant	Integration(integration=home_assistant, request=HomeRequest(text=start the vacuum, group=null, setting=DeviceSetting(target=the vacuum, value=Action(verb=START, mode=null)), query=null))
+turn off wifi	OpenPanel(panel=WIFI, requested=OFF)
+set the volume to 50	Volume(change=Set(percent=50))
+open the calendar	OpenApp(name=calendar)
+set dark mode	SEARCH
+set the ac to 22	Integration(integration=home_assistant, request=HomeRequest(text=set the ac to 22, group=null, setting=DeviceSetting(target=the ac, value=Number(value=22.0, unit=null)), query=null))
+set the bedroom ac to 22.5 degrees	Integration(integration=home_assistant, request=HomeRequest(text=set the bedroom ac to 22.5 degrees, group=null, setting=DeviceSetting(target=the bedroom ac, value=Number(value=22.5, unit=DEGREES)), query=null))
+set the ac in the bedroom to cooling	Integration(integration=home_assistant, request=HomeRequest(text=set the ac in the bedroom to cooling, group=null, setting=DeviceSetting(target=the ac in the bedroom, value=Word(text=cooling)), query=null))
+put the air purifier in sleep mode	Integration(integration=home_assistant, request=HomeRequest(text=put the air purifier in sleep mode, group=null, setting=DeviceSetting(target=the air purifier, value=Word(text=sleep mode)), query=null))
+set the ac fan to high	Integration(integration=home_assistant, request=HomeRequest(text=set the ac fan to high, group=null, setting=DeviceSetting(target=the ac fan, value=Word(text=high)), query=null))
+set the purifier speed to 40%	Integration(integration=home_assistant, request=HomeRequest(text=set the purifier speed to 40%, group=null, setting=DeviceSetting(target=the purifier speed, value=Number(value=40.0, unit=PERCENT)), query=null))
+set 21 degrees on the ac	Integration(integration=home_assistant, request=HomeRequest(text=set 21 degrees on the ac, group=null, setting=DeviceSetting(target=the ac, value=Number(value=21.0, unit=DEGREES)), query=null))
+set the temperature to 23	Integration(integration=home_assistant, request=HomeRequest(text=set the temperature to 23, group=null, setting=DeviceSetting(target=the temperature, value=Number(value=23.0, unit=null)), query=null))
+turn up the heating	Integration(integration=home_assistant, request=HomeRequest(text=turn up the heating, group=null, setting=DeviceSetting(target=the heating, value=Step(up=true)), query=null))
+turn the ac down	Integration(integration=home_assistant, request=HomeRequest(text=turn the ac down, group=null, setting=DeviceSetting(target=the ac, value=Step(up=false)), query=null))
+make the bedroom warmer	Integration(integration=home_assistant, request=HomeRequest(text=make the bedroom warmer, group=null, setting=DeviceSetting(target=the bedroom temperature, value=Step(up=true)), query=null))
+turn on the ac swing	Integration(integration=home_assistant, request=HomeRequest(text=turn on the ac swing, group=null, setting=DeviceSetting(target=the ac swing, value=Word(text=on)), query=null))
+turn desk ac on	Integration(integration=home_assistant, request=HomeRequest(text=turn desk ac on, group=null, setting=DeviceSetting(target=desk ac, value=Word(text=on)), query=null))
+turn off the fridge plug	Integration(integration=home_assistant, request=HomeRequest(text=turn off the fridge plug, group=null, setting=DeviceSetting(target=the fridge plug, value=Word(text=off)), query=null))
+turn desk ac to 22 degrees	Integration(integration=home_assistant, request=HomeRequest(text=turn desk ac to 22 degrees, group=null, setting=DeviceSetting(target=desk ac, value=Number(value=22.0, unit=DEGREES)), query=null))
+disable the purifier child lock	Integration(integration=home_assistant, request=HomeRequest(text=disable the purifier child lock, group=null, setting=DeviceSetting(target=the purifier child lock, value=Word(text=off)), query=null))
+bedroom ac to 24	Integration(integration=home_assistant, request=HomeRequest(text=bedroom ac to 24, group=null, setting=DeviceSetting(target=bedroom ac, value=Number(value=24.0, unit=null)), query=null))
+ask home assistant to set kevin to sleep mode	Integration(integration=home_assistant, request=HomeRequest(text=set kevin to sleep mode, group=null, setting=DeviceSetting(target=kevin, value=Word(text=sleep mode)), query=null))
+set the timer to 5 minutes	SetTimer(seconds=300, label=null)
+set the mood to happy	SEARCH
+turn the kitchen light red	Integration(integration=home_assistant, request=HomeRequest(text=turn the kitchen light red, group=null, setting=DeviceSetting(target=the kitchen light, value=Word(text=red)), query=null))
+make all the lights warm white	Integration(integration=home_assistant, request=HomeRequest(text=make all the lights warm white, group=null, setting=DeviceSetting(target=all the lights, value=Word(text=warm white)), query=null))
+set the lamp to 3000 kelvin	Integration(integration=home_assistant, request=HomeRequest(text=set the lamp to 3000 kelvin, group=null, setting=DeviceSetting(target=the lamp, value=Number(value=3000.0, unit=KELVIN)), query=null))
+make the kitchen light warmer	Integration(integration=home_assistant, request=HomeRequest(text=make the kitchen light warmer, group=null, setting=DeviceSetting(target=the kitchen light warmth, value=Step(up=false)), query=null))
+set the light effect to rainbow	Integration(integration=home_assistant, request=HomeRequest(text=set the light effect to rainbow, group=null, setting=DeviceSetting(target=the light effect, value=Word(text=rainbow)), query=null))
+set the tv volume to 20	Integration(integration=home_assistant, request=HomeRequest(text=set the tv volume to 20, group=null, setting=DeviceSetting(target=the tv volume, value=Number(value=20.0, unit=null)), query=null))
+turn up the tv	Integration(integration=home_assistant, request=HomeRequest(text=turn up the tv, group=null, setting=DeviceSetting(target=the tv, value=Step(up=true)), query=null))
+switch the tv to hdmi 2	Integration(integration=home_assistant, request=HomeRequest(text=switch the tv to hdmi 2, group=null, setting=DeviceSetting(target=the tv, value=Word(text=hdmi 2)), query=null))
+mute the tv	Integration(integration=home_assistant, request=HomeRequest(text=mute the tv, group=null, setting=DeviceSetting(target=the tv mute, value=Word(text=on)), query=null))
+start the vacuum	Integration(integration=home_assistant, request=HomeRequest(text=start the vacuum, group=null, setting=DeviceSetting(target=the vacuum, value=Action(verb=START, mode=null)), query=null))
+pause the robot	Integration(integration=home_assistant, request=HomeRequest(text=pause the robot, group=null, setting=DeviceSetting(target=the robot, value=Action(verb=PAUSE, mode=null)), query=null))
+send the vacuum back to its dock	Integration(integration=home_assistant, request=HomeRequest(text=send the vacuum back to its dock, group=null, setting=DeviceSetting(target=the vacuum, value=Action(verb=DOCK, mode=null)), query=null))
+vacuum the house	Integration(integration=home_assistant, request=HomeRequest(text=vacuum the house, group=null, setting=DeviceSetting(target=vacuum, value=Action(verb=START, mode=null)), query=null))
+dock the mower	Integration(integration=home_assistant, request=HomeRequest(text=dock the mower, group=null, setting=DeviceSetting(target=the mower, value=Action(verb=DOCK, mode=null)), query=null))
+unlock the front door	Integration(integration=home_assistant, request=HomeRequest(text=unlock the front door, group=null, setting=DeviceSetting(target=the front door, value=Action(verb=UNLOCK, mode=null)), query=null))
+arm the alarm for the night	Integration(integration=home_assistant, request=HomeRequest(text=arm the alarm for the night, group=null, setting=DeviceSetting(target=the alarm, value=Action(verb=ARM, mode=night)), query=null))
+arm away	Integration(integration=home_assistant, request=HomeRequest(text=arm away, group=null, setting=DeviceSetting(target=alarm, value=Action(verb=ARM, mode=away)), query=null))
+arm the alarm	Integration(integration=home_assistant, request=HomeRequest(text=arm the alarm, group=null, setting=DeviceSetting(target=the alarm, value=Action(verb=ARM, mode=null)), query=null))
+disarm the security system	Integration(integration=home_assistant, request=HomeRequest(text=disarm the security system, group=null, setting=DeviceSetting(target=the security system, value=Action(verb=DISARM, mode=null)), query=null))
+open the garden valve	Integration(integration=home_assistant, request=HomeRequest(text=open the garden valve, group=null, setting=DeviceSetting(target=the garden valve, value=Action(verb=OPEN, mode=null)), query=null))
+press the doorbell button	Integration(integration=home_assistant, request=HomeRequest(text=press the doorbell button, group=null, setting=DeviceSetting(target=the doorbell, value=Action(verb=PRESS, mode=null)), query=null))
+lock the screen	SEARCH
+arm wrestling	SEARCH
+turn on all the lights	Integration(integration=home_assistant, request=HomeRequest(text=turn on all the lights, group=HomeGroup(action=ON, kind=LIGHT, area=null), setting=null, query=null))
+lights on	Integration(integration=home_assistant, request=HomeRequest(text=lights on, group=HomeGroup(action=ON, kind=LIGHT, area=null), setting=null, query=null))
+turn off the lights in the kitchen	Integration(integration=home_assistant, request=HomeRequest(text=turn off the lights in the kitchen, group=HomeGroup(action=OFF, kind=LIGHT, area=kitchen), setting=null, query=null))
+turn the kitchen lights off	Integration(integration=home_assistant, request=HomeRequest(text=turn the kitchen lights off, group=HomeGroup(action=OFF, kind=LIGHT, area=kitchen), setting=null, query=null))
+living room lights on	Integration(integration=home_assistant, request=HomeRequest(text=living room lights on, group=HomeGroup(action=ON, kind=LIGHT, area=living room), setting=null, query=null))
+turn on all the lights in the living room	Integration(integration=home_assistant, request=HomeRequest(text=turn on all the lights in the living room, group=HomeGroup(action=ON, kind=LIGHT, area=living room), setting=null, query=null))
+close the blinds in the bedroom	Integration(integration=home_assistant, request=HomeRequest(text=close the blinds in the bedroom, group=HomeGroup(action=CLOSE, kind=COVER, area=bedroom), setting=null, query=null))
+lower all the shutters	Integration(integration=home_assistant, request=HomeRequest(text=lower all the shutters, group=HomeGroup(action=CLOSE, kind=COVER, area=null), setting=null, query=null))
+lock all the doors	Integration(integration=home_assistant, request=HomeRequest(text=lock all the doors, group=HomeGroup(action=LOCK, kind=LOCK, area=null), setting=null, query=null))
+turn off the tvs	Integration(integration=home_assistant, request=HomeRequest(text=turn off the tvs, group=HomeGroup(action=OFF, kind=MEDIA, area=null), setting=null, query=null))
+turn off all plugs	Integration(integration=home_assistant, request=HomeRequest(text=turn off all plugs, group=HomeGroup(action=OFF, kind=SWITCH, area=null), setting=null, query=null))
+turn off the air conditioners	Integration(integration=home_assistant, request=HomeRequest(text=turn off the air conditioners, group=HomeGroup(action=OFF, kind=CLIMATE, area=null), setting=null, query=null))
+turn off everything	Integration(integration=home_assistant, request=HomeRequest(text=turn off everything, group=HomeGroup(action=OFF, kind=null, area=null), setting=null, query=null))
+turn everything off	Integration(integration=home_assistant, request=HomeRequest(text=turn everything off, group=HomeGroup(action=OFF, kind=null, area=null), setting=null, query=null))
+turn off everything in the kitchen	Integration(integration=home_assistant, request=HomeRequest(text=turn off everything in the kitchen, group=HomeGroup(action=OFF, kind=null, area=kitchen), setting=null, query=null))
+ask home assistant to turn off all the lights	Integration(integration=home_assistant, request=HomeRequest(text=turn off all the lights, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+turn on everything	SEARCH
+unlock all the doors	Integration(integration=home_assistant, request=HomeRequest(text=unlock all the doors, group=null, setting=DeviceSetting(target=all the doors, value=Action(verb=UNLOCK, mode=null)), query=null))
+close all the doors	SEARCH
+turn off the flashlight	Flashlight(state=OFF)
+what's the temperature in london	Weather(place=london, day=NOW)
+what's the temperature outside	Weather(place=null, day=NOW)
+what's the temperature	Weather(place=null, day=NOW)
+is the bakery open	SEARCH
+lower the bedroom temperature	Integration(integration=home_assistant, request=HomeRequest(text=lower the bedroom temperature, group=null, setting=DeviceSetting(target=the bedroom temperature, value=Step(up=false)), query=null))
+is the front door locked	Integration(integration=home_assistant, request=HomeRequest(text=is the front door locked, group=null, setting=null, query=DeviceQuery(target=front door, asked=State(condition=LOCKED))))
+search youtube for cat videos	YouTubeSearch(query=cat videos)
+search on YouTube for cat videos	YouTubeSearch(query=cat videos)
+look up how to tie a tie on youtube	YouTubeSearch(query=how to tie a tie)
+youtube search lofi beats	YouTubeSearch(query=lofi beats)
+watch the new trailer on youtube	YouTubeSearch(query=the new trailer)
+search youtube	OpenApp(name=YouTube)
+play lofi beats on youtube	PlayMusic(query=lofi beats, app=YOUTUBE, kind=ANY, artist=null)
+remind me at 5 to call mom	Remind(what=call mom, time=At(date=2026-10-17, hour=17, minute=0))
+remind me to call mom at 5	Remind(what=call mom, time=At(date=2026-10-17, hour=17, minute=0))
+remind me in 20 minutes to check the oven	Remind(what=check the oven, time=After(seconds=1200))
+remind me in twenty minutes	Remind(what=null, time=After(seconds=1200))
+remind me tomorrow at 9 to pay the rent	Remind(what=pay the rent, time=At(date=2026-10-18, hour=9, minute=0))
+remind me tomorrow to pay the rent	Remind(what=pay the rent, time=At(date=2026-10-18, hour=9, minute=0))
+remind me to take out the trash tonight	Remind(what=take out the trash, time=At(date=2026-10-17, hour=20, minute=0))
+set a reminder for 7:30 pm to watch the game	Remind(what=watch the game, time=At(date=2026-10-17, hour=19, minute=30))
+remind me to book a table for 4 at 8	Remind(what=book a table for 4, time=At(date=2026-10-17, hour=20, minute=0))
+remind me on monday to call the bank	Remind(what=call the bank, time=At(date=2026-10-19, hour=9, minute=0))
+remind me on monday at 3 to call the bank	Remind(what=call the bank, time=At(date=2026-10-19, hour=15, minute=0))
+remind me to put the cake in in 10 minutes	Remind(what=put the cake in, time=After(seconds=600))
+remind me in 3 days to water the plants	Remind(what=water the plants, time=After(seconds=259200))
+set a reminder for 10 minutes	Remind(what=null, time=After(seconds=600))
+remind me to call mom	Remind(what=call mom, time=null)
+remind me	Remind(what=null, time=null)
+show my reminders	ShowReminders
+what are my reminders	ShowReminders
+cancel all my reminders	CancelReminders
+set an alarm for 7 am	SetAlarm(hour=7, minute=0, label=null)
+set a timer for 10 minutes	SetTimer(seconds=600, label=null)
+who celebrates today	NameDays(date=2026-10-17)
+whose name day is it today	NameDays(date=2026-10-17)
+name days tomorrow	NameDays(date=2026-10-18)
+name days	NameDays(date=2026-10-17)
+when is Eleni's name day	NameDay(name=Eleni)
+when does george celebrate	NameDay(name=George)
+name day of maria	NameDay(name=Maria)
+remember where I parked	SaveParking
+I parked here	SaveParking
+take me to my car	FindCar(directions=true)
+navigate back to my car	FindCar(directions=true)
+where did I park	FindCar(directions=false)
+where's my car	FindCar(directions=false)
+send alex my location	ShareLocation(who=alex)
+send my location to alex	ShareLocation(who=alex)
+tell mom where I am	ShareLocation(who=mom)
+share my location with dad	ShareLocation(who=dad)
+take me to the airport	Navigate(destination=airport, place=null, app=null, map=false)
+chrome	SEARCH
+play	SEARCH
+next	SEARCH
+alarm clock	SEARCH
+fire alarm	SEARCH
+weather channel app	SEARCH
+bad weather	SEARCH
+screen time	SEARCH
+drive	SEARCH
+drive files	SEARCH
+where is the liver	SEARCH
+kotlin coroutines	SEARCH
+data	SEARCH
+display	SEARCH
+12*(3+4)	SEARCH
+github.com	SEARCH
+light	SEARCH
+2 apples to oranges	SEARCH
+youtube music	SEARCH
+spotify	SEARCH
+play store	SEARCH
+play games	SEARCH
+playstation	SEARCH
+turn off all lights	Integration(integration=home_assistant, request=HomeRequest(text=turn off all lights, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+turn off the lights	Integration(integration=home_assistant, request=HomeRequest(text=turn off the lights, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+turn the lights off	Integration(integration=home_assistant, request=HomeRequest(text=turn the lights off, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+switch off every light	Integration(integration=home_assistant, request=HomeRequest(text=switch off every light, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+lights off	Integration(integration=home_assistant, request=HomeRequest(text=lights off, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+all lights off	Integration(integration=home_assistant, request=HomeRequest(text=all lights off, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+turn off the lights everywhere	Integration(integration=home_assistant, request=HomeRequest(text=turn off the lights everywhere, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+turn off all the lights in the house	Integration(integration=home_assistant, request=HomeRequest(text=turn off all the lights in the house, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+shut off the lamps	Integration(integration=home_assistant, request=HomeRequest(text=shut off the lamps, group=HomeGroup(action=OFF, kind=LIGHT, area=null), setting=null, query=null))
+how much battery do I have	Battery(charging=false)
+how much battery is left	Battery(charging=false)
+what's my battery level	Battery(charging=false)
+battery	Battery(charging=false)
+is my phone charging?	Battery(charging=true)
+how long until my phone is fully charged	Battery(charging=true)
+battery saver	OpenPanel(panel=BATTERY, requested=null)
+cancel my 7am alarm	DismissAlarm(target=At(hour=7, minute=0, pm=false))
+turn off the 7:30 pm alarm	DismissAlarm(target=At(hour=19, minute=30, pm=true))
+delete my 6 o'clock alarm	DismissAlarm(target=At(hour=6, minute=0, pm=null))
+cancel all alarms	DismissAlarm(target=All)
+delete all my alarms	DismissAlarm(target=All)
+cancel my next alarm	DismissAlarm(target=Next)
+cancel tomorrow's alarm	DismissAlarm(target=Next)
+stop the alarm	DismissAlarm(target=Ringing)
+turn off the alarm	DismissAlarm(target=Ringing)
+cancel my gym alarm	DismissAlarm(target=Labeled(label=gym))
+snooze	SnoozeAlarm(minutes=null)
+snooze for 10 minutes	SnoozeAlarm(minutes=10)
+snooze five minutes	SnoozeAlarm(minutes=5)
+stop the timer	StopTimer
+cancel my timer	StopTimer
+set an alarm for 7am	SetAlarm(hour=7, minute=0, label=null)
+how many days until Christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+how long till xmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+how many weeks until christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=true)
+how many days until March 3rd	DaysUntil(date=2027-03-03, name=null, since=false, weeks=false)
+how many days until friday	DaysUntil(date=2026-10-23, name=null, since=false, weeks=false)
+how many days since new year's day	DaysUntil(date=2026-01-01, name=New Year's Day, since=true, weeks=false)
+when is easter	DaysUntil(date=2027-05-02, name=Easter, since=false, weeks=false)
+when is catholic easter	DaysUntil(date=2027-03-28, name=Catholic Easter, since=false, weeks=false)
+how many days until eleni's name day	DaysUntil(date=2027-05-21, name=Eleni's name day, since=false, weeks=false)
+when is eleni's name day	NameDay(name=Eleni)
+what day is March 3rd	WhatDay(date=2027-03-03, name=null)
+what day of the week is the third of march	WhatDay(date=2027-03-03, name=null)
+what day is the twenty-third of october	WhatDay(date=2026-10-23, name=null)
+what day does christmas fall on	WhatDay(date=2026-12-25, name=Christmas)
+what's the date in 3 weeks	WhatDay(date=2026-11-07, name=null)
+what day is july 4th 2030	WhatDay(date=2030-07-04, name=null)
+what day is it	Clock(zone=null, place=null)
+flip a coin	Chance(kind=Coin)
+heads or tails	Chance(kind=Coin)
+roll a dice	Chance(kind=Dice(count=1, sides=6))
+roll the die	Chance(kind=Dice(count=1, sides=6))
+roll two dice	Chance(kind=Dice(count=2, sides=6))
+roll a d20	Chance(kind=Dice(count=1, sides=20))
+roll a twelve-sided die	Chance(kind=Dice(count=1, sides=12))
+roll 2d6	Chance(kind=Dice(count=2, sides=6))
+pick a number from 1 to 10	Chance(kind=Number(min=1, max=10))
+pick a random number between one and a hundred	Chance(kind=Number(min=1, max=100))
+pick a number	Chance(kind=Number(min=1, max=10))
+random number	Chance(kind=Number(min=1, max=100))
+random number between 50 and 5	Chance(kind=Number(min=5, max=50))
+100 dollars in euros	Currency(amount=100.0, from=USD, to=EUR)
+convert $100 to euros	Currency(amount=100.0, from=USD, to=EUR)
+50€ to £	Currency(amount=50.0, from=EUR, to=GBP)
+how many yen in a euro	Currency(amount=1.0, from=EUR, to=JPY)
+how many dollars is 20 pounds	Currency(amount=20.0, from=GBP, to=USD)
+euro to dollar exchange rate	Currency(amount=1.0, from=EUR, to=USD)
+what's the exchange rate from dollars to euros	Currency(amount=1.0, from=USD, to=EUR)
+two thousand swiss francs in euros	Currency(amount=2000.0, from=CHF, to=EUR)
+1,500 euros to turkish lira	Currency(amount=1500.0, from=EUR, to=TRY)
+2.50 eur in usd	Currency(amount=2.5, from=EUR, to=USD)
+10 pounds in kg	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=4.535923700000001))
+how many ounces in a pound	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=oz, dimension=MASS, factor=0.028349523125), result=16.0))
+how to say hello in french	SEARCH
+define serendipity	Define(word=serendipity)
+what does serendipity mean	Define(word=serendipity)
+what's the meaning of ubiquitous	Define(word=ubiquitous)
+ephemeral definition	Define(word=ephemeral)
+how do you spell necessary	Spell(word=necessary)
+spell rhythm	Spell(word=rhythm)
+how is accommodate spelled	Spell(word=accommodate)
+define the history of the roman empire	Lookup(topic=history of the roman empire)
+what is a quasar	Lookup(topic=quasar)
+what's on my calendar today	Agenda(from=2026-10-17, days=1)
+what's on my calendar	Agenda(from=2026-10-17, days=1)
+what do I have tomorrow	Agenda(from=2026-10-18, days=1)
+what's on my schedule for friday	Agenda(from=2026-10-23, days=1)
+do i have anything on friday	Agenda(from=2026-10-23, days=1)
+what does my day look like	Agenda(from=2026-10-17, days=1)
+do I have any meetings today	Agenda(from=2026-10-17, days=1)
+what's on my calendar this weekend	Agenda(from=2026-10-17, days=2)
+what's on my calendar next week	Agenda(from=2026-10-19, days=7)
+what's on my calendar this week	Agenda(from=2026-10-17, days=2)
+what's my next meeting	NextEvent
+when is my next appointment	NextEvent
+add dentist tomorrow at 3	AddEvent(title=Dentist, time=At(date=2026-10-18, hour=15, minute=0), minutes=null)
+add a meeting with alex on friday at 10 to my calendar	AddEvent(title=Meeting with alex, time=At(date=2026-10-23, hour=10, minute=0), minutes=null)
+schedule lunch with mom at 1 for an hour and a half	AddEvent(title=Lunch with mom, time=At(date=2026-10-17, hour=13, minute=0), minutes=90)
+put mom's birthday on my calendar on november 3rd	AddEvent(title=Mom's birthday, time=AllDay(date=2026-11-03), minutes=null)
+create an event called team lunch tomorrow at noon	AddEvent(title=Team lunch, time=At(date=2026-10-18, hour=12, minute=0), minutes=null)
+create an event	AddEvent(title=null, time=null, minutes=null)
+schedule a meeting	AddEvent(title=Meeting, time=null, minutes=null)
+book a table for 4 at 8	SEARCH
+add milk to my shopping list	SEARCH
+add this song to my liked songs	LikeSong
+put on some iron maiden	PlayMusic(query=iron maiden, app=null, kind=ANY, artist=null)
+put the heating on at 6	Integration(integration=home_assistant, request=HomeRequest(text=put the heating on at 6, group=null, setting=DeviceSetting(target=the heating on, value=Number(value=6.0, unit=null)), query=null))
+remind me on march 3rd to call the bank	Remind(what=call the bank, time=At(date=2027-03-03, hour=9, minute=0))
+remind me on christmas eve at 6 pm to call grandma	Remind(what=call grandma, time=At(date=2026-12-24, hour=18, minute=0))
+remind me tomorrow to buy easter eggs	Remind(what=buy easter eggs, time=At(date=2026-10-18, hour=9, minute=0))
+brightness 50%	Brightness(change=Set(percent=50))
+set the brightness to thirty percent	Brightness(change=Set(percent=30))
+max brightness	Brightness(change=Set(percent=100))
+make the screen brighter	Brightness(change=Up)
+dim the screen	Brightness(change=Down)
+turn on adaptive brightness	Brightness(change=Auto(on=true))
+auto-brightness off	Brightness(change=Auto(on=false))
+brightness	OpenPanel(panel=DISPLAY, requested=null)
+silent mode	Ringer(mode=SILENT)
+put my phone on silent	Ringer(mode=SILENT)
+mute my phone	Ringer(mode=SILENT)
+vibrate	Ringer(mode=VIBRATE)
+put the phone on vibrate	Ringer(mode=VIBRATE)
+turn off silent mode	Ringer(mode=NORMAL)
+ring mode	Ringer(mode=NORMAL)
+turn on do not disturb	OpenPanel(panel=DND, requested=ON)
+set the kitchen light brightness to 50	Integration(integration=home_assistant, request=HomeRequest(text=set the kitchen light brightness to 50, group=null, setting=DeviceSetting(target=the kitchen light brightness, value=Number(value=50.0, unit=null)), query=null))
+who called me	MissedCalls
+did I miss any calls?	MissedCalls
+any missed calls	MissedCalls
+call back	CallBack(redial=false)
+call them back	CallBack(redial=false)
+return the call	CallBack(redial=false)
+redial	CallBack(redial=true)
+call the last number again	CallBack(redial=true)
+call mom back	Call(who=mom)
+good morning	Routine(name=Good morning)
+Hey Pocket, good morning!	Routine(name=Good morning)
+morning routine	Routine(name=Good morning)
+# routine
+Good morning!	Routine(name=Good morning)
+morning routine please	Routine(name=Good morning)
+good morning sunshine	SEARCH
+good night	SEARCH
+# youTube
+search youtube for lofi beats	YouTubeSearch(query=lofi beats)
+find on youtube cooking pasta	YouTubeSearch(query=cooking pasta)
+youtube search for cat videos	YouTubeSearch(query=cat videos)
+show me funny dogs on youtube	YouTubeSearch(query=funny dogs)
+youtube videos of the eiffel tower	YouTubeSearch(query=the eiffel tower)
+search youtube music for queen	WebSearch(query=youtube music for queen)
+youtube	SEARCH
+youtube downloader	SEARCH
+# reminder
+remind me to buy milk	Remind(what=buy milk, time=null)
+remind me at 6 pm to water the plants	Remind(what=water the plants, time=At(date=2026-10-17, hour=18, minute=0))
+remind me tomorrow morning to call the dentist	Remind(what=call the dentist, time=At(date=2026-10-18, hour=9, minute=0))
+remind me next friday to pay rent	Remind(what=pay rent, time=At(date=2026-10-23, hour=9, minute=0))
+remind me in an hour and a half	Remind(what=null, time=After(seconds=5400))
+remind me in 2 weeks to renew my passport	Remind(what=renew my passport, time=After(seconds=1209600))
+remind me 10 minutes from now to stretch	Remind(what=stretch, time=After(seconds=600))
+don't let me forget my keys	Remind(what=my keys, time=null)
+set a reminder	Remind(what=null, time=null)
+show me my reminders	ShowReminders
+delete my reminders	CancelReminders
+reminders app	SEARCH
+reminder of the day	Remind(what=the day, time=null)
+# parking
+save my parking spot	SaveParking
+i just parked	SaveParking
+where is my car	FindCar(directions=false)
+guide me back to my car	FindCar(directions=true)
+parking near me	SEARCH
+car parking app	SEARCH
+# shareLocation
+share my location with mom	ShareLocation(who=mom)
+text alex my current location	ShareLocation(who=alex)
+send my position to dad	ShareLocation(who=dad)
+share location	SEARCH
+send me my location	SEARCH
+# currency
+convert 20 euros to dollars	Currency(amount=20.0, from=EUR, to=USD)
+how much is 100 yen in pounds	Currency(amount=100.0, from=JPY, to=GBP)
+usd to eur	Currency(amount=1.0, from=USD, to=EUR)
+5 bitcoin to dollars	SEARCH
+currency converter	SEARCH
+dollar store	SEARCH
+# conversion
+convert 10 miles to km	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=16.09344))
+how many cups in a liter	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=L, dimension=VOLUME, factor=1.0), to=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), result=4.226752837730375))
+72 fahrenheit to celsius	Convert(conversion=Conversion(amount=72.0, from=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), result=22.22222222222223))
+3 feet in inches	Convert(conversion=Conversion(amount=3.0, from=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=36.00000000000001))
+unit converter	SEARCH
+miles davis	SEARCH
+# clockControls
+dismiss the alarm	DismissAlarm(target=Ringing)
+silence the alarm	DismissAlarm(target=Ringing)
+snooze for 15 minutes	SnoozeAlarm(minutes=15)
+snooze the alarm	SnoozeAlarm(minutes=null)
+cancel all my alarms	DismissAlarm(target=All)
+skip my next alarm	DismissAlarm(target=Next)
+stop all timers	StopTimer
+stop the timer that's ringing	StopTimer
+alarm clock app	SEARCH
+stop the music alarm	DismissAlarm(target=Labeled(label=music))
+# timer
+set a 3 minute timer	SetTimer(seconds=180, label=null)
+timer for 45 seconds	SetTimer(seconds=45, label=null)
+start a countdown for 2 hours	SetTimer(seconds=7200, label=null)
+set an egg timer for 7 minutes	SetTimer(seconds=420, label=egg)
+timer app	SEARCH
+pomodoro timer	SEARCH
+# alarm
+set an alarm for 6:45	SetAlarm(hour=18, minute=45, label=null)
+alarm for 5:30 tomorrow morning	SetAlarm(hour=5, minute=30, label=null)
+wake me up at 7	SetAlarm(hour=19, minute=0, label=null)
+wake me up in 20 minutes	SetAlarm(hour=8, minute=35, label=null)
+set alarm for noon called lunch	SetAlarm(hour=12, minute=0, label=lunch)
+get me up at 6	SetAlarm(hour=18, minute=0, label=null)
+alarm sound	SEARCH
+fire alarm noise	SEARCH
+# calendar
+what's on my agenda tomorrow	Agenda(from=2026-10-18, days=1)
+show me my schedule	Agenda(from=2026-10-17, days=1)
+what am i doing on monday	Agenda(from=2026-10-19, days=1)
+am i free tonight	Agenda(from=2026-10-17, days=1)
+what's next on my calendar	NextEvent
+add a meeting with sam tomorrow at 2	AddEvent(title=Meeting with sam, time=At(date=2026-10-18, hour=14, minute=0), minutes=null)
+schedule dentist on friday at 10 for 30 minutes	AddEvent(title=Dentist, time=At(date=2026-10-23, hour=10, minute=0), minutes=30)
+book a meeting with the team on monday	AddEvent(title=Meeting with the team, time=AllDay(date=2026-10-19), minutes=null)
+put lunch with alex on my calendar tomorrow	AddEvent(title=Lunch with alex, time=AllDay(date=2026-10-18), minutes=null)
+calendar app	SEARCH
+schedule a call	SEARCH
+make a sandwich	SEARCH
+add milk	SEARCH
+# flashlight
+flashlight on	Flashlight(state=ON)
+turn the torch on	Flashlight(state=ON)
+switch off the flashlight	Flashlight(state=OFF)
+toggle flashlight	Flashlight(state=TOGGLE)
+flashlight app	SEARCH
+flashlight battery	SEARCH
+# volume
+volume to 30	Volume(change=Set(percent=30))
+set the media volume to max	Volume(change=Set(percent=100))
+turn up the volume	Volume(change=Up)
+make it quieter	Volume(change=Down)
+unmute	Volume(change=Unmute)
+volume booster	SEARCH
+volume of a sphere	SEARCH
+# phoneSettings
+set brightness to 80	Brightness(change=Set(percent=80))
+brightness down	Brightness(change=Down)
+screen brightness to half	Brightness(change=Set(percent=50))
+adaptive brightness on	Brightness(change=Auto(on=true))
+silence my phone	Ringer(mode=SILENT)
+vibrate mode	Ringer(mode=VIBRATE)
+turn my ringer on	Ringer(mode=NORMAL)
+sound mode	Ringer(mode=NORMAL)
+brightness of the sun	SEARCH
+vibrate phone app	SEARCH
+# battery
+battery level	Battery(charging=false)
+how much charge do i have left	Battery(charging=false)
+is the battery low	Battery(charging=false)
+when will my phone be fully charged	Battery(charging=true)
+battery replacement	SEARCH
+battery health	SEARCH
+# media
+stop playback	Media(action=PAUSE)
+skip this song	Media(action=NEXT)
+previous track	Media(action=PREVIOUS)
+go back a song	Media(action=PREVIOUS)
+what am i listening to	NowPlaying
+save this song	LikeSong
+stop shuffling	Shuffle(on=false)
+loop this song	Repeat(on=true)
+pause game	SEARCH
+next week	SEARCH
+# chance
+toss a coin	Chance(kind=Coin)
+roll three dice	Chance(kind=Dice(count=3, sides=6))
+roll a d6	Chance(kind=Dice(count=1, sides=6))
+pick a number between 10 and 20	Chance(kind=Number(min=10, max=20))
+give me a random number	Chance(kind=Number(min=1, max=10))
+random number generator app	SEARCH
+coin collection	SEARCH
+dice game	SEARCH
+# music
+play bohemian rhapsody by queen	PlayMusic(query=bohemian rhapsody, app=null, kind=SONG, artist=queen)
+play the album thriller	PlayMusic(query=thriller, app=null, kind=ALBUM, artist=null)
+play my discover weekly playlist	PlayMusic(query=discover weekly, app=null, kind=PLAYLIST, artist=null)
+play some taylor swift on spotify	PlayMusic(query=taylor swift, app=SPOTIFY, kind=ANY, artist=null)
+listen to podcasts	PlayMusic(query=podcasts, app=null, kind=ANY, artist=null)
+put on some music	SEARCH
+play next	SEARCH
+play some	PlayMusic(query=some, app=null, kind=ANY, artist=null)
+# weather
+weather this weekend	Weather(place=null, day=WEEK)
+what's the forecast for tomorrow	Weather(place=null, day=TOMORROW)
+is it going to snow	Weather(place=null, day=NOW)
+how hot will it be tomorrow	Weather(place=null, day=TOMORROW)
+do i need a jacket	Weather(place=null, day=NOW)
+paris weather tomorrow	Weather(place=paris, day=TOMORROW)
+weather radar	SEARCH
+good weather	SEARCH
+weather app	SEARCH
+# clock
+what's the time	Clock(zone=null, place=null)
+time in london	Clock(zone=Europe/London, place=London)
+london time	Clock(zone=Europe/London, place=London)
+what time is it in sydney	Clock(zone=Australia/Sydney, place=Sydney)
+time zone converter	SEARCH
+time management	SEARCH
+# dates
+how many days until new year	DaysUntil(date=2027-01-01, name=New Year's Day, since=false, weeks=false)
+how many sleeps until christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+days since my birthday	SEARCH
+how long ago was easter	DaysUntil(date=2026-04-12, name=Easter, since=true, weeks=false)
+when is christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+what day is christmas this year	WhatDay(date=2026-12-25, name=Christmas)
+what's the date next friday	WhatDay(date=2026-10-23, name=null)
+how many days in a year	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=years, dimension=TIME, factor=3.1556952E7), to=Unit(symbol=days, dimension=TIME, factor=86400.0), result=365.2425))
+when is the next train	SEARCH
+# nameDays
+who has a name day today	NameDays(date=2026-10-17)
+whose name day is it tomorrow	NameDays(date=2026-10-18)
+when is maria's name day	NameDay(name=Maria)
+name day of nikos	NameDay(name=Nikos)
+nameday calendar	SEARCH
+my name day	SEARCH
+# calls
+who just called me	MissedCalls
+did i miss a call	MissedCalls
+call back the last caller	CallBack(redial=false)
+redial the last number	CallBack(redial=true)
+call history	Call(who=history)
+missed call app	SEARCH
+# camera
+take a photo	Camera(video=false)
+snap a picture	Camera(video=false)
+start recording video	Camera(video=true)
+take a picture of the moon	SEARCH
+camera app	SEARCH
+# navigate
+navigate to central station	Navigate(destination=central station, place=null, app=null, map=false)
+directions to the nearest gas station	Navigate(destination=nearest gas station, place=null, app=null, map=false)
+how do i get to the museum	Navigate(destination=museum, place=null, app=null, map=false)
+drive to the airport	Navigate(destination=airport, place=null, app=null, map=false)
+walk to the park	Navigate(destination=park, place=null, app=null, map=false)
+show me paris on the map	Navigate(destination=paris, place=null, app=null, map=true)
+map of italy	Navigate(destination=italy, place=null, app=null, map=true)
+waze to work	Navigate(destination=work, place=WORK, app=WAZE, map=false)
+drive safely	SEARCH
+walk the dog	SEARCH
+# call
+call dad	Call(who=dad)
+phone the office	Call(who=the office)
+dial 555 1234	DialNumber(number=5551234)
+facetime alex	Call(who=alex)
+call me maybe	Call(who=me maybe)
+call of duty	Call(who=of duty)
+call it a day	Call(who=it a day)
+# message
+text mom i'm running late	Message(who=mom i'm running late, body=null)
+message alex saying see you soon	Message(who=alex, body=see you soon)
+send a text to sam	Message(who=sam, body=null)
+sms dad	Message(who=dad, body=null)
+send mom flowers	SEARCH
+text me	Message(who=me, body=null)
+# panel
+wifi settings	OpenPanel(panel=WIFI, requested=null)
+turn off bluetooth	OpenPanel(panel=BLUETOOTH, requested=OFF)
+airplane mode on	OpenPanel(panel=AIRPLANE, requested=ON)
+hotspot	OpenPanel(panel=HOTSPOT, requested=null)
+do not disturb on	OpenPanel(panel=DND, requested=ON)
+location settings	OpenPanel(panel=LOCATION, requested=null)
+dark mode	OpenPanel(panel=DISPLAY, requested=null)
+wifi password	SEARCH
+bluetooth speaker	SEARCH
+nfc tags	SEARCH
+# dictionary
+define ephemeral	Define(word=ephemeral)
+what does gregarious mean	Define(word=gregarious)
+meaning of serendipity	Define(word=serendipity)
+how do you spell definitely	Spell(word=definitely)
+spell check	SEARCH
+spelling bee	SEARCH
+dictionary app	Define(word=app)
+# lookup
+who is the president of france	Lookup(topic=president of france)
+what is photosynthesis	Lookup(topic=photosynthesis)
+tell me about mars	Lookup(topic=mars)
+mount everest on wikipedia	Lookup(topic=mount everest)
+what is love	Lookup(topic=love)
+what's new	SEARCH
+who are you	SEARCH
+# webSearch
+search for cheap hotels in paris	WebSearch(query=cheap hotels in paris)
+google how to bake bread	WebSearch(query=how to bake bread)
+look up recipes online	WebSearch(query=recipes)
+search the internet for kotlin	WebSearch(query=kotlin)
+search	SEARCH
+google drive	SEARCH
+# openApp
+open settings	OpenApp(name=settings)
+launch the camera app	OpenApp(name=camera)
+start chrome	OpenApp(name=chrome)
+open wifi settings	OpenPanel(panel=WIFI, requested=null)
+go to youtube	OpenApp(name=youtube)
+show me my photos	OpenApp(name=photos)
+open	SEARCH
+open the door	Integration(integration=home_assistant, request=HomeRequest(text=open the door, group=null, setting=null, query=null))
+# integrations (Tasker, Jellyfin, Home Assistant)
+run task bedtime	Integration(integration=tasker, request=TaskRequest(name=bedtime))
+tasker lights on	Integration(integration=tasker, request=TaskRequest(name=lights on))
+watch inception	Integration(integration=jellyfin, request=PlayRequest(what=Title(name=inception, type=ANY, shuffle=false, fromStart=false), player=null, unsplit=null, said=watch inception))
+skip back 10 seconds	Integration(integration=jellyfin, request=SeekRequest(seconds=-10, relative=true, said=skip back 10 seconds))
+turn off subtitles	Integration(integration=jellyfin, request=SubtitleRequest(on=false, language=null, said=turn off subtitles))
+turn on the kitchen lights	Integration(integration=home_assistant, request=HomeRequest(text=turn on the kitchen lights, group=HomeGroup(action=ON, kind=LIGHT, area=kitchen), setting=null, query=null))
+turn off the bedroom fan	Integration(integration=home_assistant, request=HomeRequest(text=turn off the bedroom fan, group=null, setting=DeviceSetting(target=the bedroom fan, value=Word(text=off)), query=null))
+set the thermostat to 20	Integration(integration=home_assistant, request=HomeRequest(text=set the thermostat to 20, group=null, setting=DeviceSetting(target=the thermostat, value=Number(value=20.0, unit=null)), query=null))
+is the garage door open	Integration(integration=home_assistant, request=HomeRequest(text=is the garage door open, group=null, setting=null, query=DeviceQuery(target=garage door, asked=State(condition=OPEN))))
+what's the temperature in the bedroom	Integration(integration=home_assistant, request=HomeRequest(text=what's the temperature in the bedroom, group=null, setting=null, query=DeviceQuery(target=bedroom, asked=Measure(quantity=TEMPERATURE))))
+close the curtains	Integration(integration=home_assistant, request=HomeRequest(text=close the curtains, group=HomeGroup(action=CLOSE, kind=COVER, area=null), setting=null, query=null))
+run	SEARCH
+watch	SEARCH
+tasker	SEARCH
+home assistant	SEARCH
+# leftovers and near-misses
+hello	SEARCH
+how are you	SEARCH
+thank you	SEARCH
+weather or not	Weather(place=or not, day=NOW)
+i want pizza	SEARCH
+the	SEARCH

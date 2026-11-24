@@ -1,5 +1,7 @@
 package com.bestassistant.commands
 
+import com.bestassistant.commands.route.CommandRouter
+import com.bestassistant.commands.route.Matcher
 import com.bestassistant.integration.RequestParser
 import com.bestassistant.integration.Slot
 import java.time.DayOfWeek
@@ -30,43 +32,57 @@ object CommandParser {
     @Volatile
     var routines: List<RoutineTrigger> = emptyList()
 
-    fun parse(input: String, now: LocalDateTime = LocalDateTime.now()): Command? {
-        val text = normalize(input)
-        if (text.isEmpty() || text.length > MAX_LENGTH) return null
-        return routine(text)
-            ?: youTube(text)
-            ?: reminder(text, now)
-            ?: parking(text)
-            ?: shareLocation(text)
-            ?: currency(text)
-            ?: conversion(text)
-            ?: clockControls(text)
-            ?: timer(text)
-            ?: alarm(text, now)
-            ?: calendar(text, now)
-            ?: flashlight(text)
-            ?: volume(text)
-            ?: phoneSettings(text)
-            ?: battery(text)
-            ?: media(text)
-            ?: integration(text, Slot.EARLY)
-            ?: chance(text)
-            ?: music(text)
-            ?: weather(text)
-            ?: clock(text)
-            ?: dates(text, now)
-            ?: nameDays(text, now)
-            ?: calls(text)
-            ?: camera(text)
-            ?: navigate(text)
-            ?: call(text)
-            ?: message(text)
-            ?: panel(text)
-            ?: dictionary(text)
-            ?: integration(text, Slot.LATE)
-            ?: webSearch(text)
-            ?: lookup(text)
-            ?: openApp(text)
+    fun parse(input: String, now: LocalDateTime = LocalDateTime.now()): Command? = router().parse(input, now)
+
+    /**
+     * The matchers below in the order they are asked, with the user's [routines] first and the
+     * installed [integrations] at their [Slot]s; built again for each request while those two are
+     * kept here.
+     */
+    internal fun router() = CommandRouter(
+        listOf(
+            Matcher("routine") { routine(it.text) },
+            Matcher("youTube") { youTube(it.text) },
+            Matcher("reminder") { reminder(it.text, it.now) },
+            Matcher("parking") { parking(it.text) },
+            Matcher("shareLocation") { shareLocation(it.text) },
+            Matcher("currency") { currency(it.text) },
+            Matcher("conversion") { conversion(it.text) },
+            Matcher("clockControls") { clockControls(it.text) },
+            Matcher("timer") { timer(it.text) },
+            Matcher("alarm") { alarm(it.text, it.now) },
+            Matcher("calendar") { calendar(it.text, it.now) },
+            Matcher("flashlight") { flashlight(it.text) },
+            Matcher("volume") { volume(it.text) },
+            Matcher("phoneSettings") { phoneSettings(it.text) },
+            Matcher("battery") { battery(it.text) },
+            Matcher("media") { media(it.text) },
+        ) + integrations(Slot.EARLY) + listOf(
+            Matcher("chance") { chance(it.text) },
+            Matcher("music") { music(it.text) },
+            Matcher("weather") { weather(it.text) },
+            Matcher("clock") { clock(it.text) },
+            Matcher("dates") { dates(it.text, it.now) },
+            Matcher("nameDays") { nameDays(it.text, it.now) },
+            Matcher("calls") { calls(it.text) },
+            Matcher("camera") { camera(it.text) },
+            Matcher("navigate") { navigate(it.text) },
+            Matcher("call") { call(it.text) },
+            Matcher("message") { message(it.text) },
+            Matcher("panel") { panel(it.text) },
+            Matcher("dictionary") { dictionary(it.text) },
+        ) + integrations(Slot.LATE) + listOf(
+            Matcher("webSearch") { webSearch(it.text) },
+            Matcher("lookup") { lookup(it.text) },
+            Matcher("openApp") { openApp(it.text) },
+        ),
+    )
+
+    /** Each installed integration's requests at [slot], in the order they're asked. */
+    private fun integrations(slot: Slot): List<Matcher> = integrations.map { installed ->
+        Matcher("${installed.id}.${slot.name.lowercase(Locale.ROOT)}") { u ->
+            installed.parser.parse(u.text, slot)?.let { Command.Integration(installed.id, it) }
+        }
     }
 
     private fun routine(text: String): Command? =
@@ -1368,18 +1384,10 @@ object CommandParser {
 
     // endregion
 
-    private fun integration(text: String, slot: Slot): Command? {
-        for (installed in integrations) {
-            installed.parser.parse(text, slot)?.let { return Command.Integration(installed.id, it) }
-        }
-        return null
-    }
-
     private fun conversion(text: String): Command? = UnitConverter.parse(text)?.let(Command::Convert)
 
     private fun currency(text: String): Command? = Currencies.parse(text)
 
-    private const val MAX_LENGTH = 160
     private const val MAX_TIMER_SECONDS = 24 * 3600
     private const val SECONDS_PER_DAY = 24 * 3600
     private const val MAX_REMINDER_DAYS = 365
