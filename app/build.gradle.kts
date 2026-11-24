@@ -17,6 +17,14 @@ kotlin {
     }
 }
 
+// `-Pgolden.update`: GoldenCorpusTest rewrites golden/commands.tsv from the parser instead of checking it.
+tasks.withType<Test>().configureEach {
+    val goldenUpdate = providers.gradleProperty("golden.update").map { it != "false" }.getOrElse(false)
+    systemProperty("golden.update", goldenUpdate)
+    // Rewriting the file is the point of that run, so it is never skipped as up to date or taken from the cache.
+    if (goldenUpdate) doNotTrackState("rewrites the golden corpus")
+}
+
 android {
     namespace = "com.fastsearch"
     compileSdk = 37
