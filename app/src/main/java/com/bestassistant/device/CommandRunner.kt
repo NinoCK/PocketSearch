@@ -1,38 +1,26 @@
 package com.bestassistant.device
 
-import android.app.NotificationManager
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.provider.MediaStore
-import android.provider.Settings
-import android.util.Log
 import android.view.KeyEvent
 import com.bestassistant.calendar.CalendarStore
-import com.bestassistant.commands.BrightnessChange
 import com.bestassistant.commands.ChanceKind
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.EventTime
 import com.bestassistant.commands.NavigationApp
-import com.bestassistant.commands.RingerMode
 import com.bestassistant.phone.CallHistory
 import com.bestassistant.commands.ReminderTime
 import com.bestassistant.commands.SavedPlace
 import com.bestassistant.commands.MediaAction
 import com.bestassistant.commands.MusicApp
 import com.bestassistant.commands.MusicKind
-import com.bestassistant.commands.SettingsPanel
-import com.bestassistant.commands.Switch
-import com.bestassistant.commands.VolumeChange
 import com.bestassistant.integration.MusicPage
 import com.bestassistant.integration.Step
 import com.bestassistant.integrations.Integrations
@@ -75,18 +63,13 @@ class CommandRunner(
     private fun s(id: Int, vararg args: Any): String = strings().getString(id, *args)
 
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val torch = Torch(context)
 
     fun plan(command: Command, contact: Contact? = null): Step = when (command) {
         is Command.Chance -> chance(command.kind)
-        is Command.Brightness -> brightness(command.change)
-        is Command.Ringer -> ringer(command.mode)
         is Command.AddEvent -> addEvent(command)
         is Command.CallBack -> callBack(command)
         // Run by the overlay, step by step.
         is Command.Routine -> Step.Done(null)
-        is Command.Flashlight -> flashlight(command.state)
-        is Command.Volume -> volume(command.change)
         is Command.Media -> media(command.action)
         is Command.Navigate -> navigate(command)
         is Command.WebSearch -> Step.Launch(
@@ -111,13 +94,6 @@ class CommandRunner(
             }
         }
         is Command.Integration -> integrations[command.integration]?.plan(command.request) ?: Step.Failed(s(R.string.error_integration_removed))
-        is Command.Camera -> Step.Launch(
-            listOf(
-                Intent(if (command.video) MediaStore.INTENT_ACTION_VIDEO_CAMERA else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
-                Intent(if (command.video) MediaStore.ACTION_VIDEO_CAPTURE else MediaStore.ACTION_IMAGE_CAPTURE),
-            ),
-        )
-        is Command.OpenPanel -> doNotDisturb(command) ?: Step.Launch(panelIntents(command.panel))
         is Command.DialNumber -> Step.Launch(listOf(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", command.number, null))))
         is Command.Call -> contact?.number?.let { number ->
             Step.Launch(listOf(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))))
@@ -137,7 +113,7 @@ class CommandRunner(
         is Command.Repeat -> withPlayer { media.repeat(command.on); Step.Done(null) }
         // Shown inline or launched as an app result: nothing to run here.
         is Command.OpenApp, is Command.Weather, is Command.Clock, is Command.Convert, is Command.Lookup,
-        is Command.NameDays, is Command.NameDay, is Command.Battery, is Command.DaysUntil, is Command.WhatDay,
+        is Command.NameDays, is Command.NameDay, is Command.DaysUntil, is Command.WhatDay,
         is Command.Currency, is Command.Define, is Command.Spell, is Command.Agenda, Command.NextEvent, Command.MissedCalls,
         -> Step.Done(null)
         // Planned by their skills.
@@ -173,79 +149,6 @@ class CommandRunner(
 
     private fun list(items: List<String>): String =
         if (items.size == 1) items[0] else items.dropLast(1).joinToString(", ") + " ${s(R.string.say_and)} " + items.last()
-
-    // endregion
-
-    // region Phone settings
-
-    /**
-     * The brightness slider, through "Modify system settings". Without that permission yet, its
-     * settings screen opens so the user can grant it once.
-     */
-    private fun brightness(change: BrightnessChange): Step {
-        if (!Brightness.canChange(context)) {
-            return Step.Launch(listOf(Brightness.permissionIntent(context)), spoken = s(R.string.say_brightness_permission))
-        }
-        if (change is BrightnessChange.Auto) {
-            if (!Brightness.setAdaptive(context, change.on)) return Step.Failed(s(R.string.error_brightness))
-            val said = s(if (change.on) R.string.say_brightness_auto_on else R.string.say_brightness_auto_off)
-            return Step.Done(said, spoken = said)
-        }
-        val current = Brightness.percent(context) ?: 50
-        val target = when (change) {
-            BrightnessChange.Up -> (current + Brightness.STEP).coerceAtMost(100)
-            BrightnessChange.Down -> (current - Brightness.STEP).coerceAtLeast(0)
-            is BrightnessChange.Set -> change.percent
-            is BrightnessChange.Auto -> current
-        }
-        val wasAdaptive = Brightness.set(context, target) ?: return Step.Failed(s(R.string.error_brightness))
-        val said = listOfNotNull(
-            s(R.string.say_brightness, target),
-            if (wasAdaptive) s(R.string.say_brightness_adaptive_off) else null,
-        ).joinToString(" ")
-        return Step.Done(s(R.string.done_brightness, target), spoken = said)
-    }
-
-    private val notifications = context.getSystemService(NotificationManager::class.java)
-
-    /**
-     * Silent, vibrate or ring. Android lets apps with Do Not Disturb access (which media control
-     * already gives) switch to silent; without it, that permission's screen opens.
-     */
-    private fun ringer(mode: RingerMode): Step {
-        val wanted = when (mode) {
-            RingerMode.NORMAL -> AudioManager.RINGER_MODE_NORMAL
-            RingerMode.VIBRATE -> AudioManager.RINGER_MODE_VIBRATE
-            RingerMode.SILENT -> AudioManager.RINGER_MODE_SILENT
-        }
-        val changed = runCatching { audio.ringerMode = wanted }.isSuccess && audio.ringerMode == wanted
-        if (!changed) {
-            return Step.Launch(listOf(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)), spoken = s(R.string.say_ringer_permission))
-        }
-        val said = s(
-            when (mode) {
-                RingerMode.NORMAL -> R.string.say_ringer_normal
-                RingerMode.VIBRATE -> R.string.say_ringer_vibrate
-                RingerMode.SILENT -> R.string.say_ringer_silent
-            },
-        )
-        return Step.Done(said, spoken = said)
-    }
-
-    /** "Turn on do not disturb": switched directly when PocketSearch has Do Not Disturb access; null opens the switch instead. */
-    private fun doNotDisturb(command: Command.OpenPanel): Step? {
-        if (command.panel != SettingsPanel.DND || command.requested == null) return null
-        if (!notifications.isNotificationPolicyAccessGranted) return null
-        val on = when (command.requested) {
-            Switch.ON -> true
-            Switch.OFF -> false
-            Switch.TOGGLE -> notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
-        }
-        val filter = if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL
-        if (runCatching { notifications.setInterruptionFilter(filter) }.isFailure) return null
-        val said = s(if (on) R.string.say_dnd_on else R.string.say_dnd_off)
-        return Step.Done(said, spoken = said)
-    }
 
     // endregion
 
@@ -609,45 +512,6 @@ class CommandRunner(
         return intent.putExtra(MediaStore.EXTRA_MEDIA_FOCUS, focus).putExtra(SearchManager.QUERY, query)
     }
 
-    val isTorchOn: Boolean get() = torch.isOn
-
-    private fun flashlight(state: Switch): Step {
-        val on = when (state) {
-            Switch.ON -> true
-            Switch.OFF -> false
-            Switch.TOGGLE -> !torch.isOn
-        }
-        return if (torch.set(on)) {
-            Step.Done(s(if (on) R.string.done_torch_on else R.string.done_torch_off))
-        } else {
-            Step.Failed(s(R.string.error_torch))
-        }
-    }
-
-    private fun volume(change: VolumeChange): Step {
-        val stream = AudioManager.STREAM_MUSIC
-        val flags = AudioManager.FLAG_SHOW_UI
-        return try {
-            when (change) {
-                VolumeChange.Up -> audio.adjustStreamVolume(stream, AudioManager.ADJUST_RAISE, flags)
-                VolumeChange.Down -> audio.adjustStreamVolume(stream, AudioManager.ADJUST_LOWER, flags)
-                VolumeChange.Mute -> audio.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, flags)
-                VolumeChange.Unmute -> audio.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, flags)
-                is VolumeChange.Set -> {
-                    val min = audio.getStreamMinVolume(stream)
-                    val max = audio.getStreamMaxVolume(stream)
-                    val index = (min + (max - min) * change.percent / 100.0).roundToInt().coerceIn(min, max)
-                    audio.setStreamVolume(stream, index, flags)
-                }
-            }
-            // The system volume panel is the confirmation.
-            Step.Done(null)
-        } catch (e: SecurityException) {
-            Log.w(TAG, "Volume change refused", e)
-            Step.Failed(s(R.string.error_volume))
-        }
-    }
-
     private fun media(action: MediaAction): Step {
         // The active player's own controls when allowed; otherwise a media key, which Android
         // routes to the last player.
@@ -671,22 +535,7 @@ class CommandRunner(
         return Step.Done(s(message))
     }
 
-    private fun panelIntents(panel: SettingsPanel): List<Intent> = when (panel) {
-        SettingsPanel.WIFI -> listOf(Intent(Settings.Panel.ACTION_WIFI), Intent(Settings.ACTION_WIFI_SETTINGS))
-        SettingsPanel.BLUETOOTH -> listOf(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-        SettingsPanel.INTERNET -> listOf(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), Intent(Settings.ACTION_WIRELESS_SETTINGS))
-        SettingsPanel.AIRPLANE -> listOf(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS), Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
-        SettingsPanel.NFC -> listOf(Intent(Settings.Panel.ACTION_NFC), Intent(Settings.ACTION_NFC_SETTINGS))
-        SettingsPanel.HOTSPOT -> listOf(Intent("android.settings.TETHER_SETTINGS"), Intent(Settings.ACTION_WIRELESS_SETTINGS))
-        SettingsPanel.VOLUME -> listOf(Intent(Settings.Panel.ACTION_VOLUME), Intent(Settings.ACTION_SOUND_SETTINGS))
-        SettingsPanel.BATTERY -> listOf(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
-        SettingsPanel.DISPLAY -> listOf(Intent(Settings.ACTION_DISPLAY_SETTINGS))
-        SettingsPanel.LOCATION -> listOf(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-        SettingsPanel.DND -> listOf(Intent("android.settings.ZEN_MODE_SETTINGS"), Intent(Settings.ACTION_SOUND_SETTINGS))
-    }
-
     private companion object {
-        const val TAG = "CommandRunner"
         const val MAX_LISTED_REMINDERS = 5
         const val SECONDS_PER_DAY = 24 * 3600
 
@@ -707,46 +556,5 @@ class CommandRunner(
             MusicApp.SPOTIFY, MusicApp.YOUTUBE_MUSIC, MusicApp.DEEZER, MusicApp.APPLE_MUSIC,
             MusicApp.TIDAL, MusicApp.AMAZON_MUSIC, MusicApp.SOUNDCLOUD,
         )
-    }
-}
-
-/** The back camera's flash, tracked through the system callback so "toggle" knows the state. */
-private class Torch(context: Context) {
-    private val camera = context.getSystemService(CameraManager::class.java)
-
-    private val cameraId: String? by lazy {
-        runCatching {
-            val withFlash = camera.cameraIdList.filter {
-                camera.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-            }
-            withFlash.firstOrNull {
-                camera.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
-            } ?: withFlash.firstOrNull()
-        }.getOrNull()
-    }
-
-    @Volatile
-    var isOn = false
-        private set
-
-    init {
-        runCatching {
-            camera.registerTorchCallback(
-                object : CameraManager.TorchCallback() {
-                    override fun onTorchModeChanged(id: String, enabled: Boolean) {
-                        if (id == cameraId) isOn = enabled
-                    }
-                },
-                Handler(Looper.getMainLooper()),
-            )
-        }
-    }
-
-    fun set(on: Boolean): Boolean {
-        val id = cameraId ?: return false
-        return runCatching { camera.setTorchMode(id, on) }
-            .onSuccess { isOn = on }
-            .onFailure { Log.w("Torch", "setTorchMode failed", it) }
-            .isSuccess
     }
 }

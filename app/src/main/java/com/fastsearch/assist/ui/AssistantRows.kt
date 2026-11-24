@@ -158,7 +158,7 @@ private fun describe(command: Command, contact: Contact?): CommandText {
             val turnOn = when (command.state) {
                 Switch.ON -> true
                 Switch.OFF -> false
-                Switch.TOGGLE -> !context.fastSearch.commands.isTorchOn
+                Switch.TOGGLE -> !context.fastSearch.torch.isOn
             }
             CommandText(
                 if (turnOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,

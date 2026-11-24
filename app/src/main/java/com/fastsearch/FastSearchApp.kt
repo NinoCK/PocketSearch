@@ -25,6 +25,8 @@ import com.bestassistant.skills.ResourceTexts
 import com.bestassistant.skills.SkillRegistry
 import com.bestassistant.skills.Texts
 import com.bestassistant.skills.clock.ClockSkills
+import com.bestassistant.skills.device.DeviceSkills
+import com.bestassistant.skills.device.Torch
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -71,6 +73,8 @@ class FastSearchApp : Application() {
         private set
     /** The words skills say and show, in the assistant's language. */
     lateinit var texts: Texts
+        private set
+    lateinit var torch: Torch
         private set
     lateinit var media: MediaControl
         private set
@@ -131,8 +135,10 @@ class FastSearchApp : Application() {
         speaker = Speaker(this, preferences)
         responder = Responder({ localized }, media)
         texts = ResourceTexts(this) { localized }
+        torch = Torch(this)
         skills = SkillRegistry(
             ClockSkills(texts).all +
+                DeviceSkills(this, texts, torch).all +
                 LegacySkill.all(commands, responder),
         )
         wakeModel = WakeModel(this, appScope)

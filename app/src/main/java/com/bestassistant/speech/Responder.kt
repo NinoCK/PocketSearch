@@ -5,7 +5,6 @@ import com.bestassistant.calendar.CalendarEvent
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.Currencies
 import com.bestassistant.commands.MediaAction
-import com.bestassistant.device.Battery
 import com.bestassistant.phone.PhoneCall
 import com.bestassistant.wiki.Definition
 import java.math.BigDecimal
@@ -13,10 +12,7 @@ import java.math.MathContext
 import java.math.RoundingMode
 import java.time.temporal.ChronoUnit
 import com.bestassistant.commands.SavedPlace
-import com.bestassistant.commands.SettingsPanel
-import com.bestassistant.commands.Switch
 import com.bestassistant.commands.UnitConverter
-import com.bestassistant.commands.VolumeChange
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.device.TimeText
 import com.bestassistant.media.MediaControl
@@ -49,23 +45,14 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
     private fun s(id: Int, vararg args: Any): String = context.getString(id, *args)
 
     /** The reply for a command that has just run. */
-    fun forCommand(command: Command, contact: Contact? = null, torchOn: Boolean = false): String? = when (command) {
-        is Command.Battery -> forBattery(command)
+    fun forCommand(command: Command, contact: Contact? = null): String? = when (command) {
         is Command.DaysUntil -> forDaysUntil(command)
         is Command.WhatDay -> forWhatDay(command)
         is Command.Spell -> forSpelling(command.word)
         // Said by the runner, which knows what came up, what it set and who it calls.
-        is Command.Chance, is Command.AddEvent, is Command.Brightness, is Command.Ringer, is Command.CallBack, is Command.Routine -> null
+        is Command.Chance, is Command.AddEvent, is Command.CallBack, is Command.Routine -> null
         // Answered once their data arrives.
         is Command.Currency, is Command.Define, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
-        is Command.Flashlight -> s(if (torchOn) R.string.say_torch_on else R.string.say_torch_off)
-        is Command.Volume -> when (val change = command.change) {
-            VolumeChange.Up -> s(R.string.say_volume_up)
-            VolumeChange.Down -> s(R.string.say_volume_down)
-            VolumeChange.Mute -> s(R.string.say_mute)
-            VolumeChange.Unmute -> s(R.string.say_unmute)
-            is VolumeChange.Set -> s(R.string.say_volume_set, change.percent)
-        }
         is Command.Media -> s(
             when (command.action) {
                 MediaAction.PLAY -> R.string.say_play
@@ -104,15 +91,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.NameDays -> forNameDays(command.date)
         is Command.NameDay -> forNameDay(command.name)
         is Command.Integration -> null // integrations answer for themselves
-        is Command.Camera -> s(if (command.video) R.string.say_video else R.string.say_photo)
-        is Command.OpenPanel -> {
-            val name = context.getString(panelName(command.panel))
-            when (command.requested) {
-                Switch.ON -> s(R.string.say_panel_on, name)
-                Switch.OFF -> s(R.string.say_panel_off, name)
-                else -> s(R.string.say_panel, name)
-            }
-        }
         is Command.DialNumber -> s(R.string.say_dial, command.number.toCharArray().joinToString(" "))
         is Command.Call -> s(R.string.say_call, contact?.name ?: command.who)
         is Command.Message -> {
@@ -236,20 +214,7 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
     // endregion
 
-    // region Battery, dates, words
-
-    fun forBattery(command: Command.Battery): String {
-        val state = Battery.read(context) ?: return s(R.string.say_battery_unknown)
-        val untilFull = state.minutesToFull?.let { TimeText.spokenDuration(context, it * 60) }
-        return when {
-            state.full -> s(R.string.say_battery_full)
-            state.charging && untilFull != null -> s(R.string.say_battery_charging_until, state.percent, untilFull)
-            state.charging -> s(R.string.say_battery_charging, state.percent)
-            command.charging -> s(R.string.say_battery_not_charging, state.percent)
-            state.percent <= LOW_BATTERY -> s(R.string.say_battery_low, state.percent)
-            else -> s(R.string.say_battery, state.percent)
-        }
-    }
+    // region Dates, words
 
     /** "Christmas is in 68 days, on Friday 25 December." */
     fun forDaysUntil(command: Command.DaysUntil, today: LocalDate = LocalDate.now()): String {
@@ -472,22 +437,7 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         return if (amount == 1.0) one else many
     }
 
-    private fun panelName(panel: SettingsPanel): Int = when (panel) {
-        SettingsPanel.WIFI -> R.string.panel_wifi
-        SettingsPanel.BLUETOOTH -> R.string.panel_bluetooth
-        SettingsPanel.INTERNET -> R.string.panel_internet
-        SettingsPanel.AIRPLANE -> R.string.panel_airplane
-        SettingsPanel.NFC -> R.string.panel_nfc
-        SettingsPanel.HOTSPOT -> R.string.panel_hotspot
-        SettingsPanel.VOLUME -> R.string.panel_volume
-        SettingsPanel.BATTERY -> R.string.panel_battery
-        SettingsPanel.DISPLAY -> R.string.panel_display
-        SettingsPanel.LOCATION -> R.string.panel_location
-        SettingsPanel.DND -> R.string.panel_dnd
-    }
-
     private companion object {
-        const val LOW_BATTERY = 15
         const val MAX_SENSE_CHARS = 200
         const val MAX_EVENTS = 8
 

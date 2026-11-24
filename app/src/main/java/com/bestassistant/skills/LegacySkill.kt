@@ -34,14 +34,13 @@ class LegacySkill<C : Command>(
 
     override fun plan(c: C, contact: Contact?): Step = runner.plan(c, contact)
 
-    override fun reply(c: C, contact: Contact?): String? = responder.forCommand(c, contact, torchOn = runner.isTorchOn)
+    override fun reply(c: C, contact: Contact?): String? = responder.forCommand(c, contact)
 
     companion object {
         /** The commands still run the old way, each as a skill of its own. */
         fun all(runner: CommandRunner, responder: Responder): List<Skill<*>> {
             fun <C : Command> legacy(type: KClass<C>, kind: Kind) = LegacySkill(type, kind, runner, responder)
             return listOf(
-                legacy(Command.Battery::class, Kind.INFORMATION),
                 legacy(Command.DaysUntil::class, Kind.INFORMATION),
                 legacy(Command.WhatDay::class, Kind.INFORMATION),
                 legacy(Command.Chance::class, Kind.ACTION),
@@ -51,13 +50,9 @@ class LegacySkill<C : Command>(
                 legacy(Command.Agenda::class, Kind.INFORMATION),
                 legacy(Command.NextEvent::class, Kind.INFORMATION),
                 legacy(Command.AddEvent::class, Kind.ACTION),
-                legacy(Command.Brightness::class, Kind.ACTION),
-                legacy(Command.Ringer::class, Kind.ACTION),
                 legacy(Command.Routine::class, Kind.ACTION),
                 legacy(Command.MissedCalls::class, Kind.INFORMATION),
                 legacy(Command.CallBack::class, Kind.ACTION),
-                legacy(Command.Flashlight::class, Kind.ACTION),
-                legacy(Command.Volume::class, Kind.ACTION),
                 legacy(Command.Media::class, Kind.ACTION),
                 legacy(Command.NowPlaying::class, Kind.ACTION),
                 legacy(Command.LikeSong::class, Kind.ACTION),
@@ -84,8 +79,6 @@ class LegacySkill<C : Command>(
                 legacy(Command.FindCar::class, Kind.ACTION),
                 legacy(Command.ShareLocation::class, Kind.NEEDS_CONTACT),
                 legacy(Command.Integration::class, Kind.ACTION),
-                legacy(Command.Camera::class, Kind.ACTION),
-                legacy(Command.OpenPanel::class, Kind.ACTION),
             )
         }
     }
