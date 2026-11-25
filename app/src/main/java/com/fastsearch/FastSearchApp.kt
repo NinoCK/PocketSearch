@@ -27,6 +27,7 @@ import com.bestassistant.skills.Texts
 import com.bestassistant.skills.clock.ClockSkills
 import com.bestassistant.skills.device.DeviceSkills
 import com.bestassistant.skills.device.Torch
+import com.bestassistant.skills.media.MediaSkills
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -127,18 +128,19 @@ class FastSearchApp : Application() {
         exchangeRates = ExchangeRates(this)
         routines = Routines(this)
         commands = CommandRunner(
-            this, { localized }, media,
+            this, { localized },
             settings = { preferences.settings.value }, integrations = integrations,
             location = location, reminders = reminders, parking = parking,
             calendar = calendar, calls = calls,
         )
         speaker = Speaker(this, preferences)
-        responder = Responder({ localized }, media)
+        responder = Responder { localized }
         texts = ResourceTexts(this) { localized }
         torch = Torch(this)
         skills = SkillRegistry(
             ClockSkills(texts).all +
                 DeviceSkills(this, texts, torch).all +
+                MediaSkills(this, texts, media, integrations).all +
                 LegacySkill.all(commands, responder),
         )
         wakeModel = WakeModel(this, appScope)

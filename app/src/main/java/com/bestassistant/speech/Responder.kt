@@ -4,7 +4,6 @@ import android.content.Context
 import com.bestassistant.calendar.CalendarEvent
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.Currencies
-import com.bestassistant.commands.MediaAction
 import com.bestassistant.phone.PhoneCall
 import com.bestassistant.wiki.Definition
 import java.math.BigDecimal
@@ -15,7 +14,6 @@ import com.bestassistant.commands.SavedPlace
 import com.bestassistant.commands.UnitConverter
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.device.TimeText
-import com.bestassistant.media.MediaControl
 import com.bestassistant.namedays.NameDayCalendar
 import com.bestassistant.weather.Forecast
 import com.bestassistant.wiki.Article
@@ -37,7 +35,7 @@ import kotlin.math.roundToInt
  * What the assistant says back. Every reply is a fixed sentence template filled in with the
  * facts at hand, so the same request always gets the same kind of answer: no generated text.
  */
-class Responder(private val strings: () -> Context, private val media: MediaControl) {
+class Responder(private val strings: () -> Context) {
 
     /** Resources in the assistant's language. */
     private val context: Context get() = strings()
@@ -53,29 +51,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.Chance, is Command.AddEvent, is Command.CallBack, is Command.Routine -> null
         // Answered once their data arrives.
         is Command.Currency, is Command.Define, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
-        is Command.Media -> s(
-            when (command.action) {
-                MediaAction.PLAY -> R.string.say_play
-                MediaAction.PAUSE -> R.string.say_pause
-                MediaAction.NEXT -> R.string.say_next
-                MediaAction.PREVIOUS -> R.string.say_previous
-            },
-        )
-        is Command.PlayMusic -> {
-            val what = titleCase(command.query)
-            if (command.app != null) s(R.string.say_play_music_app, what, command.app.label) else s(R.string.say_play_music, what)
-        }
-        Command.NowPlaying -> {
-            val playing = media.nowPlaying()
-            when {
-                playing == null -> s(R.string.say_nothing_playing)
-                playing.artist != null -> s(R.string.say_now_playing_artist, playing.title, playing.artist)
-                else -> s(R.string.say_now_playing, playing.title)
-            }
-        }
-        Command.LikeSong -> s(R.string.say_liked)
-        is Command.Shuffle -> s(if (command.on) R.string.say_shuffle_on else R.string.say_shuffle_off)
-        is Command.Repeat -> s(if (command.on) R.string.say_repeat_on else R.string.say_repeat_off)
         is Command.Navigate -> when {
             command.map -> s(R.string.say_map, command.destination)
             command.place == SavedPlace.HOME -> s(R.string.say_navigate_home)
@@ -428,8 +403,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         1 -> items[0]
         else -> items.dropLast(1).joinToString(", ") + " ${context.getString(R.string.say_and)} " + items.last()
     }
-
-    private fun titleCase(text: String) = text.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
 
     /** Units read as words ("3.1 miles"), singular for exactly one. */
     private fun unitName(unit: UnitConverter.Unit, amount: Double): String {
