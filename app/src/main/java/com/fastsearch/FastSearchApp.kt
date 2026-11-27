@@ -29,6 +29,7 @@ import com.bestassistant.skills.ResourceTexts
 import com.bestassistant.skills.SkillRegistry
 import com.bestassistant.skills.Texts
 import com.bestassistant.skills.builtInSkills
+import com.bestassistant.skills.device.Torch
 import com.bestassistant.skills.plan
 import com.bestassistant.skills.reply
 import com.bestassistant.speech.Responder
@@ -72,6 +73,9 @@ class FastSearchApp : Application() {
     lateinit var location: DeviceLocation
         private set
     lateinit var commands: CommandRunner
+        private set
+    /** The back camera's flash, which the flashlight skill switches and the results show. */
+    lateinit var torch: Torch
         private set
     lateinit var media: MediaControl
         private set
@@ -153,13 +157,10 @@ class FastSearchApp : Application() {
         exchangeRates = ExchangeRates(this)
         routines = Routines(this)
         router = installedRouters(integrations.installed, routines.all, appScope)
-        commands = CommandRunner(
-            this, { localized }, media, router = { router.value },
-            settings = { preferences.settings.value }, integrations = integrations,
-            location = location, reminders = reminders, parking = parking,
-        )
+        commands = CommandRunner(integrations)
+        torch = Torch(this)
         speaker = Speaker(this, preferences)
-        responder = Responder({ localized }, media)
+        responder = Responder { localized }
         wakeModel = WakeModel(this, appScope)
         apps = AppRepository(this, appScope)
         // Index apps right away so the first assistant invocation already has results.

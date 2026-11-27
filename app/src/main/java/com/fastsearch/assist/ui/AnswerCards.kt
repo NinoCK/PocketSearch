@@ -60,6 +60,7 @@ import com.bestassistant.commands.ChanceKind
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.EventTime
 import com.bestassistant.commands.RingerMode
+import com.bestassistant.skills.clock.alarmTime
 import com.bestassistant.device.Battery
 import com.bestassistant.device.Brightness
 import com.bestassistant.device.TimeText
@@ -97,7 +98,7 @@ internal fun describeMore(command: Command): CommandText {
                 AlarmTarget.Ringing -> stringResource(R.string.cmd_alarm_dismiss)
                 AlarmTarget.Next -> stringResource(R.string.cmd_alarm_next_off)
                 AlarmTarget.All -> stringResource(R.string.cmd_alarms_off)
-                is AlarmTarget.At -> stringResource(R.string.cmd_alarm_off, app.commands.alarmTime(target))
+                is AlarmTarget.At -> stringResource(R.string.cmd_alarm_off, alarmTime(target) { hour, minute -> TimeText.clock(app, hour, minute) })
                 is AlarmTarget.Labeled -> stringResource(R.string.cmd_alarm_off, target.label.replaceFirstChar(Char::titlecase))
             },
             stringResource(R.string.cmd_clock_app),

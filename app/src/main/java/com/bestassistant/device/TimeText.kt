@@ -61,14 +61,22 @@ object TimeText {
     }
 
     /** "5 min", "1 h 30 min", "45 s" (or the assistant language's abbreviations). */
-    fun duration(context: Context, totalSeconds: Int): String {
-        val hours = totalSeconds / 3600
-        val minutes = totalSeconds % 3600 / 60
-        val seconds = totalSeconds % 60
+    fun duration(context: Context, totalSeconds: Int): String = duration(
+        totalSeconds,
+        hours = { context.getString(R.string.duration_h, it) },
+        minutes = { context.getString(R.string.duration_min, it) },
+        seconds = { context.getString(R.string.duration_s, it) },
+    )
+
+    /** Joins the parts of a duration for showing: "1 h 30 min". */
+    fun duration(totalSeconds: Int, hours: (Int) -> String, minutes: (Int) -> String, seconds: (Int) -> String): String {
+        val h = totalSeconds / 3600
+        val m = totalSeconds % 3600 / 60
+        val sec = totalSeconds % 60
         return buildList {
-            if (hours > 0) add(context.getString(R.string.duration_h, hours))
-            if (minutes > 0) add(context.getString(R.string.duration_min, minutes))
-            if (seconds > 0) add(context.getString(R.string.duration_s, seconds))
+            if (h > 0) add(hours(h))
+            if (m > 0) add(minutes(m))
+            if (sec > 0) add(seconds(sec))
         }.joinToString(" ")
     }
 }

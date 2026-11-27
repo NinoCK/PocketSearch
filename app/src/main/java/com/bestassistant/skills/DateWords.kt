@@ -37,3 +37,11 @@ fun Texts.spokenDuration(totalSeconds: Int): String = TimeText.spokenDuration(
     minutes = { plural(R.plurals.spoken_minutes, it, it) },
     seconds = { plural(R.plurals.spoken_seconds, it, it) },
 )
+
+/** For showing: "5 min", "1 h 30 min", "45 s". */
+fun Texts.duration(totalSeconds: Int): String = TimeText.duration(
+    totalSeconds,
+    hours = { get(R.string.duration_h, it) },
+    minutes = { get(R.string.duration_min, it) },
+    seconds = { get(R.string.duration_s, it) },
+)

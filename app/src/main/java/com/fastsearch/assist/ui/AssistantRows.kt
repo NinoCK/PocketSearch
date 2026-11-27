@@ -106,6 +106,7 @@ import com.bestassistant.commands.VolumeChange
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.device.TimeText
 import com.bestassistant.namedays.NameDayCalendar
+import com.bestassistant.skills.media.defaultMusicApp
 import com.bestassistant.skills.namedays.nameDayWhen
 import com.bestassistant.skills.namedays.nameShown
 import com.bestassistant.speech.WeatherWords
@@ -160,7 +161,7 @@ private fun describe(command: Command, contact: Contact?): CommandText {
             val turnOn = when (command.state) {
                 Switch.ON -> true
                 Switch.OFF -> false
-                Switch.TOGGLE -> !context.fastSearch.commands.isTorchOn
+                Switch.TOGGLE -> !context.fastSearch.torch.isOn
             }
             CommandText(
                 if (turnOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
@@ -188,7 +189,7 @@ private fun describe(command: Command, contact: Contact?): CommandText {
         is Command.PlayMusic -> CommandText(
             Icons.Rounded.LibraryMusic,
             stringResource(R.string.cmd_play_music, command.query.split(' ').joinToString(" ") { w -> w.replaceFirstChar(Char::titlecase) }),
-            command.app?.label ?: context.fastSearch.commands.defaultMusicApp()?.label ?: stringResource(R.string.cmd_music_app),
+            command.app?.label ?: context.defaultMusicApp()?.label ?: stringResource(R.string.cmd_music_app),
         )
         Command.NowPlaying, Command.LikeSong, is Command.Shuffle, is Command.Repeat -> {
             val media = context.fastSearch.media

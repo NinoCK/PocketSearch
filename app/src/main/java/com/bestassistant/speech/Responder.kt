@@ -1,124 +1,17 @@
 package com.bestassistant.speech
 
 import android.content.Context
-import com.bestassistant.commands.AlarmTarget
-import com.bestassistant.commands.Command
-import com.bestassistant.commands.MediaAction
-import com.bestassistant.device.Battery
-import com.bestassistant.commands.SavedPlace
-import com.bestassistant.commands.SettingsPanel
-import com.bestassistant.commands.Switch
-import com.bestassistant.commands.VolumeChange
-import com.bestassistant.device.TimeText
-import com.bestassistant.media.MediaControl
 import com.fastsearch.R
-import com.fastsearch.data.Contact
 import com.fastsearch.search.Calculator
-import java.time.Duration
-import java.time.LocalDateTime
-import java.util.Locale
 
 /**
- * What the assistant says back. Every reply is a fixed sentence template filled in with the
- * facts at hand, so the same request always gets the same kind of answer: no generated text.
+ * What the assistant says back when no skill does: an app it opens, a sum, or nothing found.
+ * Every reply is a fixed sentence template filled in with the facts at hand, so the same request
+ * always gets the same kind of answer: no generated text. Each skill says what its requests say.
  */
-class Responder(private val strings: () -> Context, private val media: MediaControl) {
+class Responder(private val strings: () -> Context) {
 
-    /** Resources in the assistant's language. */
-    private val context: Context get() = strings()
-
-    private fun s(id: Int, vararg args: Any): String = context.getString(id, *args)
-
-    /** The reply for a command that has just run. */
-    fun forCommand(command: Command, contact: Contact? = null, torchOn: Boolean = false): String? = when (command) {
-        is Command.SetAlarm -> {
-            val time = TimeText.clock(context, command.hour, command.minute)
-            val until = untilAlarm(command.hour, command.minute)
-            if (command.label != null) s(R.string.say_alarm_label, time, command.label, until) else s(R.string.say_alarm, time, until)
-        }
-        Command.ShowAlarms -> s(R.string.say_show_alarms)
-        is Command.SetTimer -> {
-            val length = TimeText.spokenDuration(context, command.seconds)
-            if (command.label != null) s(R.string.say_timer_label, length, command.label) else s(R.string.say_timer, length)
-        }
-        Command.ShowTimers -> s(R.string.say_show_timers)
-        is Command.DismissAlarm -> when (val target = command.target) {
-            AlarmTarget.Ringing -> s(R.string.say_alarm_dismissed)
-            AlarmTarget.Next -> s(R.string.say_alarm_next_off)
-            AlarmTarget.All -> s(R.string.say_alarms_off)
-            is AlarmTarget.At -> s(
-                R.string.say_alarm_off,
-                if (target.pm == null) String.format(Locale.ROOT, "%d:%02d", target.hour, target.minute) else TimeText.clock(context, target.hour, target.minute),
-            )
-            is AlarmTarget.Labeled -> s(R.string.say_alarm_off, target.label)
-        }
-        is Command.SnoozeAlarm -> command.minutes?.let { s(R.string.say_snooze_for, TimeText.spokenDuration(context, it * 60)) } ?: s(R.string.say_snooze)
-        Command.StopTimer -> s(R.string.say_timer_stopped)
-        is Command.Battery -> forBattery(command)
-        // Said by the runner, which knows what it set.
-        is Command.Brightness, is Command.Ringer, is Command.Routine -> null
-        is Command.Flashlight -> s(if (torchOn) R.string.say_torch_on else R.string.say_torch_off)
-        is Command.Volume -> when (val change = command.change) {
-            VolumeChange.Up -> s(R.string.say_volume_up)
-            VolumeChange.Down -> s(R.string.say_volume_down)
-            VolumeChange.Mute -> s(R.string.say_mute)
-            VolumeChange.Unmute -> s(R.string.say_unmute)
-            is VolumeChange.Set -> s(R.string.say_volume_set, change.percent)
-        }
-        is Command.Media -> s(
-            when (command.action) {
-                MediaAction.PLAY -> R.string.say_play
-                MediaAction.PAUSE -> R.string.say_pause
-                MediaAction.NEXT -> R.string.say_next
-                MediaAction.PREVIOUS -> R.string.say_previous
-            },
-        )
-        is Command.PlayMusic -> {
-            val what = titleCase(command.query)
-            if (command.app != null) s(R.string.say_play_music_app, what, command.app.label) else s(R.string.say_play_music, what)
-        }
-        Command.NowPlaying -> {
-            val playing = media.nowPlaying()
-            when {
-                playing == null -> s(R.string.say_nothing_playing)
-                playing.artist != null -> s(R.string.say_now_playing_artist, playing.title, playing.artist)
-                else -> s(R.string.say_now_playing, playing.title)
-            }
-        }
-        Command.LikeSong -> s(R.string.say_liked)
-        is Command.Shuffle -> s(if (command.on) R.string.say_shuffle_on else R.string.say_shuffle_off)
-        is Command.Repeat -> s(if (command.on) R.string.say_repeat_on else R.string.say_repeat_off)
-        is Command.Navigate -> when {
-            command.map -> s(R.string.say_map, command.destination)
-            command.place == SavedPlace.HOME -> s(R.string.say_navigate_home)
-            command.place == SavedPlace.WORK -> s(R.string.say_navigate_work)
-            else -> s(R.string.say_navigate, command.destination)
-        }
-        is Command.WebSearch -> s(R.string.say_search, command.query)
-        is Command.YouTubeSearch -> s(R.string.say_youtube, command.query)
-        // Said by the runner, which knows the time it set and what it found.
-        is Command.Remind, Command.ShowReminders, Command.CancelReminders, Command.SaveParking -> null
-        is Command.FindCar -> s(R.string.say_find_car, "")
-        is Command.ShareLocation -> s(R.string.say_share_location, contact?.name ?: command.who)
-        is Command.Integration -> null // integrations answer for themselves
-        is Command.Camera -> s(if (command.video) R.string.say_video else R.string.say_photo)
-        is Command.OpenPanel -> {
-            val name = context.getString(panelName(command.panel))
-            when (command.requested) {
-                Switch.ON -> s(R.string.say_panel_on, name)
-                Switch.OFF -> s(R.string.say_panel_off, name)
-                else -> s(R.string.say_panel, name)
-            }
-        }
-        is Command.DialNumber -> s(R.string.say_dial, command.number.toCharArray().joinToString(" "))
-        is Command.Call -> s(R.string.say_call, contact?.name ?: command.who)
-        is Command.Message -> {
-            val name = contact?.name ?: command.who
-            if (command.body != null) s(R.string.say_message_body, name, command.body) else s(R.string.say_message, name)
-        }
-        is Command.OpenApp -> s(R.string.say_open_app, command.name)
-        else -> error("${command::class.java.simpleName} is answered by its skill")
-    }
+    private fun s(id: Int, vararg args: Any): String = strings().getString(id, *args)
 
     fun forApp(label: String) = s(R.string.say_open_app, label)
 
@@ -129,49 +22,4 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
     fun forNoApp(name: String) = s(R.string.say_no_app, name)
 
     fun forFailure(message: String) = message
-
-    // region Battery, dates
-
-    fun forBattery(command: Command.Battery): String {
-        val state = Battery.read(context) ?: return s(R.string.say_battery_unknown)
-        val untilFull = state.minutesToFull?.let { TimeText.spokenDuration(context, it * 60) }
-        return when {
-            state.full -> s(R.string.say_battery_full)
-            state.charging && untilFull != null -> s(R.string.say_battery_charging_until, state.percent, untilFull)
-            state.charging -> s(R.string.say_battery_charging, state.percent)
-            command.charging -> s(R.string.say_battery_not_charging, state.percent)
-            state.percent <= LOW_BATTERY -> s(R.string.say_battery_low, state.percent)
-            else -> s(R.string.say_battery, state.percent)
-        }
-    }
-
-    // endregion
-
-    private fun untilAlarm(hour: Int, minute: Int): String {
-        val now = LocalDateTime.now()
-        var at = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-        if (!at.isAfter(now)) at = at.plusDays(1)
-        val minutes = Duration.between(now, at).toMinutes().toInt().coerceAtLeast(1)
-        return TimeText.spokenDuration(context, minutes * 60)
-    }
-
-    private fun titleCase(text: String) = text.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
-
-    private fun panelName(panel: SettingsPanel): Int = when (panel) {
-        SettingsPanel.WIFI -> R.string.panel_wifi
-        SettingsPanel.BLUETOOTH -> R.string.panel_bluetooth
-        SettingsPanel.INTERNET -> R.string.panel_internet
-        SettingsPanel.AIRPLANE -> R.string.panel_airplane
-        SettingsPanel.NFC -> R.string.panel_nfc
-        SettingsPanel.HOTSPOT -> R.string.panel_hotspot
-        SettingsPanel.VOLUME -> R.string.panel_volume
-        SettingsPanel.BATTERY -> R.string.panel_battery
-        SettingsPanel.DISPLAY -> R.string.panel_display
-        SettingsPanel.LOCATION -> R.string.panel_location
-        SettingsPanel.DND -> R.string.panel_dnd
-    }
-
-    private companion object {
-        const val LOW_BATTERY = 15
-    }
 }
