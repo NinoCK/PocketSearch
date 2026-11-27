@@ -42,13 +42,13 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.bestassistant.commands.Command
-import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.MediaAction
 import com.bestassistant.integration.Step
 import com.bestassistant.language.AppLanguage
 import com.bestassistant.listen.ListenState
 import com.bestassistant.listen.VoiceInput
 import com.bestassistant.media.MusicPause
+import com.bestassistant.run.CommandPermissions
 import com.bestassistant.run.Surface
 import com.bestassistant.wake.WakeControl
 import com.bestassistant.wake.WakePhrase
@@ -456,39 +456,18 @@ class AssistActivity : ComponentActivity(), SearchActions {
 
     override fun runCommand(command: Command, contact: Contact?, bounds: ComposeRect?) = run(command, contact, bounds, askFirst = true)
 
-    /**
-     * What [command] needs and doesn't have yet: location for the car and "where I am", notifications
-     * for reminders, the calendar, the call history. A routine asks for all its steps need at once.
-     */
-    private fun missingPermissions(command: Command): List<String> = buildList {
-        if (command is Command.Routine) {
-            val steps = fastSearch.routines.find(command.name)?.steps.orEmpty()
-            steps.mapNotNull { CommandParser.parse(it) }.filter { it !is Command.Routine }.flatMap(::missingPermissions).distinct().let(::addAll)
-            return@buildList
-        }
-        fun missing(permission: String) =
-            ContextCompat.checkSelfPermission(this@AssistActivity, permission) != PackageManager.PERMISSION_GRANTED
-        if (command.needsCalendar) {
-            if (missing(Manifest.permission.READ_CALENDAR)) add(Manifest.permission.READ_CALENDAR)
-            if (command is Command.AddEvent && missing(Manifest.permission.WRITE_CALENDAR)) add(Manifest.permission.WRITE_CALENDAR)
-        }
-        if (command.needsCallLog && missing(Manifest.permission.READ_CALL_LOG)) add(Manifest.permission.READ_CALL_LOG)
-        // Exact location is asked for, but approximate will do (the reply then says how rough the spot is).
-        if (command.needsLocation && !fastSearch.location.hasPermission()) {
-            add(Manifest.permission.ACCESS_FINE_LOCATION)
-            add(Manifest.permission.ACCESS_COARSE_LOCATION)
-        }
-        val notifies = command is Command.Remind
-        if (notifies && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this@AssistActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
-        }
+    /** What a command needs to be allowed and isn't yet; a routine, what all its steps need. */
+    private val permissions by lazy {
+        CommandPermissions(
+            granted = { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED },
+            routineSteps = { name -> fastSearch.routines.find(name)?.steps.orEmpty().mapNotNull(fastSearch.parse) },
+            sdk = Build.VERSION.SDK_INT,
+        )
     }
 
     private fun run(command: Command, contact: Contact?, bounds: ComposeRect?, askFirst: Boolean) {
         if (askFirst) {
-            val missing = missingPermissions(command)
+            val missing = permissions.missing(command)
             if (missing.isNotEmpty()) {
                 voice.cancel()
                 // Asked once; after that the command says what's missing itself.
