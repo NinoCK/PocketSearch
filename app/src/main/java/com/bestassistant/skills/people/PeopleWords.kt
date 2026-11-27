@@ -23,7 +23,8 @@ class PeopleWords(private val texts: Texts) {
 
     fun messageReply(c: Command.Message, contact: Contact?): String {
         val name = contact?.name ?: c.who
-        return if (c.body != null) s(R.string.say_message_body, name, c.body) else s(R.string.say_message, name)
+        val body = c.body
+        return if (body != null) s(R.string.say_message_body, name, body) else s(R.string.say_message, name)
     }
 
     fun shareLocationReply(name: String): String = s(R.string.say_share_location, name)

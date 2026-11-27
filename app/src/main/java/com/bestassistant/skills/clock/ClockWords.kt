@@ -23,7 +23,8 @@ class ClockWords(private val host: SkillHost, private val now: () -> LocalDateTi
     fun alarmReply(c: Command.SetAlarm): String {
         val time = host.texts.clock(c.hour, c.minute)
         val until = untilAlarm(c.hour, c.minute)
-        return if (c.label != null) s(R.string.say_alarm_label, time, c.label, until) else s(R.string.say_alarm, time, until)
+        val label = c.label
+        return if (label != null) s(R.string.say_alarm_label, time, label, until) else s(R.string.say_alarm, time, until)
     }
 
     fun showAlarmsReply(): String = s(R.string.say_show_alarms)
@@ -32,7 +33,8 @@ class ClockWords(private val host: SkillHost, private val now: () -> LocalDateTi
 
     fun timerReply(c: Command.SetTimer): String {
         val length = host.texts.spokenDuration(c.seconds)
-        return if (c.label != null) s(R.string.say_timer_label, length, c.label) else s(R.string.say_timer, length)
+        val label = c.label
+        return if (label != null) s(R.string.say_timer_label, length, label) else s(R.string.say_timer, length)
     }
 
     fun showTimersReply(): String = s(R.string.say_show_timers)

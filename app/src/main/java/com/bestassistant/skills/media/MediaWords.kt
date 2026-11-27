@@ -39,7 +39,8 @@ class MediaWords(private val texts: Texts) {
 
     fun playMusicReply(c: Command.PlayMusic): String {
         val what = c.query.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
-        return if (c.app != null) s(R.string.say_play_music_app, what, c.app.label) else s(R.string.say_play_music, what)
+        val app = c.app
+        return if (app != null) s(R.string.say_play_music_app, what, app.label) else s(R.string.say_play_music, what)
     }
 
     fun nowPlaying(playing: NowPlaying?): String = when {
