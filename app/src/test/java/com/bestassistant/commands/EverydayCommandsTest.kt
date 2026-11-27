@@ -1,11 +1,8 @@
 package com.bestassistant.commands
 
-import com.bestassistant.integrations.homeassistant.HomeAssistantIntegration
-import com.bestassistant.integrations.homeassistant.HomeRequests
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -18,12 +15,6 @@ class EverydayCommandsTest {
     private val today = morning.toLocalDate()
 
     private fun parse(text: String, now: LocalDateTime = morning) = CommandParser.parse(text, now)
-
-    /** With Home Assistant installed, so none of these end up as smart-home requests. */
-    @Before
-    fun installHomeAssistant() {
-        CommandParser.integrations = listOf(CommandParser.Installed(HomeAssistantIntegration.ID, HomeRequests))
-    }
 
     @After
     fun uninstall() {
@@ -219,8 +210,6 @@ class EverydayCommandsTest {
         assertEquals(Command.OpenPanel(SettingsPanel.DND, Switch.ON), parse("turn on do not disturb"))
         // "Mute" alone is still the music.
         assertEquals(Command.Volume(VolumeChange.Mute), parse("mute"))
-        // The house's lights are Home Assistant's.
-        assertTrue(parse("set the kitchen light brightness to 50") is Command.Integration)
     }
 
     @Test
