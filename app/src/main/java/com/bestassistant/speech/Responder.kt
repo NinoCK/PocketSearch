@@ -55,12 +55,14 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.SetAlarm -> {
             val time = TimeText.clock(context, command.hour, command.minute)
             val until = untilAlarm(command.hour, command.minute)
-            if (command.label != null) s(R.string.say_alarm_label, time, command.label, until) else s(R.string.say_alarm, time, until)
+            val label = command.label
+            if (label != null) s(R.string.say_alarm_label, time, label, until) else s(R.string.say_alarm, time, until)
         }
         Command.ShowAlarms -> s(R.string.say_show_alarms)
         is Command.SetTimer -> {
             val length = TimeText.spokenDuration(context, command.seconds)
-            if (command.label != null) s(R.string.say_timer_label, length, command.label) else s(R.string.say_timer, length)
+            val label = command.label
+            if (label != null) s(R.string.say_timer_label, length, label) else s(R.string.say_timer, length)
         }
         Command.ShowTimers -> s(R.string.say_show_timers)
         is Command.DismissAlarm -> when (val target = command.target) {
@@ -101,7 +103,8 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         )
         is Command.PlayMusic -> {
             val what = titleCase(command.query)
-            if (command.app != null) s(R.string.say_play_music_app, what, command.app.label) else s(R.string.say_play_music, what)
+            val app = command.app
+            if (app != null) s(R.string.say_play_music_app, what, app.label) else s(R.string.say_play_music, what)
         }
         Command.NowPlaying -> {
             val playing = media.nowPlaying()
@@ -142,7 +145,8 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.Call -> s(R.string.say_call, contact?.name ?: command.who)
         is Command.Message -> {
             val name = contact?.name ?: command.who
-            if (command.body != null) s(R.string.say_message_body, name, command.body) else s(R.string.say_message, name)
+            val body = command.body
+            if (body != null) s(R.string.say_message_body, name, body) else s(R.string.say_message, name)
         }
         is Command.OpenApp -> s(R.string.say_open_app, command.name)
         is Command.Convert -> forConversion(command.conversion)

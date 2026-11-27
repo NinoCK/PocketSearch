@@ -298,9 +298,10 @@ class CommandRunner(
 
     /** "Turn on do not disturb": switched directly when PocketSearch has Do Not Disturb access; null opens the switch instead. */
     private fun doNotDisturb(command: Command.OpenPanel): Step? {
-        if (command.panel != SettingsPanel.DND || command.requested == null) return null
+        val requested = command.requested
+        if (command.panel != SettingsPanel.DND || requested == null) return null
         if (!notifications.isNotificationPolicyAccessGranted) return null
-        val on = when (command.requested) {
+        val on = when (requested) {
             Switch.ON -> true
             Switch.OFF -> false
             Switch.TOGGLE -> notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
