@@ -81,7 +81,7 @@ object CommandParser {
     )
     private val politeSuffixes = listOf(" please", " for me", " thanks", " thank you", " right now", " now")
 
-    internal fun normalize(input: String): String {
+    fun normalize(input: String): String {
         var text = input.trim().lowercase(Locale.ROOT)
             .replace('’', '\'')
             // Commas between words are punctuation ("hey, set a timer"); inside numbers they're decimals.
