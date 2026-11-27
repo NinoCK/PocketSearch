@@ -83,7 +83,7 @@ class RoutineRunner(private val app: FastSearchApp, private val parse: (String) 
             return false
         }
         if (command.isInformation) {
-            val answer = app.answers.answer(command)
+            val answer = app.infoReplies.now(command)
             withContext(Dispatchers.Main) { surface.sayAndWait(answer) }
             return false
         }

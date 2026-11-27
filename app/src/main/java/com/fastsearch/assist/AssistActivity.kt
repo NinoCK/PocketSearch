@@ -388,57 +388,9 @@ class AssistActivity : ComponentActivity(), SearchActions {
             pendingAnswer = null // the question changed
             return
         }
-        val reply = replyFor(pending, state) ?: return
+        val reply = fastSearch.infoReplies.fromLoaded(pending, state) ?: return
         pendingAnswer = null
         say(reply)
-    }
-
-    /** The spoken answer for an information command, or null while its data is still loading. */
-    private fun replyFor(command: Command, state: SearchUiState): String? {
-        val responder = fastSearch.responder
-        return when (command) {
-            is Command.Weather -> when (val weather = state.weather) {
-                is WeatherUi.Ready -> responder.forWeather(weather.forecast, weather.day)
-                is WeatherUi.NotFound -> responder.forWeatherNotFound(weather.place)
-                is WeatherUi.NeedsLocation -> responder.forWeatherNeedsLocation()
-                is WeatherUi.Unavailable, is WeatherUi.NoFix -> responder.forWeatherUnavailable()
-                is WeatherUi.Loading, null -> null
-            }
-            is Command.Lookup -> when (val wiki = state.wiki) {
-                is WikiUi.Ready -> responder.forArticle(wiki.article)
-                is WikiUi.NotFound -> responder.forArticleMissing(wiki.topic)
-                WikiUi.Unavailable -> responder.forArticleUnavailable()
-                is WikiUi.Loading, null -> null
-            }
-            is Command.Currency -> when (val currency = state.currency) {
-                is CurrencyUi.Ready -> if (currency.command == command) responder.forCurrency(command, currency.result) else null
-                is CurrencyUi.Unsupported -> responder.forCurrencyUnsupported(command)
-                CurrencyUi.Unavailable -> responder.forCurrencyUnavailable()
-                is CurrencyUi.Loading, null -> null
-            }
-            is Command.Define -> when (val definition = state.definition) {
-                is DefinitionUi.Ready -> responder.forDefinition(definition.definition)
-                is DefinitionUi.NotFound -> responder.forDefinitionMissing(definition.word)
-                DefinitionUi.Unavailable -> responder.forDefinitionUnavailable()
-                is DefinitionUi.Loading, null -> null
-            }
-            is Command.Agenda, Command.NextEvent -> when (val agenda = state.agenda) {
-                is AgendaUi.Ready -> when {
-                    agenda.command != command -> null
-                    command is Command.Agenda -> responder.forAgenda(command, agenda.events)
-                    else -> responder.forNextEvent(agenda.events.firstOrNull())
-                }
-                // Just allowed: the events are on their way.
-                AgendaUi.NeedsAccess -> if (fastSearch.calendar.canRead()) null else responder.forCalendarNeedsAccess()
-                null -> null
-            }
-            Command.MissedCalls -> when (val calls = state.calls) {
-                is CallsUi.Ready -> responder.forMissedCalls(calls.missed, calls.last)
-                CallsUi.NeedsAccess -> if (fastSearch.calls.canRead()) null else responder.forCallsNeedAccess()
-                null -> null
-            }
-            else -> responder.forCommand(command)
-        }
     }
 
     // endregion
@@ -562,7 +514,7 @@ class AssistActivity : ComponentActivity(), SearchActions {
         if (command.isInformation) {
             // Answers stay on screen; Enter or a tap reads them out (once they've loaded).
             haptic()
-            val reply = replyFor(command, latestState)
+            val reply = fastSearch.infoReplies.fromLoaded(command, latestState)
             if (reply != null) say(reply) else pendingAnswer = command
             return
         }

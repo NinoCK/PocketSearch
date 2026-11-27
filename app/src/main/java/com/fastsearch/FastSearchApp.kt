@@ -23,6 +23,7 @@ import com.bestassistant.reminders.Reminders
 import com.bestassistant.routines.RoutineRunner
 import com.bestassistant.routines.Routines
 import com.bestassistant.run.CommandExecutor
+import com.bestassistant.run.InfoReplies
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -90,8 +91,11 @@ class FastSearchApp : Application() {
     /** What a request asks for, for what reads requests outside the search screen (routines, their permissions). */
     val parse: (String) -> Command? = { CommandParser.parse(it) }
 
-    /** Answers to information requests, looked up on the spot (for routines). */
+    /** Where information requests are looked up on the spot (for routines). */
     val answers by lazy { Answers(this) }
+
+    /** What's said for an information request, read from its card on screen or looked up now. */
+    val infoReplies by lazy { InfoReplies(responder, answers) }
 
     /** Runs what a command comes to, the same way for the overlay and for routines. */
     val executor by lazy {
