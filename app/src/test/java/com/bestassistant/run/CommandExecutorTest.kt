@@ -4,11 +4,18 @@ import android.content.Intent
 import com.bestassistant.commands.Command
 import com.bestassistant.integration.Step
 import com.bestassistant.routines.RoutineSurface
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -30,8 +37,12 @@ class CommandExecutorTest {
         var holdReplies = false
         val waiting = mutableListOf<() -> Unit>()
 
+        /** The thread the first app was started on. */
+        val startedOn = CompletableDeferred<String>()
+
         override fun start(intents: List<Intent>): Boolean {
             started += intents
+            startedOn.complete(Thread.currentThread().name)
             return opens
         }
 
@@ -69,6 +80,29 @@ class CommandExecutorTest {
         lookupTimeoutMs = lookupTimeoutMs,
         noApp = { "There's no app for that." },
     )
+
+    @Test
+    fun withoutAScopeTheSurfaceIsUsedOnTheMainThread() = runBlocking {
+        // A caller with no scope of its own (three arguments): the app scope runs in the background,
+        // but what comes back from a lookup still reaches the surface on the main thread.
+        val mainThread = Executors.newSingleThreadExecutor { Thread(it, "fake-main") }
+        val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val executor = CommandExecutor(
+                plan = { _, _ -> Step.Launch(listOf(plain), lookup = { delay(10); listOf(found) }) },
+                reply = { _, _ -> null },
+                scope = appScope,
+                main = { mainThread.asCoroutineDispatcher() },
+            )
+            val surface = FakeSurface()
+            executor.execute(command, null, surface)
+            val thread = withTimeout(5_000) { surface.startedOn.await() }
+            assertTrue(thread, thread.startsWith("fake-main"))
+        } finally {
+            appScope.cancel()
+            mainThread.shutdown()
+        }
+    }
 
     @Test
     fun launchTriesLookupFirst() = runBlocking {

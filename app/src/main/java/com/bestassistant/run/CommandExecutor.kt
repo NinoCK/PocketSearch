@@ -6,9 +6,11 @@ import com.bestassistant.integration.Step
 import com.fastsearch.data.Contact
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
 
 /**
@@ -27,19 +29,25 @@ class CommandExecutor(
     private val lookupTimeoutMs: Long = 3_000,
     /** What's shown and said when no app takes the intents. */
     private val noApp: () -> String? = { null },
+    /** Where a surface is used: the main thread (looked up only when needed, so plain JVM tests never touch it). */
+    private val main: () -> CoroutineContext = { Dispatchers.Main.immediate },
 ) {
 
     /**
      * Runs [command] without waiting for its replies, as the overlay does. Whatever takes a moment
-     * (a lookup, a remote step) carries on in [within]: the overlay passes its own scope, so closing
-     * it drops what it was still waiting for.
+     * (a lookup, a remote step) carries on in [within], on its thread: the overlay passes its own
+     * scope, so closing it drops what it was still waiting for. Without one, it's the app's scope,
+     * on the main thread, where the surface is used.
      */
-    fun execute(command: Command, contact: Contact?, surface: Surface, within: CoroutineScope = scope) {
+    fun execute(command: Command, contact: Contact?, surface: Surface, within: CoroutineScope = CoroutineScope(scope.coroutineContext + main())) {
         // Undispatched: a step that needn't wait (most of them) is done before this returns.
         within.launch(start = CoroutineStart.UNDISPATCHED) { run(command, contact, surface, wait = false) }
     }
 
-    /** Runs [command] and waits until its reply has been said, as a routine does; true when an app was opened. */
+    /**
+     * Runs [command] and waits until its reply has been said, as a routine does; true when an app
+     * was opened. Call it on the main thread, where the surface is used (as [RoutineRunner][com.bestassistant.routines.RoutineRunner] does).
+     */
     suspend fun executeAndWait(command: Command, contact: Contact?, surface: Surface): Boolean =
         run(command, contact, surface, wait = true)
 
