@@ -3,16 +3,19 @@ package com.bestassistant.run
 import android.Manifest
 import android.os.Build
 import com.bestassistant.commands.Command
+import com.bestassistant.skills.Requirement
 
 /**
  * What a command needs to be allowed and isn't yet: location for the car and "where I am",
  * notifications for reminders, the calendar, the call history. [granted] says whether a permission
- * has been given; [routineSteps] are a routine's steps, understood; [sdk] is the Android version.
+ * has been given; [routineSteps] are a routine's steps, understood; [sdk] is the Android version;
+ * [needs] is what a command's skill says it needs.
  */
 class CommandPermissions(
     private val granted: (String) -> Boolean,
     private val routineSteps: (String) -> List<Command>,
     private val sdk: Int,
+    private val needs: (Command) -> Set<Requirement>,
 ) {
 
     /** The permissions to ask for before running [command]; a routine asks for all its steps need at once. */
@@ -22,17 +25,18 @@ class CommandPermissions(
             routineSteps(command.name).filter { it !is Command.Routine }.flatMap(::missing).distinct().let(::addAll)
             return@buildList
         }
-        if (command.needsCalendar) {
+        val needed = needs(command)
+        if (Requirement.CALENDAR_READ in needed) {
             if (!granted(Manifest.permission.READ_CALENDAR)) add(Manifest.permission.READ_CALENDAR)
-            if (command is Command.AddEvent && !granted(Manifest.permission.WRITE_CALENDAR)) add(Manifest.permission.WRITE_CALENDAR)
+            if (Requirement.CALENDAR_WRITE in needed && !granted(Manifest.permission.WRITE_CALENDAR)) add(Manifest.permission.WRITE_CALENDAR)
         }
-        if (command.needsCallLog && !granted(Manifest.permission.READ_CALL_LOG)) add(Manifest.permission.READ_CALL_LOG)
+        if (Requirement.CALL_LOG in needed && !granted(Manifest.permission.READ_CALL_LOG)) add(Manifest.permission.READ_CALL_LOG)
         // Exact location is asked for, but approximate will do (the reply then says how rough the spot is).
-        if (command.needsLocation && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+        if (Requirement.LOCATION in needed && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
             add(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
-        if (command is Command.Remind && sdk >= Build.VERSION_CODES.TIRAMISU && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
+        if (Requirement.NOTIFICATIONS in needed && sdk >= Build.VERSION_CODES.TIRAMISU && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
             add(Manifest.permission.POST_NOTIFICATIONS)
         }
     }

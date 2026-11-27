@@ -14,6 +14,10 @@ import com.bestassistant.routines.Routine
 import com.bestassistant.run.CommandExecutor
 import com.bestassistant.run.CommandPermissions
 import com.bestassistant.run.InfoReplies
+import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.isInformation
+import com.bestassistant.skills.needsContact
+import com.bestassistant.skills.usesMediaSession
 import com.bestassistant.run.Surface
 import com.bestassistant.wake.WakePhrase
 import com.fastsearch.FastSearchApp
@@ -96,6 +100,9 @@ class VoiceSession(
         var askedForMicrophone: Boolean
         val executor: CommandExecutor
         val replies: InfoReplies
+
+        /** Which skill serves each command: what it is (an answer, an action) and what it needs. */
+        val skills: SkillRegistry
         val permissions: CommandPermissions
         fun parse(text: String): Command?
         fun speak(text: String, then: (() -> Unit)?)
@@ -206,7 +213,7 @@ class VoiceSession(
                 pendingSpoken = null
                 perform(hit, null)
             }
-            command?.needsContact == true -> Unit // still looking up the person
+            command?.needsContact(assistant.skills) == true -> Unit // still looking up the person
             hit is TopHit.App && command is Command.OpenApp -> {
                 pendingSpoken = null
                 if (enabled) {
@@ -303,7 +310,7 @@ class VoiceSession(
         overlay.cancelRecognizer()
         // "pause" and "play ..." decide what plays; anything else gets the music back first.
         if (command is Command.PlayMusic || command == Command.Media(MediaAction.PAUSE)) assistant.forgetMusic() else assistant.resumeMusic()
-        if (command.usesMediaSession && !assistant.hasMediaAccess()) {
+        if (command.usesMediaSession(assistant.skills) && !assistant.hasMediaAccess()) {
             // One-time setup: Android's notification-access screen is what grants media control.
             say(assistant.string(R.string.error_media_access))
             overlay.start(assistant.mediaAccessIntent(), bounds)
@@ -313,7 +320,7 @@ class VoiceSession(
             runRoutine(command)
             return
         }
-        if (command.isInformation) {
+        if (command.isInformation(assistant.skills)) {
             // Answers stay on screen; Enter or a tap reads them out (once they've loaded).
             overlay.haptic()
             val reply = assistant.replies.fromLoaded(command, latest)
@@ -521,6 +528,7 @@ class AppAssistant(
         granted,
         routineSteps = { name -> app.routines.find(name)?.steps.orEmpty().mapNotNull(app.parse) },
         sdk = Build.VERSION.SDK_INT,
+        needs = { app.skills.needs(it) },
     )
     override val settings: AppSettings get() = app.preferences.settings.value
     override var askedForMicrophone: Boolean
@@ -530,6 +538,7 @@ class AppAssistant(
         }
     override val executor get() = app.executor
     override val replies get() = app.infoReplies
+    override val skills get() = app.skills
     override fun parse(text: String) = app.parse(text)
     override fun speak(text: String, then: (() -> Unit)?) = app.speaker.speak(text, then)
     override fun hush() {

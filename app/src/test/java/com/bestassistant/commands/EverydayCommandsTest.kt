@@ -5,6 +5,11 @@ import com.bestassistant.commands.route.CommandRouter
 import com.bestassistant.commands.route.MatcherOrder
 import com.bestassistant.integrations.homeassistant.HomeAssistantIntegration
 import com.bestassistant.integrations.homeassistant.HomeRequests
+import com.bestassistant.skills.FakeHost
+import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.builtInSkills
+import com.bestassistant.skills.isInformation
+import com.bestassistant.skills.isSelfContained
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -242,11 +247,12 @@ class EverydayCommandsTest {
 
     @Test
     fun informationIsNotRunOnItsOwn() {
+        val skills = SkillRegistry(builtInSkills(FakeHost()))
         for (command in listOf(parse("battery"), parse("define serendipity"), parse("who called me"), parse("100 dollars in euros"))) {
-            assertTrue("$command", command!!.isInformation && !command.isSelfContained)
+            assertTrue("$command", command!!.isInformation(skills) && !command.isSelfContained(skills))
         }
         for (command in listOf(parse("flip a coin"), parse("silent mode"), parse("add dentist tomorrow at 3"), parse("call back"))) {
-            assertTrue("$command", command!!.isSelfContained)
+            assertTrue("$command", command!!.isSelfContained(skills))
         }
     }
 }

@@ -24,6 +24,13 @@ import com.bestassistant.routines.RoutineRunner
 import com.bestassistant.routines.Routines
 import com.bestassistant.run.CommandExecutor
 import com.bestassistant.run.InfoReplies
+import com.bestassistant.skills.AppSkillHost
+import com.bestassistant.skills.ResourceTexts
+import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.Texts
+import com.bestassistant.skills.builtInSkills
+import com.bestassistant.skills.plan
+import com.bestassistant.skills.reply
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -99,17 +106,23 @@ class FastSearchApp : Application() {
     /** What a request asks for, for what reads requests outside the search screen (routines, their permissions). */
     val parse: (String) -> Command? = { router.value.parse(it) }
 
+    /** The words replies and cards are made of, in the assistant's language. */
+    val texts: Texts by lazy { ResourceTexts { localized } }
+
+    /** Every capability of the assistant, each in one place: which one serves a command, and how. */
+    val skills by lazy { SkillRegistry(builtInSkills(AppSkillHost(this))) }
+
     /** Where information requests are looked up on the spot (for routines). */
     val answers by lazy { Answers(this) }
 
     /** What's said for an information request, read from its card on screen or looked up now. */
-    val infoReplies by lazy { InfoReplies(responder, answers) }
+    val infoReplies by lazy { InfoReplies(skills) }
 
     /** Runs what a command comes to, the same way for the overlay and for routines. */
     val executor by lazy {
         CommandExecutor(
-            plan = commands::plan,
-            reply = { command, contact -> responder.forCommand(command, contact, torchOn = commands.isTorchOn) },
+            plan = { command, contact -> skills.plan(command, contact) },
+            reply = { command, contact -> skills.reply(command, contact) },
             scope = appScope,
             noApp = { localized.getString(R.string.error_no_app) },
         )
@@ -144,7 +157,6 @@ class FastSearchApp : Application() {
             this, { localized }, media, router = { router.value },
             settings = { preferences.settings.value }, integrations = integrations,
             location = location, reminders = reminders, parking = parking,
-            calendar = calendar, calls = calls,
         )
         speaker = Speaker(this, preferences)
         responder = Responder({ localized }, media)

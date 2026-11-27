@@ -3,6 +3,9 @@ package com.bestassistant.run
 import android.Manifest
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.ReminderTime
+import com.bestassistant.skills.FakeHost
+import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.builtInSkills
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -15,7 +18,9 @@ class CommandPermissionsTest {
         granted: Set<String> = emptySet(),
         sdk: Int = 34,
         routines: Map<String, List<Command>> = emptyMap(),
-    ) = CommandPermissions(granted = { it in granted }, routineSteps = { routines[it].orEmpty() }, sdk = sdk)
+    ) = CommandPermissions(granted = { it in granted }, routineSteps = { routines[it].orEmpty() }, sdk = sdk, needs = skills::needs)
+
+    private val skills = SkillRegistry(builtInSkills(FakeHost()))
 
     @Test
     fun addEventNeedsReadAndWriteCalendar() {

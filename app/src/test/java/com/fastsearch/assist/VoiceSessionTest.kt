@@ -9,6 +9,9 @@ import com.bestassistant.run.CommandExecutor
 import com.bestassistant.run.CommandPermissions
 import com.bestassistant.run.InfoReplies
 import com.bestassistant.run.Surface
+import com.bestassistant.skills.FakeHost
+import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.builtInSkills
 import com.fastsearch.data.AppEntry
 import com.fastsearch.data.AppSettings
 import com.fastsearch.search.Calculator
@@ -87,7 +90,8 @@ class VoiceSessionTest {
             scope = scope,
         )
         override val replies: InfoReplies get() = error("no information requests here")
-        override val permissions = CommandPermissions(granted = { true }, routineSteps = { emptyList() }, sdk = 34)
+        override val skills = SkillRegistry(builtInSkills(FakeHost()))
+        override val permissions = CommandPermissions(granted = { true }, routineSteps = { emptyList() }, sdk = 34, needs = skills::needs)
         override fun parse(text: String): Command? = null
         override fun speak(text: String, then: (() -> Unit)?) {
             spoken += text

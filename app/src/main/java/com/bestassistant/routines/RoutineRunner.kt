@@ -7,6 +7,8 @@ import com.bestassistant.commands.Command
 import com.bestassistant.integration.Step
 import com.bestassistant.run.Surface
 import com.bestassistant.run.sayAndWait
+import com.bestassistant.skills.isInformation
+import com.bestassistant.skills.needsContact
 import com.fastsearch.FastSearchApp
 import com.fastsearch.R
 import com.fastsearch.data.Contact
@@ -82,13 +84,13 @@ class RoutineRunner(private val app: FastSearchApp, private val parse: (String) 
             Log.i(TAG, "Skipped a step that isn't a request: $text")
             return false
         }
-        if (command.isInformation) {
+        if (command.isInformation(app.skills)) {
             val answer = app.infoReplies.now(command)
             withContext(Dispatchers.Main) { surface.sayAndWait(answer) }
             return false
         }
         var contact: Contact? = null
-        if (command.needsContact) {
+        if (command.needsContact(app.skills)) {
             contact = contactFor(command)
             if (contact == null) {
                 withContext(Dispatchers.Main) { surface.sayAndWait(app.localized.getString(R.string.error_no_number)) }

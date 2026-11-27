@@ -10,6 +10,17 @@ import com.bestassistant.calendar.CalendarEvent
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.phone.PhoneCall
+import com.bestassistant.skills.calendar.AgendaSkill
+import com.bestassistant.skills.calendar.NextEventSkill
+import com.bestassistant.skills.calls.MissedCallsSkill
+import com.bestassistant.skills.facts.CurrencySkill
+import com.bestassistant.skills.isConfident
+import com.bestassistant.skills.isInformation
+import com.bestassistant.skills.isSelfContained
+import com.bestassistant.skills.knowledge.DefineSkill
+import com.bestassistant.skills.knowledge.LookupSkill
+import com.bestassistant.skills.needsContact
+import com.bestassistant.skills.weather.WeatherSkill
 import com.bestassistant.weather.Forecast
 import com.bestassistant.wiki.Article
 import com.bestassistant.wiki.Definition
@@ -35,7 +46,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** What pressing the keyboard's action key does, highlighted in the results. */
@@ -164,6 +174,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private val calendarPermission = MutableStateFlow(app.calendar.canRead())
     private val callLogPermission = MutableStateFlow(app.calls.canRead())
     private val settings = app.preferences.settings
+    private val skills = app.skills
 
     /** What the query asks for, worked out once for everything below. */
     private val parsed: StateFlow<ParsedQuery> = parsedQueries(query) { app.router.value.parse(it) }
@@ -211,7 +222,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private val suggestions = combine(parsed, settings.map { it.webSuggestions }.distinctUntilChanged()) { p, enabled ->
         Triple(p.query.trim(), p.command, enabled)
     }.transformLatest { (q, command, enabled) ->
-        if (q.isEmpty() || !enabled || Calculator.evaluate(q) != null || command?.isConfident == true) {
+        if (q.isEmpty() || !enabled || Calculator.evaluate(q) != null || command?.isConfident(skills) == true) {
             emit(emptyList())
         } else {
             delay(90) // coalesce fast typing
@@ -242,35 +253,13 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
                 emit(null)
                 return@transformLatest
             }
-            val day = command.day
-            val place = command.place
-            if (place == null) {
-                if (!request.located) {
-                    emit(WeatherUi.NeedsLocation(day))
-                    return@transformLatest
-                }
-                emit(WeatherUi.Loading(null, day))
-                val position = app.location.current()
-                if (position == null) {
-                    emit(WeatherUi.NoFix(day))
-                    return@transformLatest
-                }
-                val forecast = app.weather.forecast(position.latitude, position.longitude, null, request.imperial)
-                emit(forecast?.let { WeatherUi.Ready(it, day) } ?: WeatherUi.Unavailable(day))
-            } else {
-                emit(WeatherUi.Loading(place, day))
-                delay(350) // don't geocode every keystroke of "weather in lon..."
-                val found = app.weather.geocode(place)
-                val geo = found.getOrNull()
-                when {
-                    found.isFailure -> emit(WeatherUi.Unavailable(day))
-                    geo == null -> emit(WeatherUi.NotFound(place, day))
-                    else -> {
-                        val forecast = app.weather.forecast(geo.latitude, geo.longitude, geo.name, request.imperial)
-                        emit(forecast?.let { WeatherUi.Ready(it, day) } ?: WeatherUi.Unavailable(day))
-                    }
-                }
+            if (command.place == null && !request.located) {
+                emit(WeatherUi.NeedsLocation(command.day))
+                return@transformLatest
             }
+            emit(WeatherUi.Loading(command.place, command.day))
+            if (command.place != null) delay(350) // don't geocode every keystroke of "weather in lon..."
+            emit(skills.get<WeatherSkill>().load(command, request.imperial, request.located))
         }
 
     private val wiki = combine(
@@ -284,15 +273,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             }
             emit(WikiUi.Loading(command.topic))
             delay(400) // wait for the user to finish the question
-            val result = app.wikipedia.lookup(command.topic)
-            val article = result.getOrNull()
-            emit(
-                when {
-                    result.isFailure -> WikiUi.Unavailable
-                    article == null -> WikiUi.NotFound(command.topic)
-                    else -> WikiUi.Ready(article)
-                },
-            )
+            emit(skills.get<LookupSkill>().load(command))
         }
 
     private val currency = parsed.map { it.command as? Command.Currency }.distinctUntilChanged().transformLatest { command ->
@@ -302,15 +283,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
         emit(CurrencyUi.Loading(command))
         delay(250) // the amount may still be being typed
-        val rates = app.exchangeRates.rates().getOrNull()
-        val result = rates?.convert(command.amount, command.from, command.to)
-        emit(
-            when {
-                rates == null -> CurrencyUi.Unavailable
-                result == null -> CurrencyUi.Unsupported(command)
-                else -> CurrencyUi.Ready(command, result, rates.date)
-            },
-        )
+        emit(skills.get<CurrencySkill>().load(command))
     }
 
     private val definition = parsed.map { it.command as? Command.Define }.distinctUntilChanged().transformLatest { command ->
@@ -320,43 +293,24 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         }
         emit(DefinitionUi.Loading(command.word))
         delay(400) // wait for the user to finish the word
-        val result = app.wiktionary.define(command.word)
-        val found = result.getOrNull()
-        emit(
-            when {
-                result.isFailure -> DefinitionUi.Unavailable
-                found == null -> DefinitionUi.NotFound(command.word)
-                else -> DefinitionUi.Ready(found)
-            },
-        )
+        emit(skills.get<DefineSkill>().load(command))
     }
 
     private val agenda = combine(
         parsed.map { p -> p.command.takeIf { it is Command.Agenda || it == Command.NextEvent } }.distinctUntilChanged(),
         calendarPermission,
     ) { command, granted -> command to granted }.transformLatest { (command, granted) ->
-        when {
-            command == null -> emit(null)
-            !granted -> emit(AgendaUi.NeedsAccess)
-            else -> emit(
-                AgendaUi.Ready(
-                    command,
-                    withContext(Dispatchers.IO) {
-                        if (command is Command.Agenda) app.calendar.events(command.from, command.days) else listOfNotNull(app.calendar.next())
-                    },
-                ),
-            )
+        when (command) {
+            null -> emit(null)
+            is Command.Agenda -> emit(skills.get<AgendaSkill>().load(command, granted))
+            else -> emit(skills.get<NextEventSkill>().load(granted))
         }
     }
 
     private val calls = combine(parsed.map { it.command == Command.MissedCalls }.distinctUntilChanged(), callLogPermission) { asked, granted ->
         asked to granted
     }.transformLatest { (asked, granted) ->
-        when {
-            !asked -> emit(null)
-            !granted -> emit(CallsUi.NeedsAccess)
-            else -> emit(withContext(Dispatchers.IO) { CallsUi.Ready(app.calls.missed(), app.calls.lastIncoming()) })
-        }
+        if (!asked) emit(null) else emit(skills.get<MissedCallsSkill>().load(granted))
     }
 
     private data class Cards(val currency: CurrencyUi?, val definition: DefinitionUi?, val agenda: AgendaUi?, val calls: CallsUi?)
@@ -377,7 +331,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             s.filter { it.lowercase() != normalizedQuery }.take(MAX_SUGGESTIONS)
         }
         val command = l.command
-        val commandContact = if (command?.needsContact == true) c.firstOrNull { it.number != null } else null
+        val commandContact = if (command?.needsContact(skills) == true) c.firstOrNull { it.number != null } else null
         SearchUiState(
             query = l.query,
             suggestedApps = l.suggested,
@@ -391,7 +345,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             engine = st.engine,
             // "timer 5 min" isn't looking for a person; "call mom" is.
             showContactsPrompt = st.searchContacts && !contactsPermission.value && l.query.length >= 2 &&
-                command?.isConfident != true,
+                command?.isConfident(skills) != true,
             command = command,
             commandContact = commandContact,
             weather = extras.weather,
@@ -446,9 +400,9 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         if (local.query.isEmpty()) return null
         val command = local.command
         return when {
-            command != null && command.isSelfContained -> TopHit.Run(command)
+            command != null && command.isSelfContained(skills) -> TopHit.Run(command)
             command != null && commandContact != null -> TopHit.Reach(command, commandContact)
-            command != null && command.isInformation -> TopHit.Info(command)
+            command != null && command.isInformation(skills) -> TopHit.Info(command)
             local.calculation != null -> TopHit.Calculation(local.calculation)
             local.url != null -> TopHit.Url(local.url)
             local.apps.isNotEmpty() && local.bestAppScore >= FuzzyMatcher.TYPO -> TopHit.App(local.apps.first())

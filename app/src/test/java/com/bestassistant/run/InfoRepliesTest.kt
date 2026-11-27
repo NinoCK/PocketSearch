@@ -5,6 +5,9 @@ import com.bestassistant.commands.Command
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.money.Rates
 import com.bestassistant.phone.PhoneCall
+import com.bestassistant.skills.FakeHost
+import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.builtInSkills
 import com.bestassistant.weather.Forecast
 import com.bestassistant.weather.GeoPlace
 import com.bestassistant.wiki.Article
@@ -30,29 +33,6 @@ import java.time.LocalDateTime
  * or looked up on the spot (a routine): same data in, same words out.
  */
 class InfoRepliesTest {
-
-    /** Each reply names what it was made from, so two replies are equal only when their facts are. */
-    private object FakeWords : InfoReplies.Words {
-        override fun forWeather(forecast: Forecast, day: WeatherDay) = "weather ${forecast.place} ${forecast.temperature} $day"
-        override fun forWeatherNotFound(place: String) = "no such place $place"
-        override fun forWeatherNeedsLocation() = "weather needs location"
-        override fun forWeatherUnavailable() = "weather unavailable"
-        override fun forArticle(article: Article) = "article ${article.title}"
-        override fun forArticleMissing(topic: String) = "no article on $topic"
-        override fun forArticleUnavailable() = "wikipedia unavailable"
-        override fun forCurrency(command: Command.Currency, result: Double) = "${command.amount} ${command.from} is $result ${command.to}"
-        override fun forCurrencyUnsupported(command: Command.Currency) = "no rate for ${command.from} ${command.to}"
-        override fun forCurrencyUnavailable() = "rates unavailable"
-        override fun forDefinition(definition: Definition) = "definition ${definition.word} ${definition.senses.first().text}"
-        override fun forDefinitionMissing(word: String) = "no definition of $word"
-        override fun forDefinitionUnavailable() = "wiktionary unavailable"
-        override fun forAgenda(command: Command.Agenda, events: List<CalendarEvent>) = "agenda ${command.from} ${events.map { it.title }}"
-        override fun forNextEvent(event: CalendarEvent?) = "next ${event?.title}"
-        override fun forCalendarNeedsAccess() = "calendar needs access"
-        override fun forMissedCalls(missed: List<PhoneCall>, last: PhoneCall?) = "missed ${missed.map { it.who }} last ${last?.who}"
-        override fun forCallsNeedAccess() = "calls need access"
-        override fun forCommand(command: Command) = "said $command"
-    }
 
     /** Fixed data, as the clients would return it. */
     private class FakeSources : InfoReplies.Sources {
@@ -85,7 +65,8 @@ class InfoRepliesTest {
     }
 
     private val sources = FakeSources()
-    private val replies = InfoReplies(FakeWords, sources)
+    /** The real skills, and their real words, over [sources]. */
+    private val replies = InfoReplies(SkillRegistry(builtInSkills(FakeHost(lookups = sources))))
 
     private fun forecast(place: String?) = Forecast(place, 21.0, 20.0, 1, true, 10.0, 50, emptyList(), imperial = false)
 
@@ -191,8 +172,8 @@ class InfoRepliesTest {
 
     @Test
     fun answersWithoutACardUseTheCommandReply() = runBlocking {
-        val battery = Command.Battery()
-        assertEquals("said $battery", replies.fromLoaded(battery, SearchUiState()))
-        assertEquals("said $battery", replies.now(battery))
+        val spell = Command.Spell("rhythm")
+        assertEquals("Rhythm is spelled: R, H, Y, T, H, M.", replies.fromLoaded(spell, SearchUiState()))
+        assertEquals("Rhythm is spelled: R, H, Y, T, H, M.", replies.now(spell))
     }
 }

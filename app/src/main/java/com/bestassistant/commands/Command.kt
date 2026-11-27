@@ -165,40 +165,6 @@ sealed interface Command {
     data class Integration(val integration: String, val request: Request) : Command
     data class Camera(val video: Boolean) : Command
     data class OpenPanel(val panel: SettingsPanel, val requested: Switch?) : Command
-
-    /** Commands that do something on their own when the user presses Enter. */
-    val isSelfContained: Boolean
-        get() = when (this) {
-            is Call, is Message, is ShareLocation, is OpenApp -> false
-            else -> !isInformation
-        }
-
-    /** Commands that are only meaningful once a contact has been found for them. */
-    val needsContact: Boolean get() = this is Call || this is Message || this is ShareLocation
-
-    /** Recognised with enough confidence that web suggestions for the text would be noise. */
-    val isConfident: Boolean get() = this !is OpenApp && !needsContact
-
-    /** Commands that drive another app's player, which needs media control (notification access). */
-    val usesMediaSession: Boolean get() = this is NowPlaying || this is LikeSong || this is Shuffle || this is Repeat
-
-    /** Answers shown on screen and read out on Enter (rather than an action). */
-    val isInformation: Boolean
-        get() = when (this) {
-            is Weather, is Clock, is Convert, is Lookup, is NameDays, is NameDay, is Battery, is DaysUntil, is WhatDay,
-            is Currency, is Define, is Spell, is Agenda, NextEvent, MissedCalls,
-            -> true
-            else -> false
-        }
-
-    /** Commands that need to know where the phone is: they ask for location access first. */
-    val needsLocation: Boolean get() = this is SaveParking || this is ShareLocation
-
-    /** Commands that read the calendar; [AddEvent] also writes to it. */
-    val needsCalendar: Boolean get() = this is Agenda || this == NextEvent || this is AddEvent
-
-    /** Commands that read the call history. */
-    val needsCallLog: Boolean get() = this == MissedCalls || this is CallBack
 }
 
 /** Which alarm "cancel my alarm" means. */
