@@ -9,28 +9,21 @@ import com.bestassistant.commands.ChanceKind
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.EventTime
-import com.bestassistant.commands.NavigationApp
 import com.bestassistant.phone.CallHistory
 import com.bestassistant.commands.ReminderTime
-import com.bestassistant.commands.SavedPlace
 import com.bestassistant.commands.MusicApp
 import com.bestassistant.integration.Step
 import com.bestassistant.integrations.Integrations
-import com.bestassistant.parking.Parking
 import com.bestassistant.reminders.Reminders
 import com.bestassistant.speech.Person
-import com.bestassistant.weather.DeviceLocation
 import com.fastsearch.R
 import com.fastsearch.data.AppSettings
 import com.fastsearch.data.Contact
-import com.fastsearch.data.NavigationChoice
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
-import kotlin.math.roundToInt
 
 /**
  * Runs commands with public platform APIs only: intents that the clock, camera, maps and
@@ -43,9 +36,7 @@ class CommandRunner(
     private val strings: () -> Context,
     private val settings: () -> AppSettings,
     private val integrations: Integrations,
-    private val location: DeviceLocation,
     private val reminders: Reminders,
-    private val parking: Parking,
     private val calendar: CalendarStore,
     private val calls: CallHistory,
 ) {
@@ -58,7 +49,6 @@ class CommandRunner(
         is Command.CallBack -> callBack(command)
         // Run by the overlay, step by step.
         is Command.Routine -> Step.Done(null)
-        is Command.Navigate -> navigate(command)
         is Command.WebSearch -> Step.Launch(
             listOf(Intent(Intent.ACTION_VIEW, Uri.parse(settings().engine.searchUrl(command.query))).addCategory(Intent.CATEGORY_BROWSABLE)),
         )
@@ -70,8 +60,6 @@ class CommandRunner(
             val said = if (count == 0) s(R.string.say_no_reminders) else strings().resources.getQuantityString(R.plurals.say_reminders_cancelled, count, count)
             Step.Done(said, spoken = said)
         }
-        Command.SaveParking -> if (location.hasPermission()) Step.Remote { saveParking() } else Step.Failed(s(R.string.error_location_permission))
-        is Command.FindCar -> findCar(command)
         is Command.Integration -> integrations[command.integration]?.plan(command.request) ?: Step.Failed(s(R.string.error_integration_removed))
         // Shown inline or launched as an app result: nothing to run here.
         is Command.OpenApp, is Command.Weather, is Command.Clock, is Command.Convert, is Command.Lookup,
@@ -262,96 +250,6 @@ class CommandRunner(
 
     // endregion
 
-    // region Parking
-
-    private suspend fun saveParking(): Step {
-        val here = location.precise() ?: return Step.Failed(s(R.string.error_no_fix))
-        parking.save(here)
-        val said = if (here.hasAccuracy() && here.accuracy > ROUGH_METERS) s(R.string.say_parking_rough, here.accuracy.roundToInt()) else s(R.string.say_parking)
-        return Step.Done(s(R.string.done_parking), spoken = said)
-    }
-
-    /** Walking directions back to the car in Google Maps, or the spot on a map. */
-    private fun findCar(command: Command.FindCar): Step {
-        val spot = parking.spot() ?: return Step.Failed(s(R.string.error_no_parking))
-        val at = String.format(Locale.ROOT, "%.6f,%.6f", spot.latitude, spot.longitude)
-        val map = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$at?q=$at(" + Uri.encode(s(R.string.parking_label)) + ")"))
-        val minutes = ((System.currentTimeMillis() - spot.time) / 60_000L).toInt()
-        val ago = when {
-            minutes < 1 -> s(R.string.say_parked_just_now)
-            minutes < 120 -> s(R.string.say_parked_ago, TimeText.spokenDuration(strings(), minutes * 60))
-            // Hours only, after the first two.
-            minutes < 24 * 60 -> s(R.string.say_parked_ago, TimeText.spokenDuration(strings(), minutes / 60 * 3600))
-            else -> s(R.string.say_parked_on, Instant.ofEpochMilli(spot.time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMMM", locale())))
-        }
-        if (!command.directions) return Step.Launch(listOf(map), spoken = s(R.string.say_car_here, ago))
-        return Step.Launch(
-            listOf(
-                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$at&mode=w")).setPackage(NavigationApp.GOOGLE_MAPS.packageName),
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$at&travelmode=walking")),
-                map,
-            ),
-            spoken = s(R.string.say_find_car, ago),
-        )
-    }
-
-    // endregion
-
-    // region Directions
-
-    /**
-     * Turn-by-turn directions in the navigation app the user named or picked in settings (Google
-     * Maps' "google.navigation:" link, Waze's deep link), or a plain map for "show ... on the map".
-     * Home and work are the addresses saved in settings; without one, Waze's own saved Home or Work.
-     */
-    private fun navigate(command: Command.Navigate): Step {
-        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(command.destination)))
-        if (command.map) return Step.Launch(listOf(geo))
-        val app = navigationApp(command.app)
-        val place = command.place
-        val address = place?.let(::savedAddress)
-        if (place != null && address == null) {
-            val waze = app == NavigationApp.WAZE || isInstalled(NavigationApp.WAZE.packageName)
-            if (!waze) return Step.Failed(s(if (place == SavedPlace.HOME) R.string.error_no_home else R.string.error_no_work))
-            val favorite = if (place == SavedPlace.HOME) "home" else "work"
-            return Step.Launch(wazeIntents("favorite=$favorite&navigate=yes"))
-        }
-        val destination = Uri.encode(address ?: command.destination)
-        val intents = when (app) {
-            NavigationApp.WAZE -> wazeIntents("q=$destination&navigate=yes")
-            NavigationApp.GOOGLE_MAPS -> listOf(
-                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$destination")).setPackage(app.packageName),
-            )
-            null -> emptyList()
-        }
-        return Step.Launch(intents + Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$destination")) + geo)
-    }
-
-    /** Waze's own link first, then its web link (which Waze also opens). */
-    private fun wazeIntents(query: String) = listOf(
-        Intent(Intent.ACTION_VIEW, Uri.parse("waze://?$query")).setPackage(NavigationApp.WAZE.packageName),
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?$query")).setPackage(NavigationApp.WAZE.packageName),
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?$query")),
-    )
-
-    /** The app named in the request, else the one picked in settings, else the first installed. */
-    private fun navigationApp(requested: NavigationApp?): NavigationApp? {
-        val chosen = requested ?: when (settings().navigationApp) {
-            NavigationChoice.GOOGLE_MAPS -> NavigationApp.GOOGLE_MAPS
-            NavigationChoice.WAZE -> NavigationApp.WAZE
-            NavigationChoice.AUTO -> null
-        }
-        if (chosen != null && isInstalled(chosen.packageName)) return chosen
-        return listOf(NavigationApp.GOOGLE_MAPS, NavigationApp.WAZE).firstOrNull { isInstalled(it.packageName) }
-    }
-
-    private fun savedAddress(place: SavedPlace): String? = when (place) {
-        SavedPlace.HOME -> settings().homeAddress
-        SavedPlace.WORK -> settings().workAddress
-    }.trim().takeIf { it.isNotEmpty() }
-
-    // endregion
-
     // region Integrations
 
     /** Whether a spoken request nothing else understood may be offered to an integration ([tryIntegrations]). */
@@ -365,15 +263,9 @@ class CommandRunner(
 
     // endregion
 
-    private fun isInstalled(packageName: String) =
-        runCatching { context.packageManager.getLaunchIntentForPackage(packageName) != null }.getOrDefault(false)
-
     private companion object {
         const val MAX_LISTED_REMINDERS = 5
         const val SECONDS_PER_DAY = 24 * 3600
-
-        /** A fix less exact than this is mentioned when saving where the car is. */
-        const val ROUGH_METERS = 100f
 
         /** "Never mind" in answer to "When should I remind you?". */
         val CANCEL_WORDS = setOf("cancel", "never mind", "nevermind", "forget it", "no", "nothing", "stop")

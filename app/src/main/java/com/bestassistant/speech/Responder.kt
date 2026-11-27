@@ -10,7 +10,6 @@ import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
 import java.time.temporal.ChronoUnit
-import com.bestassistant.commands.SavedPlace
 import com.bestassistant.commands.UnitConverter
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.device.TimeText
@@ -51,17 +50,10 @@ class Responder(private val strings: () -> Context) {
         is Command.Chance, is Command.AddEvent, is Command.CallBack, is Command.Routine -> null
         // Answered once their data arrives.
         is Command.Currency, is Command.Define, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
-        is Command.Navigate -> when {
-            command.map -> s(R.string.say_map, command.destination)
-            command.place == SavedPlace.HOME -> s(R.string.say_navigate_home)
-            command.place == SavedPlace.WORK -> s(R.string.say_navigate_work)
-            else -> s(R.string.say_navigate, command.destination)
-        }
         is Command.WebSearch -> s(R.string.say_search, command.query)
         is Command.YouTubeSearch -> s(R.string.say_youtube, command.query)
         // Said by the runner, which knows the time it set and what it found.
-        is Command.Remind, Command.ShowReminders, Command.CancelReminders, Command.SaveParking -> null
-        is Command.FindCar -> s(R.string.say_find_car, "")
+        is Command.Remind, Command.ShowReminders, Command.CancelReminders -> null
         is Command.NameDays -> forNameDays(command.date)
         is Command.NameDay -> forNameDay(command.name)
         is Command.Integration -> null // integrations answer for themselves

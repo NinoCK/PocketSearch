@@ -58,7 +58,6 @@ class LegacySkill<C : Command>(
                 legacy(Command.Convert::class, Kind.INFORMATION),
                 legacy(Command.OpenApp::class, Kind.OPEN_APP),
                 legacy(Command.Lookup::class, Kind.INFORMATION),
-                legacy(Command.Navigate::class, Kind.ACTION),
                 legacy(Command.WebSearch::class, Kind.ACTION),
                 legacy(Command.YouTubeSearch::class, Kind.ACTION),
                 legacy(Command.Remind::class, Kind.ACTION),
@@ -66,8 +65,6 @@ class LegacySkill<C : Command>(
                 legacy(Command.CancelReminders::class, Kind.ACTION),
                 legacy(Command.NameDays::class, Kind.INFORMATION),
                 legacy(Command.NameDay::class, Kind.INFORMATION),
-                legacy(Command.SaveParking::class, Kind.ACTION),
-                legacy(Command.FindCar::class, Kind.ACTION),
                 legacy(Command.Integration::class, Kind.ACTION),
             )
         }
