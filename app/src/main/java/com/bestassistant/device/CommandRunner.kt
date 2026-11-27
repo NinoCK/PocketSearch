@@ -72,27 +72,7 @@ class CommandRunner(
         }
         Command.SaveParking -> if (location.hasPermission()) Step.Remote { saveParking() } else Step.Failed(s(R.string.error_location_permission))
         is Command.FindCar -> findCar(command)
-        is Command.ShareLocation -> {
-            val number = contact?.number
-            when {
-                contact == null || number == null -> Step.Failed(s(R.string.error_no_number))
-                !location.hasPermission() -> Step.Failed(s(R.string.error_location_permission))
-                else -> Step.Remote { shareLocation(contact.name, number) }
-            }
-        }
         is Command.Integration -> integrations[command.integration]?.plan(command.request) ?: Step.Failed(s(R.string.error_integration_removed))
-        is Command.DialNumber -> Step.Launch(listOf(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", command.number, null))))
-        is Command.Call -> contact?.number?.let { number ->
-            Step.Launch(listOf(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))))
-        } ?: Step.Failed(s(R.string.error_no_number))
-        is Command.Message -> contact?.number?.let { number ->
-            Step.Launch(
-                listOf(
-                    Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
-                        .apply { command.body?.let { putExtra("sms_body", it) } },
-                ),
-            )
-        } ?: Step.Failed(s(R.string.error_no_number))
         // Shown inline or launched as an app result: nothing to run here.
         is Command.OpenApp, is Command.Weather, is Command.Clock, is Command.Convert, is Command.Lookup,
         is Command.NameDays, is Command.NameDay, is Command.DaysUntil, is Command.WhatDay,
@@ -282,7 +262,7 @@ class CommandRunner(
 
     // endregion
 
-    // region Parking and location
+    // region Parking
 
     private suspend fun saveParking(): Step {
         val here = location.precise() ?: return Step.Failed(s(R.string.error_no_fix))
@@ -312,17 +292,6 @@ class CommandRunner(
                 map,
             ),
             spoken = s(R.string.say_find_car, ago),
-        )
-    }
-
-    /** A text message to [number] with a map link to where the phone is; the user sends it. */
-    private suspend fun shareLocation(name: String, number: String): Step {
-        val here = location.precise() ?: location.current() ?: return Step.Failed(s(R.string.error_no_fix))
-        val link = String.format(Locale.ROOT, "https://maps.google.com/?q=%.5f,%.5f", here.latitude, here.longitude)
-        val body = s(R.string.share_location_body, link)
-        return Step.Launch(
-            listOf(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)).putExtra("sms_body", body)),
-            spoken = s(R.string.say_share_location, name),
         )
     }
 

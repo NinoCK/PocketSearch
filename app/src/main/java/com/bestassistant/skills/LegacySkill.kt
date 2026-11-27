@@ -56,9 +56,6 @@ class LegacySkill<C : Command>(
                 legacy(Command.Weather::class, Kind.INFORMATION),
                 legacy(Command.Clock::class, Kind.INFORMATION),
                 legacy(Command.Convert::class, Kind.INFORMATION),
-                legacy(Command.Call::class, Kind.NEEDS_CONTACT),
-                legacy(Command.DialNumber::class, Kind.ACTION),
-                legacy(Command.Message::class, Kind.NEEDS_CONTACT),
                 legacy(Command.OpenApp::class, Kind.OPEN_APP),
                 legacy(Command.Lookup::class, Kind.INFORMATION),
                 legacy(Command.Navigate::class, Kind.ACTION),
@@ -71,7 +68,6 @@ class LegacySkill<C : Command>(
                 legacy(Command.NameDay::class, Kind.INFORMATION),
                 legacy(Command.SaveParking::class, Kind.ACTION),
                 legacy(Command.FindCar::class, Kind.ACTION),
-                legacy(Command.ShareLocation::class, Kind.NEEDS_CONTACT),
                 legacy(Command.Integration::class, Kind.ACTION),
             )
         }

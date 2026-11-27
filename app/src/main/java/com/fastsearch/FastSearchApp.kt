@@ -28,6 +28,7 @@ import com.bestassistant.skills.clock.ClockSkills
 import com.bestassistant.skills.device.DeviceSkills
 import com.bestassistant.skills.device.Torch
 import com.bestassistant.skills.media.MediaSkills
+import com.bestassistant.skills.people.PeopleSkills
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -141,6 +142,7 @@ class FastSearchApp : Application() {
             ClockSkills(texts).all +
                 DeviceSkills(this, texts, torch).all +
                 MediaSkills(this, texts, media, integrations).all +
+                PeopleSkills(texts, location).all +
                 LegacySkill.all(commands, responder),
         )
         wakeModel = WakeModel(this, appScope)

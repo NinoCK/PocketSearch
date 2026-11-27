@@ -62,16 +62,9 @@ class Responder(private val strings: () -> Context) {
         // Said by the runner, which knows the time it set and what it found.
         is Command.Remind, Command.ShowReminders, Command.CancelReminders, Command.SaveParking -> null
         is Command.FindCar -> s(R.string.say_find_car, "")
-        is Command.ShareLocation -> s(R.string.say_share_location, contact?.name ?: command.who)
         is Command.NameDays -> forNameDays(command.date)
         is Command.NameDay -> forNameDay(command.name)
         is Command.Integration -> null // integrations answer for themselves
-        is Command.DialNumber -> s(R.string.say_dial, command.number.toCharArray().joinToString(" "))
-        is Command.Call -> s(R.string.say_call, contact?.name ?: command.who)
-        is Command.Message -> {
-            val name = contact?.name ?: command.who
-            if (command.body != null) s(R.string.say_message_body, name, command.body) else s(R.string.say_message, name)
-        }
         is Command.OpenApp -> s(R.string.say_open_app, command.name)
         is Command.Convert -> forConversion(command.conversion)
         is Command.Clock -> forClock(command)
