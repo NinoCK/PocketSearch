@@ -41,7 +41,7 @@ class Responder(private val strings: () -> Context) {
 
     private fun s(id: Int, vararg args: Any): String = context.getString(id, *args)
 
-    /** The reply for a command that has just run. */
+    /** The reply for a command that has just run; only for the commands [com.bestassistant.skills.LegacySkill] still serves. */
     fun forCommand(command: Command, contact: Contact? = null): String? = when (command) {
         is Command.DaysUntil -> forDaysUntil(command)
         is Command.WhatDay -> forWhatDay(command)
@@ -52,7 +52,6 @@ class Responder(private val strings: () -> Context) {
         is Command.Currency, is Command.Define, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
         is Command.NameDays -> forNameDays(command.date)
         is Command.NameDay -> forNameDay(command.name)
-        is Command.Integration -> null // integrations answer for themselves
         is Command.Convert -> forConversion(command.conversion)
         is Command.Clock -> forClock(command)
         is Command.Weather, is Command.Lookup -> null // answered once their data arrives

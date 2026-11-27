@@ -21,9 +21,9 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /**
- * Runs commands with public platform APIs only: intents that the clock, camera, maps and
- * dialer apps understand, CameraManager for the torch, and AudioManager for volume and media.
- * No root. Requests for an integration ("turn on the kitchen light") are run by that integration.
+ * Runs the commands that have no skill of their own yet (chance, adding events, calling back),
+ * with public platform APIs only, and offers what nothing understood to the installed
+ * integrations. Every other command is run by its skill.
  */
 class CommandRunner(
     private val context: Context,
@@ -38,11 +38,11 @@ class CommandRunner(
 
     private val reminderWords = ReminderWords(ResourceTexts(context, strings))
 
+    /** How [command] runs; only for the commands [com.bestassistant.skills.LegacySkill] still serves. */
     fun plan(command: Command, contact: Contact? = null): Step = when (command) {
         is Command.Chance -> chance(command.kind)
         is Command.AddEvent -> addEvent(command)
         is Command.CallBack -> callBack(command)
-        is Command.Integration -> integrations[command.integration]?.plan(command.request) ?: Step.Failed(s(R.string.error_integration_removed))
         // Shown inline or launched as an app result: nothing to run here.
         is Command.Weather, is Command.Clock, is Command.Convert, is Command.Lookup,
         is Command.NameDays, is Command.NameDay, is Command.DaysUntil, is Command.WhatDay,

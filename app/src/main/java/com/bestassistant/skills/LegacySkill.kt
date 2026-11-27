@@ -58,7 +58,6 @@ class LegacySkill<C : Command>(
                 legacy(Command.Lookup::class, Kind.INFORMATION),
                 legacy(Command.NameDays::class, Kind.INFORMATION),
                 legacy(Command.NameDay::class, Kind.INFORMATION),
-                legacy(Command.Integration::class, Kind.ACTION),
             )
         }
     }

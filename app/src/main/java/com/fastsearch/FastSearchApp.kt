@@ -27,6 +27,7 @@ import com.bestassistant.skills.Texts
 import com.bestassistant.skills.clock.ClockSkills
 import com.bestassistant.skills.device.DeviceSkills
 import com.bestassistant.skills.device.Torch
+import com.bestassistant.skills.integrations.IntegrationSkill
 import com.bestassistant.skills.media.MediaSkills
 import com.bestassistant.skills.people.PeopleSkills
 import com.bestassistant.skills.places.PlaceSkills
@@ -150,6 +151,7 @@ class FastSearchApp : Application() {
                 ReminderSkills(texts, reminders).all +
                 SearchSkills(texts) { preferences.settings.value }.all +
                 routineSkill() +
+                IntegrationSkill({ integrations.installed.value }, texts) +
                 LegacySkill.all(commands, responder),
         )
         wakeModel = WakeModel(this, appScope)
