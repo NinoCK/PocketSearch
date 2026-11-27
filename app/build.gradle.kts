@@ -79,6 +79,8 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(libs.vosk.android)
     implementation(libs.jna) { artifact { type = "aar" } }
+    // What it understands of a request: commands and the parser, in plain Kotlin.
+    implementation(project(":core"))
     // The integrations that come with PocketSearch, each a module of its own, and what they're written against.
     implementation(project(":integration-api"))
     implementation(project(":integrations:homeassistant"))

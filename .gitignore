@@ -9,6 +9,7 @@
 Thumbs.db
 /build/
 /app/build/
+/core/build/
 /integration-api/build/
 /integrations/*/build/
 /app/release/
