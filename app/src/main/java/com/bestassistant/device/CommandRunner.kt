@@ -1,6 +1,5 @@
 package com.bestassistant.device
 
-import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,14 +9,12 @@ import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.EventTime
 import com.bestassistant.phone.CallHistory
-import com.bestassistant.commands.MusicApp
 import com.bestassistant.integration.Step
 import com.bestassistant.integrations.Integrations
 import com.bestassistant.skills.ResourceTexts
 import com.bestassistant.skills.isCancel
 import com.bestassistant.skills.reminders.ReminderWords
 import com.fastsearch.R
-import com.fastsearch.data.AppSettings
 import com.fastsearch.data.Contact
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -32,7 +29,6 @@ class CommandRunner(
     private val context: Context,
     /** Resources in the assistant's language. */
     private val strings: () -> Context,
-    private val settings: () -> AppSettings,
     private val integrations: Integrations,
     private val calendar: CalendarStore,
     private val calls: CallHistory,
@@ -46,15 +42,9 @@ class CommandRunner(
         is Command.Chance -> chance(command.kind)
         is Command.AddEvent -> addEvent(command)
         is Command.CallBack -> callBack(command)
-        // Run by the overlay, step by step.
-        is Command.Routine -> Step.Done(null)
-        is Command.WebSearch -> Step.Launch(
-            listOf(Intent(Intent.ACTION_VIEW, Uri.parse(settings().engine.searchUrl(command.query))).addCategory(Intent.CATEGORY_BROWSABLE)),
-        )
-        is Command.YouTubeSearch -> Step.Launch(youTubeSearch(command.query))
         is Command.Integration -> integrations[command.integration]?.plan(command.request) ?: Step.Failed(s(R.string.error_integration_removed))
         // Shown inline or launched as an app result: nothing to run here.
-        is Command.OpenApp, is Command.Weather, is Command.Clock, is Command.Convert, is Command.Lookup,
+        is Command.Weather, is Command.Clock, is Command.Convert, is Command.Lookup,
         is Command.NameDays, is Command.NameDay, is Command.DaysUntil, is Command.WhatDay,
         is Command.Currency, is Command.Define, is Command.Spell, is Command.Agenda, Command.NextEvent, Command.MissedCalls,
         -> Step.Done(null)
@@ -159,12 +149,6 @@ class CommandRunner(
     }
 
     // endregion
-
-    /** YouTube's own search, or its results page (which the app opens too). */
-    private fun youTubeSearch(query: String) = listOf(
-        Intent(Intent.ACTION_SEARCH).setPackage(MusicApp.YOUTUBE.packageName).putExtra(SearchManager.QUERY, query),
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query))),
-    )
 
     private fun locale() = strings().resources.configuration.locales[0]
 

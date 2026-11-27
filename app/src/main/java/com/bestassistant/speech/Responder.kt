@@ -47,15 +47,12 @@ class Responder(private val strings: () -> Context) {
         is Command.WhatDay -> forWhatDay(command)
         is Command.Spell -> forSpelling(command.word)
         // Said by the runner, which knows what came up, what it set and who it calls.
-        is Command.Chance, is Command.AddEvent, is Command.CallBack, is Command.Routine -> null
+        is Command.Chance, is Command.AddEvent, is Command.CallBack -> null
         // Answered once their data arrives.
         is Command.Currency, is Command.Define, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
-        is Command.WebSearch -> s(R.string.say_search, command.query)
-        is Command.YouTubeSearch -> s(R.string.say_youtube, command.query)
         is Command.NameDays -> forNameDays(command.date)
         is Command.NameDay -> forNameDay(command.name)
         is Command.Integration -> null // integrations answer for themselves
-        is Command.OpenApp -> s(R.string.say_open_app, command.name)
         is Command.Convert -> forConversion(command.conversion)
         is Command.Clock -> forClock(command)
         is Command.Weather, is Command.Lookup -> null // answered once their data arrives
