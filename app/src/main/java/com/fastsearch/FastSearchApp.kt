@@ -126,7 +126,6 @@ class FastSearchApp : Application() {
             this, { localized }, media,
             settings = { preferences.settings.value }, integrations = integrations,
             location = location, reminders = reminders, parking = parking,
-            calendar = calendar, calls = calls,
         )
         speaker = Speaker(this, preferences)
         responder = Responder({ localized }, media)

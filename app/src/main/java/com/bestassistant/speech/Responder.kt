@@ -1,13 +1,10 @@
 package com.bestassistant.speech
 
 import android.content.Context
-import com.bestassistant.calendar.CalendarEvent
 import com.bestassistant.commands.AlarmTarget
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.MediaAction
 import com.bestassistant.device.Battery
-import com.bestassistant.phone.PhoneCall
-import java.time.temporal.ChronoUnit
 import com.bestassistant.commands.SavedPlace
 import com.bestassistant.commands.SettingsPanel
 import com.bestassistant.commands.Switch
@@ -18,11 +15,7 @@ import com.fastsearch.R
 import com.fastsearch.data.Contact
 import com.fastsearch.search.Calculator
 import java.time.Duration
-import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 
 /**
@@ -62,10 +55,8 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.SnoozeAlarm -> command.minutes?.let { s(R.string.say_snooze_for, TimeText.spokenDuration(context, it * 60)) } ?: s(R.string.say_snooze)
         Command.StopTimer -> s(R.string.say_timer_stopped)
         is Command.Battery -> forBattery(command)
-        // Said by the runner, which knows what came up, what it set and who it calls.
-        is Command.AddEvent, is Command.Brightness, is Command.Ringer, is Command.CallBack, is Command.Routine -> null
-        // Answered once their data arrives.
-        is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
+        // Said by the runner, which knows what it set.
+        is Command.Brightness, is Command.Ringer, is Command.Routine -> null
         is Command.Flashlight -> s(if (torchOn) R.string.say_torch_on else R.string.say_torch_off)
         is Command.Volume -> when (val change = command.change) {
             VolumeChange.Up -> s(R.string.say_volume_up)
@@ -154,96 +145,7 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         }
     }
 
-    /** "Friday, 25 December", with the year when it isn't this one. */
-    fun longDate(date: LocalDate, today: LocalDate = LocalDate.now()): String =
-        date.format(DateTimeFormatter.ofPattern(if (date.year == today.year) "EEEE, d MMMM" else "EEEE, d MMMM yyyy", locale()))
-
-    /** "25 December", with the year when it isn't this one. */
-    fun shortDate(date: LocalDate, today: LocalDate = LocalDate.now()): String =
-        date.format(DateTimeFormatter.ofPattern(if (date.year == today.year) "d MMMM" else "d MMMM yyyy", locale()))
-
     // endregion
-
-    // region Calendar and calls
-
-    fun forCalendarNeedsAccess() = s(R.string.say_calendar_access)
-    fun forCallsNeedAccess() = s(R.string.say_calls_access)
-
-    /** "Today you have 2 events: Dentist at 10:00, and Lunch with Alex at 13:00." */
-    fun forAgenda(command: Command.Agenda, events: List<CalendarEvent>, today: LocalDate = LocalDate.now()): String {
-        val span = agendaSpan(command, today)
-        if (events.isEmpty()) return s(R.string.say_agenda_empty, span)
-        val manyDays = command.days > 1
-        val items = events.take(MAX_EVENTS).map { event ->
-            val day = if (manyDays) agendaDay(event.day, today) + ", " else ""
-            day + if (event.allDay) s(R.string.say_event_all_day, event.title) else s(R.string.say_event_at, event.title, TimeText.clock(context, event.start!!.hour, event.start.minute))
-        }
-        val more = (events.size - MAX_EVENTS).takeIf { it > 0 }?.let { s(R.string.say_agenda_more, it) }
-        val count = context.resources.getQuantityString(R.plurals.say_events, events.size, events.size)
-        return listOfNotNull(s(R.string.say_agenda, span.replaceFirstChar { it.titlecase(locale()) }, count, list(items)), more).joinToString(" ")
-    }
-
-    /** "today", "tomorrow", "on Friday", "this week", "on 3 March". */
-    private fun agendaSpan(command: Command.Agenda, today: LocalDate): String = when {
-        command.days == 1 -> agendaDay(command.from, today)
-        command.from.dayOfWeek == java.time.DayOfWeek.SATURDAY && command.days == 2 -> s(R.string.agenda_weekend)
-        command.from == today && command.days == COMING_DAYS -> s(R.string.agenda_coming_days)
-        command.from == today -> s(R.string.agenda_this_week)
-        else -> s(R.string.agenda_next_week)
-    }
-
-    private fun agendaDay(date: LocalDate, today: LocalDate): String {
-        val days = ChronoUnit.DAYS.between(today, date)
-        return when {
-            days == 0L -> s(R.string.day_today)
-            days == 1L -> s(R.string.day_tomorrow)
-            days == -1L -> s(R.string.day_yesterday)
-            days in 2..6 -> s(R.string.day_on, date.dayOfWeek.getDisplayName(TextStyle.FULL, locale()))
-            else -> s(R.string.day_on, shortDate(date, today))
-        }
-    }
-
-    /** "Your next event is Dentist, tomorrow at 15:00, at Smile Clinic." */
-    fun forNextEvent(event: CalendarEvent?, now: LocalDateTime = LocalDateTime.now()): String {
-        val start = event?.start ?: return s(R.string.say_next_event_none)
-        val whenText = moment(start, now)
-        return if (event.location != null) s(R.string.say_next_event_at, event.title, whenText, event.location) else s(R.string.say_next_event, event.title, whenText)
-    }
-
-    /** "You have 2 missed calls: Alex at 14:05, and Mom, 3 times, last at 9:12." */
-    fun forMissedCalls(missed: List<PhoneCall>, last: PhoneCall?, now: LocalDateTime = LocalDateTime.now()): String {
-        if (missed.isEmpty()) {
-            val lastCall = last ?: return s(R.string.say_no_missed_calls)
-            return s(R.string.say_no_missed_calls_last, lastCall.who, moment(time(lastCall.at), now))
-        }
-        val byCaller = missed.groupBy { it.number.filter(Char::isDigit).takeLast(9) }.values
-        val items = byCaller.map { calls ->
-            val latest = calls.first()
-            val at = moment(time(latest.at), now)
-            if (calls.size == 1) s(R.string.say_missed_call_item, latest.who, at) else s(R.string.say_missed_call_items, latest.who, calls.size, at)
-        }
-        val count = context.resources.getQuantityString(R.plurals.say_missed_calls, missed.size, missed.size)
-        return s(R.string.say_missed_calls, count, list(items))
-    }
-
-    private fun time(millis: Long): LocalDateTime = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(millis), ZoneId.systemDefault())
-
-    /** "today at 15:00", "yesterday at 9:12", "on Monday at 10:00", "on 3 March at 10:00". */
-    fun moment(at: LocalDateTime, now: LocalDateTime = LocalDateTime.now()): String {
-        val clock = TimeText.clock(context, at.hour, at.minute)
-        val days = ChronoUnit.DAYS.between(now.toLocalDate(), at.toLocalDate())
-        return when {
-            days == 0L -> s(R.string.moment_today, clock)
-            days == 1L -> s(R.string.moment_tomorrow, clock)
-            days == -1L -> s(R.string.moment_yesterday, clock)
-            days in -6..6 -> s(R.string.moment_day, at.dayOfWeek.getDisplayName(TextStyle.FULL, locale()), clock)
-            else -> s(R.string.moment_date, shortDate(at.toLocalDate(), now.toLocalDate()), clock)
-        }
-    }
-
-    // endregion
-
-    private fun locale(): Locale = context.resources.configuration.locales[0]
 
     private fun untilAlarm(hour: Int, minute: Int): String {
         val now = LocalDateTime.now()
@@ -251,11 +153,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         if (!at.isAfter(now)) at = at.plusDays(1)
         val minutes = Duration.between(now, at).toMinutes().toInt().coerceAtLeast(1)
         return TimeText.spokenDuration(context, minutes * 60)
-    }
-
-    private fun list(items: List<String>): String = when (items.size) {
-        1 -> items[0]
-        else -> items.dropLast(1).joinToString(", ") + " ${context.getString(R.string.say_and)} " + items.last()
     }
 
     private fun titleCase(text: String) = text.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.getDefault()) } }
@@ -276,9 +173,5 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
 
     private companion object {
         const val LOW_BATTERY = 15
-        const val MAX_EVENTS = 8
-
-        /** "The next few days" (see CommandParser). */
-        const val COMING_DAYS = 3
     }
 }

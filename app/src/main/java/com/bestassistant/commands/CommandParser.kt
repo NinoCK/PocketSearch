@@ -1396,6 +1396,8 @@ object CommandParser {
             "dates" -> { text, now -> dates(text, now) }
             "chance" -> { text, _ -> chance(text) }
             "nameDays" -> { text, now -> nameDays(text, now) }
+            "calendar" -> { text, now -> calendar(text, now) }
+            "calls" -> { text, _ -> calls(text) }
             else -> throw IllegalArgumentException("No matcher called $id")
         }
         return object : Matcher {

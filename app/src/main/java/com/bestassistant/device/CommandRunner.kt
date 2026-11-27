@@ -17,15 +17,12 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
-import com.bestassistant.calendar.CalendarStore
 import com.bestassistant.commands.AlarmTarget
 import com.bestassistant.commands.BrightnessChange
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
-import com.bestassistant.commands.EventTime
 import com.bestassistant.commands.NavigationApp
 import com.bestassistant.commands.RingerMode
-import com.bestassistant.phone.CallHistory
 import com.bestassistant.commands.ReminderTime
 import com.bestassistant.commands.SavedPlace
 import com.bestassistant.commands.MediaAction
@@ -69,8 +66,6 @@ class CommandRunner(
     private val location: DeviceLocation,
     private val reminders: Reminders,
     private val parking: Parking,
-    private val calendar: CalendarStore,
-    private val calls: CallHistory,
 ) {
 
     private fun s(id: Int, vararg args: Any): String = strings().getString(id, *args)
@@ -112,8 +107,6 @@ class CommandRunner(
         )
         is Command.Brightness -> brightness(command.change)
         is Command.Ringer -> ringer(command.mode)
-        is Command.AddEvent -> addEvent(command)
-        is Command.CallBack -> callBack(command)
         // Run by the overlay, step by step.
         is Command.Routine -> Step.Done(null)
         is Command.Flashlight -> flashlight(command.state)
@@ -167,9 +160,7 @@ class CommandRunner(
         is Command.Shuffle -> withPlayer { media.shuffle(command.on); Step.Done(null) }
         is Command.Repeat -> withPlayer { media.repeat(command.on); Step.Done(null) }
         // Shown inline or launched as an app result: nothing to run here.
-        is Command.OpenApp, is Command.Battery,
-        is Command.Agenda, Command.NextEvent, Command.MissedCalls,
-        -> Step.Done(null)
+        is Command.OpenApp, is Command.Battery -> Step.Done(null)
         else -> error("${command::class.java.simpleName} is run by its skill")
     }
 
@@ -283,72 +274,6 @@ class CommandRunner(
 
     // endregion
 
-    // region Calendar and calls
-
-    /**
-     * Adds the event to the user's main calendar, or asks what's missing ("What is it called?",
-     * "When is it?"). Without calendar access, the calendar app's own new-event screen opens filled in.
-     */
-    private fun addEvent(command: Command.AddEvent): Step {
-        val title = command.title ?: return Step.Ask(s(R.string.ask_event_what)) { answer ->
-            when {
-                isCancel(answer) -> cancelledEvent()
-                else -> addEvent(command.copy(title = answer.trim().replaceFirstChar { it.titlecase(locale()) }))
-            }
-        }
-        val time = command.time ?: return Step.Ask(s(R.string.ask_event_when)) { answer ->
-            val at = CommandParser.eventTime(answer)
-            when {
-                at != null -> addEvent(command.copy(time = at))
-                isCancel(answer) -> cancelledEvent()
-                CommandParser.parse(answer) != null -> null
-                else -> Step.Failed(s(R.string.error_event_time))
-            }
-        }
-        val minutes = command.minutes ?: DEFAULT_EVENT_MINUTES
-        val start = (time as? EventTime.At)?.let { it.date.atTime(it.hour, it.minute) }
-        val day = (time as? EventTime.AllDay)?.date
-        val whenText = eventWhen(time)
-        if (!calendar.canWrite()) {
-            return Step.Launch(listOf(calendar.insertIntent(title, start, day, minutes)), spoken = s(R.string.say_event_editor, title, whenText))
-        }
-        calendar.add(title, start, day, minutes)
-            ?: return Step.Launch(listOf(calendar.insertIntent(title, start, day, minutes)), spoken = s(R.string.say_event_editor, title, whenText))
-        return Step.Done(s(R.string.done_event, title), spoken = s(R.string.say_event_added, title, whenText))
-    }
-
-    private fun cancelledEvent(): Step = s(R.string.say_event_cancelled).let { Step.Done(it, spoken = it) }
-
-    /** "tomorrow at 15:00", "on Friday", "on 3 March at 10:00". */
-    fun eventWhen(time: EventTime): String {
-        val now = LocalDateTime.now()
-        return when (time) {
-            is EventTime.At -> reminderWhen(null, time.date.atTime(time.hour, time.minute), now)
-            is EventTime.AllDay -> {
-                val days = ChronoUnit.DAYS.between(now.toLocalDate(), time.date)
-                when {
-                    days == 0L -> s(R.string.day_today)
-                    days == 1L -> s(R.string.day_tomorrow)
-                    days in 2..6 -> s(R.string.day_on, strings().resources.getStringArray(R.array.reminder_weekdays)[time.date.dayOfWeek.value - 1])
-                    else -> s(R.string.day_on, time.date.format(DateTimeFormatter.ofPattern("d MMMM", locale())))
-                }
-            }
-        }
-    }
-
-    /** Dials the last missed call (or the last one that came in), or with "redial" the last number called. */
-    private fun callBack(command: Command.CallBack): Step {
-        if (!calls.canRead()) return Step.Failed(s(R.string.error_call_log_permission))
-        val call = (if (command.redial) calls.lastOutgoing() else calls.toCallBack())
-            ?: return Step.Failed(s(if (command.redial) R.string.error_no_outgoing else R.string.error_no_calls))
-        return Step.Launch(
-            listOf(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.number, null))),
-            spoken = s(if (command.redial) R.string.say_redial else R.string.say_call_back, call.who),
-        )
-    }
-
-    // endregion
-
     /** YouTube's own search, or its results page (which the app opens too). */
     private fun youTubeSearch(query: String) = listOf(
         Intent(Intent.ACTION_SEARCH).setPackage(MusicApp.YOUTUBE.packageName).putExtra(SearchManager.QUERY, query),
@@ -423,7 +348,7 @@ class CommandRunner(
         }
     }
 
-    private fun isCancel(answer: String) = answer.trim().lowercase(locale()).trimEnd('.', '!') in CANCEL_WORDS
+    private fun isCancel(answer: String) = com.bestassistant.skills.isCancel(answer, locale())
 
     private fun cancelled(): Step = s(R.string.say_reminder_cancelled).let { Step.Done(it, spoken = it) }
 
@@ -726,13 +651,6 @@ class CommandRunner(
 
         /** A fix less exact than this is mentioned when saving where the car is. */
         const val ROUGH_METERS = 100f
-
-        /** "Never mind" in answer to "When should I remind you?". */
-        val CANCEL_WORDS = setOf("cancel", "never mind", "nevermind", "forget it", "no", "nothing", "stop")
-
-        /** How long an event lasts when the user didn't say. */
-        const val DEFAULT_EVENT_MINUTES = 60
-
 
         /** What Spotify and most players call the user's likes, for "search and play". */
         const val LIKED_SONGS = "Liked Songs"

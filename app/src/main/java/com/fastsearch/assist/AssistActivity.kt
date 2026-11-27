@@ -50,6 +50,9 @@ import com.bestassistant.listen.ListenState
 import com.bestassistant.listen.VoiceInput
 import com.bestassistant.media.MusicPause
 import com.bestassistant.skills.Requirement
+import com.bestassistant.skills.calendar.AgendaSkill
+import com.bestassistant.skills.calendar.NextEventSkill
+import com.bestassistant.skills.calls.MissedCallsSkill
 import com.bestassistant.skills.facts.CurrencySkill
 import com.bestassistant.skills.isInformation
 import com.bestassistant.skills.knowledge.DefineSkill
@@ -408,27 +411,14 @@ class AssistActivity : ComponentActivity(), SearchActions {
 
     /** The spoken answer for an information command, or null while its data is still loading. */
     private fun replyFor(command: Command, state: SearchUiState): String? {
-        val responder = fastSearch.responder
         return when (command) {
             is Command.Weather -> state.weather?.let(fastSearch.skills.get<WeatherSkill>()::fromLoaded)
             is Command.Lookup -> state.wiki?.let(fastSearch.skills.get<LookupSkill>()::fromLoaded)
             is Command.Currency -> state.currency?.let { fastSearch.skills.get<CurrencySkill>().fromLoaded(command, it) }
             is Command.Define -> state.definition?.let(fastSearch.skills.get<DefineSkill>()::fromLoaded)
-            is Command.Agenda, Command.NextEvent -> when (val agenda = state.agenda) {
-                is AgendaUi.Ready -> when {
-                    agenda.command != command -> null
-                    command is Command.Agenda -> responder.forAgenda(command, agenda.events)
-                    else -> responder.forNextEvent(agenda.events.firstOrNull())
-                }
-                // Just allowed: the events are on their way.
-                AgendaUi.NeedsAccess -> if (fastSearch.calendar.canRead()) null else responder.forCalendarNeedsAccess()
-                null -> null
-            }
-            Command.MissedCalls -> when (val calls = state.calls) {
-                is CallsUi.Ready -> responder.forMissedCalls(calls.missed, calls.last)
-                CallsUi.NeedsAccess -> if (fastSearch.calls.canRead()) null else responder.forCallsNeedAccess()
-                null -> null
-            }
+            is Command.Agenda -> state.agenda?.let { fastSearch.skills.get<AgendaSkill>().fromLoaded(command, it) }
+            Command.NextEvent -> state.agenda?.let(fastSearch.skills.get<NextEventSkill>()::fromLoaded)
+            Command.MissedCalls -> state.calls?.let(fastSearch.skills.get<MissedCallsSkill>()::fromLoaded)
             else -> fastSearch.skills.reply(command)
         }
     }

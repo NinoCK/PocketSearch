@@ -66,6 +66,7 @@ import com.bestassistant.device.TimeText
 import com.bestassistant.phone.PhoneCall
 import com.bestassistant.skills.facts.money
 import com.bestassistant.skills.longDate
+import com.bestassistant.skills.moment
 import com.bestassistant.skills.shortDate
 import com.fastsearch.R
 import com.fastsearch.assist.AgendaUi
@@ -173,7 +174,7 @@ internal fun describeMore(command: Command): CommandText {
                 when {
                     !app.calls.canRead() -> stringResource(R.string.cmd_calls_access)
                     call == null -> stringResource(R.string.cmd_no_calls)
-                    else -> listOf(call.shownNumber, app.responder.moment(time(call.at))).distinct().joinToString(" · ")
+                    else -> listOf(call.shownNumber, app.texts.moment(time(call.at))).distinct().joinToString(" · ")
                 },
             )
         }
@@ -333,7 +334,7 @@ internal fun DefinitionCard(command: Command.Define, ui: DefinitionUi, actions: 
 internal fun AgendaCard(command: Command, ui: AgendaUi, actions: SearchActions) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val responder = context.fastSearch.responder
+    val texts = context.fastSearch.texts
     val today = LocalDate.now()
     when (ui) {
         AgendaUi.NeedsAccess -> AllowCard(stringResource(R.string.calendar_access_title), stringResource(R.string.calendar_access_body)) {
@@ -343,10 +344,10 @@ internal fun AgendaCard(command: Command, ui: AgendaUi, actions: SearchActions) 
             val title = when (command) {
                 is Command.Agenda -> when {
                     command.days > 1 && command.from == today -> stringResource(R.string.agenda_card_week)
-                    command.days > 1 -> stringResource(R.string.agenda_card_from, responder.longDate(command.from, today))
+                    command.days > 1 -> stringResource(R.string.agenda_card_from, texts.longDate(command.from, today))
                     command.from == today -> stringResource(R.string.weather_today)
                     command.from == today.plusDays(1) -> stringResource(R.string.weather_tomorrow)
-                    else -> responder.longDate(command.from, today)
+                    else -> texts.longDate(command.from, today)
                 }
                 else -> stringResource(R.string.agenda_card_next)
             }
@@ -424,7 +425,7 @@ internal fun CallsCard(command: Command, ui: CallsUi, actions: SearchActions) {
 @Composable
 private fun CallLine(call: PhoneCall, actions: SearchActions) {
     val colors = MaterialTheme.colorScheme
-    val responder = LocalContext.current.fastSearch.responder
+    val texts = LocalContext.current.fastSearch.texts
     val bounds = remember { BoundsHolder() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -438,7 +439,7 @@ private fun CallLine(call: PhoneCall, actions: SearchActions) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(call.who, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(responder.moment(time(call.at)), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(texts.moment(time(call.at)), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         Icon(Icons.Rounded.Call, contentDescription = stringResource(R.string.action_call), tint = colors.primary, modifier = Modifier.size(20.dp))
     }

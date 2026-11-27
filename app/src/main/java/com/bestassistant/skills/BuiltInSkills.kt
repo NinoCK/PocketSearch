@@ -1,5 +1,10 @@
 package com.bestassistant.skills
 
+import com.bestassistant.skills.calendar.AddEventSkill
+import com.bestassistant.skills.calendar.AgendaSkill
+import com.bestassistant.skills.calendar.NextEventSkill
+import com.bestassistant.skills.calls.CallBackSkill
+import com.bestassistant.skills.calls.MissedCallsSkill
 import com.bestassistant.skills.facts.ChanceSkill
 import com.bestassistant.skills.facts.ClockSkill
 import com.bestassistant.skills.facts.ConvertSkill
@@ -27,4 +32,9 @@ fun builtInSkills(host: SkillHost): List<Skill<*>> = listOf<Skill<*>>(
     ChanceSkill(host),
     NameDaysSkill(host),
     NameDaySkill(host),
+    AgendaSkill(host),
+    NextEventSkill(host),
+    AddEventSkill(host),
+    MissedCallsSkill(host),
+    CallBackSkill(host),
 ) + LegacySkill.all(host)

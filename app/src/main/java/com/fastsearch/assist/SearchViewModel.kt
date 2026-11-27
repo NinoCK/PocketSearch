@@ -11,6 +11,9 @@ import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.phone.PhoneCall
+import com.bestassistant.skills.calendar.AgendaSkill
+import com.bestassistant.skills.calendar.NextEventSkill
+import com.bestassistant.skills.calls.MissedCallsSkill
 import com.bestassistant.skills.facts.CurrencySkill
 import com.bestassistant.skills.isConfident
 import com.bestassistant.skills.isInformation
@@ -43,7 +46,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** What pressing the keyboard's action key does, highlighted in the results. */
@@ -282,28 +284,17 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         parsed.map { c -> c.takeIf { it is Command.Agenda || it == Command.NextEvent } }.distinctUntilChanged(),
         calendarPermission,
     ) { command, granted -> command to granted }.transformLatest { (command, granted) ->
-        when {
-            command == null -> emit(null)
-            !granted -> emit(AgendaUi.NeedsAccess)
-            else -> emit(
-                AgendaUi.Ready(
-                    command,
-                    withContext(Dispatchers.IO) {
-                        if (command is Command.Agenda) app.calendar.events(command.from, command.days) else listOfNotNull(app.calendar.next())
-                    },
-                ),
-            )
+        when (command) {
+            null -> emit(null)
+            is Command.Agenda -> emit(skills.get<AgendaSkill>().load(command, granted))
+            else -> emit(skills.get<NextEventSkill>().load(granted))
         }
     }
 
     private val calls = combine(parsed.map { it == Command.MissedCalls }.distinctUntilChanged(), callLogPermission) { asked, granted ->
         asked to granted
     }.transformLatest { (asked, granted) ->
-        when {
-            !asked -> emit(null)
-            !granted -> emit(CallsUi.NeedsAccess)
-            else -> emit(withContext(Dispatchers.IO) { CallsUi.Ready(app.calls.missed(), app.calls.lastIncoming()) })
-        }
+        if (!asked) emit(null) else emit(skills.get<MissedCallsSkill>().load(granted))
     }
 
     private data class Cards(val currency: CurrencyUi?, val definition: DefinitionUi?, val agenda: AgendaUi?, val calls: CallsUi?)
