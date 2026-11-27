@@ -1,6 +1,5 @@
 package com.bestassistant.commands
 
-import androidx.compose.runtime.Immutable
 import com.fastsearch.search.Calculator
 import java.math.BigDecimal
 import java.math.MathContext
@@ -16,7 +15,6 @@ object UnitConverter {
 
     data class Unit(val symbol: String, val dimension: Dimension, val factor: Double)
 
-    @Immutable
     data class Conversion(
         val amount: Double,
         val from: Unit,

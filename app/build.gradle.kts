@@ -71,6 +71,11 @@ android {
     }
 }
 
+composeCompiler {
+    // Which types from :core are stable: Compose does not compile :core, so it cannot tell by itself.
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
