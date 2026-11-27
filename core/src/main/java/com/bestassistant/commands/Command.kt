@@ -1,6 +1,5 @@
 package com.bestassistant.commands
 
-import androidx.compose.runtime.Immutable
 import com.bestassistant.integration.Request
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -10,7 +9,6 @@ import java.time.ZoneId
  * Something the user asked the assistant to do, parsed deterministically from what they typed or
  * said. Commands are plain data: [CommandParser] produces them and the device layer runs them.
  */
-@Immutable
 sealed interface Command {
 
     data class SetAlarm(val hour: Int, val minute: Int, val label: String? = null) : Command

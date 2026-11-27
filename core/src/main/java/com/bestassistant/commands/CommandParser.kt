@@ -16,7 +16,7 @@ import java.time.LocalDateTime
 object CommandParser {
 
     /** [input] the way requests are matched: lowercase, without "hey pocket", "please" and the like. */
-    internal fun normalize(input: String): String = Words.normalize(input)
+    fun normalize(input: String): String = Words.normalize(input)
 
     /** The answer to "When is it?": "tomorrow at 3", "on friday", "at 5". */
     fun eventTime(answer: String, now: LocalDateTime = LocalDateTime.now()): EventTime? = CalendarMatchers.eventTime(answer, now)

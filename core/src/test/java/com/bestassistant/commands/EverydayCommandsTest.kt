@@ -3,13 +3,6 @@ package com.bestassistant.commands
 import com.bestassistant.commands.match.RoutineTrigger
 import com.bestassistant.commands.route.CommandRouter
 import com.bestassistant.commands.route.MatcherOrder
-import com.bestassistant.integrations.homeassistant.HomeAssistantIntegration
-import com.bestassistant.integrations.homeassistant.HomeRequests
-import com.bestassistant.skills.FakeHost
-import com.bestassistant.skills.SkillRegistry
-import com.bestassistant.skills.builtInSkills
-import com.bestassistant.skills.isInformation
-import com.bestassistant.skills.isSelfContained
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,9 +19,9 @@ class EverydayCommandsTest {
     /** The user's routines; none unless a test sets some up. */
     private var routines = emptyList<RoutineTrigger>()
 
-    /** With Home Assistant installed, so none of these end up as smart-home requests. */
+    /** With no integrations installed: these are PocketSearch's own requests. */
     private fun parse(text: String, now: LocalDateTime = morning) =
-        CommandRouter(MatcherOrder.installed(listOf(HomeAssistantIntegration.ID to HomeRequests), routines)).parse(text, now)
+        CommandRouter(MatcherOrder.installed(emptyList(), routines)).parse(text, now)
 
     @Test
     fun battery() {
@@ -218,8 +211,6 @@ class EverydayCommandsTest {
         assertEquals(Command.OpenPanel(SettingsPanel.DND, Switch.ON), parse("turn on do not disturb"))
         // "Mute" alone is still the music.
         assertEquals(Command.Volume(VolumeChange.Mute), parse("mute"))
-        // The house's lights are Home Assistant's.
-        assertTrue(parse("set the kitchen light brightness to 50") is Command.Integration)
     }
 
     @Test
@@ -243,16 +234,5 @@ class EverydayCommandsTest {
         assertEquals(Command.Routine("Good morning"), parse("morning routine"))
         routines = emptyList()
         assertTrue(parse("good morning") !is Command.Routine)
-    }
-
-    @Test
-    fun informationIsNotRunOnItsOwn() {
-        val skills = SkillRegistry(builtInSkills(FakeHost()))
-        for (command in listOf(parse("battery"), parse("define serendipity"), parse("who called me"), parse("100 dollars in euros"))) {
-            assertTrue("$command", command!!.isInformation(skills) && !command.isSelfContained(skills))
-        }
-        for (command in listOf(parse("flip a coin"), parse("silent mode"), parse("add dentist tomorrow at 3"), parse("call back"))) {
-            assertTrue("$command", command!!.isSelfContained(skills))
-        }
     }
 }

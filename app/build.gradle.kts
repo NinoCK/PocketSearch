@@ -79,6 +79,11 @@ android {
     }
 }
 
+composeCompiler {
+    // Which types from :core are stable: Compose does not compile :core, so it cannot tell by itself.
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -87,6 +92,8 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(libs.vosk.android)
     implementation(libs.jna) { artifact { type = "aar" } }
+    // What it understands of a request: commands and the parser, in plain Kotlin.
+    implementation(project(":core"))
     // The integrations that come with PocketSearch, each a module of its own, and what they're written against.
     implementation(project(":integration-api"))
     implementation(project(":integrations:homeassistant"))

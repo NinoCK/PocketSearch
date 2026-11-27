@@ -7,7 +7,7 @@ import java.util.Locale
  * dollar exchange rate". Only the currencies the European Central Bank publishes a reference rate
  * for, by their ISO code.
  */
-internal object Currencies {
+object Currencies {
 
     /** Each ISO code, with how to say one and many of it. */
     val names: Map<String, Pair<String, String>> = mapOf(
