@@ -1,10 +1,10 @@
 package com.bestassistant.commands
 
+import com.bestassistant.commands.route.CommandRouter
+import com.bestassistant.commands.route.MatcherOrder
 import com.bestassistant.integrations.homeassistant.HomeAssistantIntegration
 import com.bestassistant.integrations.homeassistant.HomeRequests
-import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.time.LocalDateTime
 
@@ -19,20 +19,12 @@ class CompiledPatternsTest {
     private val morning = LocalDateTime.of(2026, 10, 17, 8, 15)
 
     /** With Home Assistant installed, as in the other parser tests. */
-    @Before
-    fun installHomeAssistant() {
-        CommandParser.integrations = listOf(CommandParser.Installed(HomeAssistantIntegration.ID, HomeRequests))
-    }
-
-    @After
-    fun uninstall() {
-        CommandParser.integrations = emptyList()
-    }
+    private val router = CommandRouter(MatcherOrder.installed(listOf(HomeAssistantIntegration.ID to HomeRequests)))
 
     /** Fails once, listing every phrase that doesn't parse to what's expected. */
     private fun assertParses(cases: List<Pair<String, Command?>>) {
         val wrong = cases.mapNotNull { (phrase, expected) ->
-            val actual = CommandParser.parse(phrase, morning)
+            val actual = router.parse(phrase, morning)
             if (actual == expected) null else "'$phrase': expected $expected, got $actual"
         }
         assertTrue(wrong.joinToString("\n", prefix = "\n"), wrong.isEmpty())

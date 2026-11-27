@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,13 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.bestassistant.commands.Command
-import com.bestassistant.commands.CommandParser
 import com.bestassistant.routines.Routine
 import com.bestassistant.routines.Routines
+import com.fastsearch.fastSearch
 import com.fastsearch.R
 
 /** The intro to routines, and a button to start one. */
@@ -124,7 +126,8 @@ internal fun RoutineEditor(routine: Routine, store: Routines) {
 @Composable
 private fun StepCheck(line: String) {
     val colors = MaterialTheme.colorScheme
-    val command = remember(line) { CommandParser.parse(line) }
+    val router by LocalContext.current.fastSearch.router.collectAsState()
+    val command = remember(line, router) { router.parse(line) }
     val ok = command != null && command !is Command.Routine
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(

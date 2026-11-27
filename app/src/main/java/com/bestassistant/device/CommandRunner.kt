@@ -35,6 +35,8 @@ import com.bestassistant.commands.MusicKind
 import com.bestassistant.commands.SettingsPanel
 import com.bestassistant.commands.Switch
 import com.bestassistant.commands.VolumeChange
+import com.bestassistant.commands.route.CommandRouter
+import com.bestassistant.integration.Integration
 import com.bestassistant.integration.MusicPage
 import com.bestassistant.integration.Step
 import com.bestassistant.integrations.Integrations
@@ -65,6 +67,8 @@ class CommandRunner(
     /** Resources in the assistant's language. */
     private val strings: () -> Context,
     private val media: MediaControl,
+    /** What requests mean now, for telling a new request from an answer. */
+    private val router: () -> CommandRouter,
     private val settings: () -> AppSettings,
     private val integrations: Integrations,
     private val location: DeviceLocation,
@@ -143,7 +147,7 @@ class CommandRunner(
                 else -> Step.Remote { shareLocation(contact.name, number) }
             }
         }
-        is Command.Integration -> integrations[command.integration]?.plan(command.request) ?: Step.Failed(s(R.string.error_integration_removed))
+        is Command.Integration -> planIntegration(command, integrations::get) { s(R.string.error_integration_removed) }
         is Command.Camera -> Step.Launch(
             listOf(
                 Intent(if (command.video) MediaStore.INTENT_ACTION_VIDEO_CAMERA else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
@@ -331,7 +335,7 @@ class CommandRunner(
             when {
                 at != null -> addEvent(command.copy(time = at))
                 isCancel(answer) -> cancelledEvent()
-                CommandParser.parse(answer) != null -> null
+                router().parse(answer) != null -> null
                 else -> Step.Failed(s(R.string.error_event_time))
             }
         }
@@ -405,7 +409,7 @@ class CommandRunner(
                     at != null -> remind(Command.Remind(what, at))
                     isCancel(answer) -> cancelled()
                     // A new request instead of an answer.
-                    CommandParser.parse(answer) != null -> null
+                    router().parse(answer) != null -> null
                     else -> Step.Failed(s(R.string.error_reminder_time))
                 }
             }
@@ -814,3 +818,10 @@ private class Torch(context: Context) {
             .isSuccess
     }
 }
+
+/**
+ * How an integration's [command] runs: by the integration while it's [installed]. Once it has been
+ * removed (while its request was on screen, say), it's [removed] that is said, rather than a crash.
+ */
+internal fun planIntegration(command: Command.Integration, installed: (String) -> Integration?, removed: () -> String): Step =
+    installed(command.integration)?.plan(command.request) ?: Step.Failed(removed())

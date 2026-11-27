@@ -8,7 +8,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.bestassistant.calendar.CalendarEvent
 import com.bestassistant.commands.Command
-import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.phone.PhoneCall
 import com.bestassistant.weather.Forecast
@@ -167,7 +166,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private val settings = app.preferences.settings
 
     /** What the query asks for, worked out once for everything below. */
-    private val parsed: StateFlow<ParsedQuery> = parsedQueries(query) { CommandParser.parse(it) }
+    private val parsed: StateFlow<ParsedQuery> = parsedQueries(query) { app.router.value.parse(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ParsedQuery("", null))
 
     fun onQueryChange(text: String) {

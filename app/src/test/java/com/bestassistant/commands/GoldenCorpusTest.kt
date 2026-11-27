@@ -1,5 +1,8 @@
 package com.bestassistant.commands
 
+import com.bestassistant.commands.match.RoutineTrigger
+import com.bestassistant.commands.route.CommandRouter
+import com.bestassistant.commands.route.MatcherOrder
 import com.bestassistant.integrations.homeassistant.HomeAssistantIntegration
 import com.bestassistant.integrations.homeassistant.HomeRequests
 import com.bestassistant.integrations.jellyfin.JellyfinIntegration
@@ -7,9 +10,7 @@ import com.bestassistant.integrations.jellyfin.JellyfinRequests
 import com.bestassistant.integrations.jellyfin.Library
 import com.bestassistant.integrations.tasker.TaskRequests
 import com.bestassistant.integrations.tasker.TaskerIntegration
-import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.time.LocalDateTime
@@ -18,7 +19,7 @@ import java.time.LocalDateTime
  * What every known phrase does today, so moving the matchers around can't change a sentence's
  * meaning by accident.
  *
- * `golden/commands.tsv` holds one phrase per line, a tab, and what [CommandParser] makes of it: the
+ * `golden/commands.tsv` holds one phrase per line, a tab, and what the router makes of it: the
  * command's `toString()`, or `SEARCH` when it stays an ordinary search. `#` lines are comments.
  * A deliberate change isn't typed in by hand: run the tests with `-Pgolden.update` and the file is
  * rewritten from the parser as it is now, for reviewers to read as a diff. A new phrase can be added
@@ -30,25 +31,19 @@ class GoldenCorpusTest {
     private val now = LocalDateTime.of(2026, 10, 17, 8, 15)
 
     /**
-     * Every integration that understands requests, in the app's order (`FastSearchApp`), with a
+     * Every integration that understands requests, in the app's order (`Integrations.ORDER`), with a
      * library that holds one movie, and one routine: what the phrases are heard against.
      */
-    @Before
-    fun install() {
-        val library = Library().apply { set(listOf("Inception")) }
-        CommandParser.integrations = listOf(
-            CommandParser.Installed(TaskerIntegration.ID, TaskRequests),
-            CommandParser.Installed(JellyfinIntegration.ID, JellyfinRequests({ true }, library)),
-            CommandParser.Installed(HomeAssistantIntegration.ID, HomeRequests),
-        )
-        CommandParser.routines = listOf(CommandParser.RoutineTrigger("Good morning", setOf("good morning", "morning routine")))
-    }
-
-    @After
-    fun uninstall() {
-        CommandParser.integrations = emptyList()
-        CommandParser.routines = emptyList()
-    }
+    private val router = CommandRouter(
+        MatcherOrder.installed(
+            listOf(
+                TaskerIntegration.ID to TaskRequests,
+                JellyfinIntegration.ID to JellyfinRequests({ true }, Library().apply { set(listOf("Inception")) }),
+                HomeAssistantIntegration.ID to HomeRequests,
+            ),
+            listOf(RoutineTrigger("Good morning", setOf("good morning", "morning routine"))),
+        ),
+    )
 
     @Test
     fun goldenCorpus() {
@@ -72,7 +67,7 @@ class GoldenCorpusTest {
     }
 
     /** What the parser makes of [phrase], as the corpus writes it. */
-    private fun understood(phrase: String): String = CommandParser.parse(phrase, now)?.toString() ?: SEARCH
+    private fun understood(phrase: String): String = router.parse(phrase, now)?.toString() ?: SEARCH
 
     /** Comments and blank lines as they are; every phrase with what it does now. */
     private fun rewrite(lines: List<String>) {

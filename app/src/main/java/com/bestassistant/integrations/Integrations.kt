@@ -9,6 +9,10 @@ import com.bestassistant.integration.IntegrationHost
 import com.bestassistant.integration.MusicService
 import com.bestassistant.integration.SettingsStore
 import com.bestassistant.integration.Step
+import com.bestassistant.integrations.homeassistant.HomeAssistantIntegration
+import com.bestassistant.integrations.jellyfin.JellyfinIntegration
+import com.bestassistant.integrations.spotify.SpotifyIntegration
+import com.bestassistant.integrations.tasker.TaskerIntegration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The integrations that come with PocketSearch ([all]), and the ones the user has installed: only those
- * have their requests understood ([CommandParser.integrations], kept up to date here), their
+ * have their requests understood (the app's router is built from [installed], in [ORDER]), their
  * settings shown, and spoken requests nothing else understood offered to them.
  */
 class Integrations(context: Context, private val host: IntegrationHost, val all: List<Integration>) {
@@ -24,10 +28,6 @@ class Integrations(context: Context, private val host: IntegrationHost, val all:
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     private val state = MutableStateFlow(read())
     val installed: StateFlow<List<Integration>> = state.asStateFlow()
-
-    init {
-        publish()
-    }
 
     /** Where the integration with [id] keeps its settings, for its settings page. */
     fun store(id: String): SettingsStore = host.store(id)
@@ -37,7 +37,6 @@ class Integrations(context: Context, private val host: IntegrationHost, val all:
     fun install(id: String, on: Boolean) {
         prefs.edit { putBoolean(KEY_INSTALLED + id, on) }
         state.value = read()
-        publish()
     }
 
     /** The installed integration with [id], or null when it isn't (any more). */
@@ -62,23 +61,32 @@ class Integrations(context: Context, private val host: IntegrationHost, val all:
     // Everything that comes with PocketSearch is installed until the user removes it, as it was before integrations.
     private fun read() = all.filter { prefs.getBoolean(KEY_INSTALLED + it.id, true) }
 
-    private fun publish() {
-        CommandParser.integrations = state.value.mapNotNull { integration ->
-            integration.parser?.let { CommandParser.Installed(integration.id, it) }
-        }
-    }
+    companion object {
+        /**
+         * The order integrations are asked in at each slot, whatever order they come in. Tasker first:
+         * "tasker lights on" names Tasker, though Home Assistant would take it. Jellyfin before Home
+         * Assistant: "pause the movie on the tv", "turn on subtitles" are what's playing, not a device.
+         */
+        val ORDER = listOf(TaskerIntegration.ID, JellyfinIntegration.ID, HomeAssistantIntegration.ID, SpotifyIntegration.ID)
 
-    private companion object {
-        const val FILE = "integrations"
-        const val KEY_INSTALLED = "installed."
+        /** [integrations] in [ORDER]; any it doesn't name come last, as they were. */
+        fun inOrder(integrations: List<Integration>): List<Integration> =
+            integrations.sortedBy { ORDER.indexOf(it.id).let { at -> if (at < 0) ORDER.size else at } }
+
+        private const val FILE = "integrations"
+        private const val KEY_INSTALLED = "installed."
     }
 }
 
-/** What integrations get of PocketSearch: [strings] follows the assistant's language. */
+/**
+ * What integrations get of PocketSearch: [strings] follows the assistant's language, and what
+ * [understands] is a request of PocketSearch's own.
+ */
 class AppIntegrationHost(
     override val context: Context,
     private val localized: () -> Context,
     override val scope: CoroutineScope,
+    private val understands: (String) -> Boolean,
 ) : IntegrationHost {
 
     private val stores = HashMap<String, PreferenceStore>()
@@ -92,7 +100,7 @@ class AppIntegrationHost(
     @Synchronized
     override fun store(id: String): SettingsStore = stores.getOrPut(id) { PreferenceStore(context, id) }
 
-    override fun isRequest(text: String): Boolean = CommandParser.parse(text) != null
+    override fun isRequest(text: String): Boolean = understands(text)
 
     override fun normalize(text: String): String = CommandParser.normalize(text)
 

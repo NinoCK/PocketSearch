@@ -4,7 +4,6 @@ import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import com.bestassistant.commands.Command
-import com.bestassistant.commands.CommandParser
 import com.bestassistant.integration.Step
 import com.fastsearch.FastSearchApp
 import com.fastsearch.R
@@ -71,7 +70,7 @@ class RoutineRunner(private val app: FastSearchApp) {
 
     /** Runs one step; true when it opened an app. */
     private suspend fun runStep(text: String, speak: Boolean, launch: (List<Intent>) -> Boolean): Boolean {
-        val command = CommandParser.parse(text)
+        val command = app.router.value.parse(text)
         if (command == null || command is Command.Routine) {
             Log.i(TAG, "Skipped a step that isn't a request: $text")
             return false
