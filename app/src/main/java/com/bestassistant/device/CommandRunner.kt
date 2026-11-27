@@ -10,18 +10,16 @@ import com.bestassistant.commands.Command
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.EventTime
 import com.bestassistant.phone.CallHistory
-import com.bestassistant.commands.ReminderTime
 import com.bestassistant.commands.MusicApp
 import com.bestassistant.integration.Step
 import com.bestassistant.integrations.Integrations
-import com.bestassistant.reminders.Reminders
-import com.bestassistant.speech.Person
+import com.bestassistant.skills.ResourceTexts
+import com.bestassistant.skills.isCancel
+import com.bestassistant.skills.reminders.ReminderWords
 import com.fastsearch.R
 import com.fastsearch.data.AppSettings
 import com.fastsearch.data.Contact
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
@@ -36,12 +34,13 @@ class CommandRunner(
     private val strings: () -> Context,
     private val settings: () -> AppSettings,
     private val integrations: Integrations,
-    private val reminders: Reminders,
     private val calendar: CalendarStore,
     private val calls: CallHistory,
 ) {
 
     private fun s(id: Int, vararg args: Any): String = strings().getString(id, *args)
+
+    private val reminderWords = ReminderWords(ResourceTexts(context, strings))
 
     fun plan(command: Command, contact: Contact? = null): Step = when (command) {
         is Command.Chance -> chance(command.kind)
@@ -53,13 +52,6 @@ class CommandRunner(
             listOf(Intent(Intent.ACTION_VIEW, Uri.parse(settings().engine.searchUrl(command.query))).addCategory(Intent.CATEGORY_BROWSABLE)),
         )
         is Command.YouTubeSearch -> Step.Launch(youTubeSearch(command.query))
-        is Command.Remind -> remind(command)
-        Command.ShowReminders -> showReminders()
-        Command.CancelReminders -> {
-            val count = reminders.cancelAll()
-            val said = if (count == 0) s(R.string.say_no_reminders) else strings().resources.getQuantityString(R.plurals.say_reminders_cancelled, count, count)
-            Step.Done(said, spoken = said)
-        }
         is Command.Integration -> integrations[command.integration]?.plan(command.request) ?: Step.Failed(s(R.string.error_integration_removed))
         // Shown inline or launched as an app result: nothing to run here.
         is Command.OpenApp, is Command.Weather, is Command.Clock, is Command.Convert, is Command.Lookup,
@@ -111,7 +103,7 @@ class CommandRunner(
     private fun addEvent(command: Command.AddEvent): Step {
         val title = command.title ?: return Step.Ask(s(R.string.ask_event_what)) { answer ->
             when {
-                isCancel(answer) -> cancelledEvent()
+                isCancel(answer, locale()) -> cancelledEvent()
                 else -> addEvent(command.copy(title = answer.trim().replaceFirstChar { it.titlecase(locale()) }))
             }
         }
@@ -119,7 +111,7 @@ class CommandRunner(
             val at = CommandParser.eventTime(answer)
             when {
                 at != null -> addEvent(command.copy(time = at))
-                isCancel(answer) -> cancelledEvent()
+                isCancel(answer, locale()) -> cancelledEvent()
                 CommandParser.parse(answer) != null -> null
                 else -> Step.Failed(s(R.string.error_event_time))
             }
@@ -142,7 +134,7 @@ class CommandRunner(
     fun eventWhen(time: EventTime): String {
         val now = LocalDateTime.now()
         return when (time) {
-            is EventTime.At -> reminderWhen(null, time.date.atTime(time.hour, time.minute), now)
+            is EventTime.At -> reminderWords.reminderWhen(null, time.date.atTime(time.hour, time.minute), now)
             is EventTime.AllDay -> {
                 val days = ChronoUnit.DAYS.between(now.toLocalDate(), time.date)
                 when {
@@ -174,81 +166,7 @@ class CommandRunner(
         Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query))),
     )
 
-    // region Reminders
-
-    /**
-     * Sets the reminder, or asks what's missing: "When should I remind you?" (and, for a bare
-     * "remind me", what about first). The answer is read the way the whole request would be.
-     */
-    private fun remind(command: Command.Remind): Step {
-        if (!reminders.canNotify()) return Step.Failed(s(R.string.error_reminder_notifications))
-        val what = command.what
-        val time = command.time ?: return if (what == null) {
-            Step.Ask(s(R.string.ask_reminder_what)) { answer ->
-                if (isCancel(answer)) cancelled() else remind(CommandParser.reminderAbout(answer))
-            }
-        } else {
-            Step.Ask(s(R.string.ask_reminder_when)) { answer ->
-                val at = CommandParser.reminderTime(answer)
-                when {
-                    at != null -> remind(Command.Remind(what, at))
-                    isCancel(answer) -> cancelled()
-                    // A new request instead of an answer.
-                    CommandParser.parse(answer) != null -> null
-                    else -> Step.Failed(s(R.string.error_reminder_time))
-                }
-            }
-        }
-        val now = LocalDateTime.now()
-        val at = time.resolve(now)
-        val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val shown = what?.replaceFirstChar { it.titlecase(locale()) }
-        reminders.add(millis, shown)
-        val whenText = reminderWhen(time, at, now)
-        val said = when {
-            what == null -> s(R.string.say_reminder_plain, whenText)
-            else -> s(R.string.say_reminder, whenText, Person.second(what))
-        }
-        val confirmation = s(R.string.done_reminder, TimeText.clock(context, at.hour, at.minute))
-        return Step.Done(confirmation, spoken = said)
-    }
-
-    private fun showReminders(): Step {
-        val upcoming = reminders.upcoming()
-        if (upcoming.isEmpty()) return s(R.string.say_no_reminders).let { Step.Done(it, spoken = it) }
-        val now = LocalDateTime.now()
-        val items = upcoming.take(MAX_LISTED_REMINDERS).map { reminder ->
-            val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(reminder.at), ZoneId.systemDefault())
-            val whenText = reminderWhen(null, at, now)
-            reminder.text?.let { s(R.string.say_reminder_item, whenText, Person.second(it)) } ?: whenText
-        }
-        val count = strings().resources.getQuantityString(R.plurals.say_reminders_count, upcoming.size, upcoming.size)
-        val said = "$count ${items.joinToString("; ")}."
-        return Step.Done(count.trimEnd(':'), spoken = said)
-    }
-
-    /** "in 20 minutes", "today at 17:00", "tomorrow at 9:00", "on Monday at 9:00", "on 21 May at 9:00". */
-    private fun reminderWhen(time: ReminderTime?, at: LocalDateTime, now: LocalDateTime): String {
-        if (time is ReminderTime.After && time.seconds < SECONDS_PER_DAY) {
-            return s(R.string.reminder_when_in, TimeText.spokenDuration(strings(), time.seconds))
-        }
-        val clock = TimeText.clock(context, at.hour, at.minute)
-        val days = ChronoUnit.DAYS.between(now.toLocalDate(), at.toLocalDate())
-        return when {
-            days == 0L -> s(R.string.reminder_when_today, clock)
-            days == 1L -> s(R.string.reminder_when_tomorrow, clock)
-            days in 2..6 -> s(R.string.reminder_when_day, strings().resources.getStringArray(R.array.reminder_weekdays)[at.dayOfWeek.value - 1], clock)
-            else -> s(R.string.reminder_when_date, at.format(DateTimeFormatter.ofPattern("d MMMM", locale())), clock)
-        }
-    }
-
-    private fun isCancel(answer: String) = answer.trim().lowercase(locale()).trimEnd('.', '!') in CANCEL_WORDS
-
-    private fun cancelled(): Step = s(R.string.say_reminder_cancelled).let { Step.Done(it, spoken = it) }
-
     private fun locale() = strings().resources.configuration.locales[0]
-
-    // endregion
 
     // region Integrations
 
@@ -264,12 +182,6 @@ class CommandRunner(
     // endregion
 
     private companion object {
-        const val MAX_LISTED_REMINDERS = 5
-        const val SECONDS_PER_DAY = 24 * 3600
-
-        /** "Never mind" in answer to "When should I remind you?". */
-        val CANCEL_WORDS = setOf("cancel", "never mind", "nevermind", "forget it", "no", "nothing", "stop")
-
         /** How long an event lasts when the user didn't say. */
         const val DEFAULT_EVENT_MINUTES = 60
     }

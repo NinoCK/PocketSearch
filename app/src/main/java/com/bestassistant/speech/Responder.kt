@@ -52,8 +52,6 @@ class Responder(private val strings: () -> Context) {
         is Command.Currency, is Command.Define, is Command.Agenda, Command.NextEvent, Command.MissedCalls -> null
         is Command.WebSearch -> s(R.string.say_search, command.query)
         is Command.YouTubeSearch -> s(R.string.say_youtube, command.query)
-        // Said by the runner, which knows the time it set and what it found.
-        is Command.Remind, Command.ShowReminders, Command.CancelReminders -> null
         is Command.NameDays -> forNameDays(command.date)
         is Command.NameDay -> forNameDay(command.name)
         is Command.Integration -> null // integrations answer for themselves

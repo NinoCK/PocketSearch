@@ -30,6 +30,7 @@ import com.bestassistant.skills.device.Torch
 import com.bestassistant.skills.media.MediaSkills
 import com.bestassistant.skills.people.PeopleSkills
 import com.bestassistant.skills.places.PlaceSkills
+import com.bestassistant.skills.reminders.ReminderSkills
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -132,7 +133,6 @@ class FastSearchApp : Application() {
         commands = CommandRunner(
             this, { localized },
             settings = { preferences.settings.value }, integrations = integrations,
-            reminders = reminders,
             calendar = calendar, calls = calls,
         )
         speaker = Speaker(this, preferences)
@@ -145,6 +145,7 @@ class FastSearchApp : Application() {
                 MediaSkills(this, texts, media, integrations).all +
                 PeopleSkills(texts, location).all +
                 PlaceSkills(this, texts, { preferences.settings.value }, location, parking).all +
+                ReminderSkills(texts, reminders).all +
                 LegacySkill.all(commands, responder),
         )
         wakeModel = WakeModel(this, appScope)
