@@ -70,8 +70,6 @@ class LegacySkill<C : Command>(
                 legacy(Command.Remind::class, Kind.ACTION, Requirement.NOTIFICATIONS),
                 legacy(Command.ShowReminders::class),
                 legacy(Command.CancelReminders::class),
-                legacy(Command.NameDays::class, Kind.INFORMATION),
-                legacy(Command.NameDay::class, Kind.INFORMATION),
                 legacy(Command.SaveParking::class, Kind.ACTION, Requirement.LOCATION),
                 legacy(Command.FindCar::class),
                 legacy(Command.ShareLocation::class, Kind.NEEDS_CONTACT, Requirement.CONTACT, Requirement.LOCATION),

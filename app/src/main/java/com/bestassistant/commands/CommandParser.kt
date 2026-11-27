@@ -1395,6 +1395,7 @@ object CommandParser {
             "currency" -> { text, _ -> currency(text) }
             "dates" -> { text, now -> dates(text, now) }
             "chance" -> { text, _ -> chance(text) }
+            "nameDays" -> { text, now -> nameDays(text, now) }
             else -> throw IllegalArgumentException("No matcher called $id")
         }
         return object : Matcher {

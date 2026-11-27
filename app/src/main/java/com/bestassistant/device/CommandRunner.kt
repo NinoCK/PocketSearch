@@ -167,7 +167,7 @@ class CommandRunner(
         is Command.Shuffle -> withPlayer { media.shuffle(command.on); Step.Done(null) }
         is Command.Repeat -> withPlayer { media.repeat(command.on); Step.Done(null) }
         // Shown inline or launched as an app result: nothing to run here.
-        is Command.OpenApp, is Command.NameDays, is Command.NameDay, is Command.Battery,
+        is Command.OpenApp, is Command.Battery,
         is Command.Agenda, Command.NextEvent, Command.MissedCalls,
         -> Step.Done(null)
         else -> error("${command::class.java.simpleName} is run by its skill")

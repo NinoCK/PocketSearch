@@ -14,7 +14,6 @@ import com.bestassistant.commands.Switch
 import com.bestassistant.commands.VolumeChange
 import com.bestassistant.device.TimeText
 import com.bestassistant.media.MediaControl
-import com.bestassistant.namedays.NameDayCalendar
 import com.fastsearch.R
 import com.fastsearch.data.Contact
 import com.fastsearch.search.Calculator
@@ -110,8 +109,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
         is Command.Remind, Command.ShowReminders, Command.CancelReminders, Command.SaveParking -> null
         is Command.FindCar -> s(R.string.say_find_car, "")
         is Command.ShareLocation -> s(R.string.say_share_location, contact?.name ?: command.who)
-        is Command.NameDays -> forNameDays(command.date)
-        is Command.NameDay -> forNameDay(command.name)
         is Command.Integration -> null // integrations answer for themselves
         is Command.Camera -> s(if (command.video) R.string.say_video else R.string.say_photo)
         is Command.OpenPanel -> {
@@ -141,43 +138,6 @@ class Responder(private val strings: () -> Context, private val media: MediaCont
     fun forNoApp(name: String) = s(R.string.say_no_app, name)
 
     fun forFailure(message: String) = message
-
-    // region Name days
-
-    /** "Today's name days: Konstantinos, Konstantina and Eleni." */
-    fun forNameDays(date: LocalDate, today: LocalDate = LocalDate.now()): String {
-        val names = NameDayCalendar.on(date).map { nameShown(it.name) }
-        val day = dayName(date, today, capital = true)
-        return if (names.isEmpty()) s(R.string.say_nameday_none, day) else s(R.string.say_namedays, day, list(names))
-    }
-
-    /** "Eleni's name day is on 21 May." */
-    fun forNameDay(name: String, today: LocalDate = LocalDate.now()): String {
-        val found = NameDayCalendar.find(name) ?: return s(R.string.say_nameday_unknown, name)
-        val dates = NameDayCalendar.next(found, today)
-        val shown = nameShown(found.name)
-        return when {
-            dates.isEmpty() -> s(R.string.say_nameday_unknown, name)
-            dates.first() == today -> s(R.string.say_nameday_today, shown)
-            else -> s(R.string.say_nameday, shown, list(dates.map { dayName(it, today, capital = false) }))
-        }
-    }
-
-    /** Greek names in Latin letters. */
-    fun nameShown(name: String): String =
-        NameDayCalendar.latin(name).replaceFirstChar { it.titlecase(Locale.ROOT) }
-
-    /** "today", "tomorrow", or "on 21 May". */
-    fun dayName(date: LocalDate, today: LocalDate, capital: Boolean): String {
-        val text = when (date) {
-            today -> s(R.string.nameday_today)
-            today.plusDays(1) -> s(R.string.nameday_tomorrow)
-            else -> s(R.string.nameday_on, date.format(DateTimeFormatter.ofPattern("d MMMM", context.resources.configuration.locales[0])))
-        }
-        return if (capital) text.replaceFirstChar { it.titlecase(Locale.getDefault()) } else text
-    }
-
-    // endregion
 
     // region Battery, dates
 
