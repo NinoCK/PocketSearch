@@ -169,6 +169,9 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         app.usage.recordLaunch(entry.key, FuzzyMatcher.normalize(appQuery(query.value)).replace(" ", ""))
     }
 
+    /** A question PocketSearch asked back, waiting for its answer: kept here so it outlives the overlay being recreated. */
+    val question = MutableStateFlow<AskedQuestion?>(null)
+
     private data class Local(
         val query: String,
         val apps: List<AppEntry> = emptyList(),
