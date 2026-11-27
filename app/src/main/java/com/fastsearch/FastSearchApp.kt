@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
 import com.bestassistant.calendar.CalendarStore
+import com.bestassistant.commands.Command
 import com.bestassistant.commands.route.CommandRouter
 import com.bestassistant.device.Answers
 import com.bestassistant.device.CommandRunner
@@ -21,6 +22,8 @@ import com.bestassistant.phone.CallHistory
 import com.bestassistant.reminders.Reminders
 import com.bestassistant.routines.RoutineRunner
 import com.bestassistant.routines.Routines
+import com.bestassistant.run.CommandExecutor
+import com.bestassistant.run.InfoReplies
 import com.bestassistant.speech.Responder
 import com.bestassistant.speech.Speaker
 import com.bestassistant.wake.WakeModel
@@ -84,7 +87,7 @@ class FastSearchApp : Application() {
     /** "Good morning" and the like: the user's routines, and what runs them. */
     lateinit var routines: Routines
         private set
-    val routineRunner by lazy { RoutineRunner(this) }
+    val routineRunner by lazy { RoutineRunner(this, parse) }
 
     /**
      * What requests mean, with the [integrations] and [routines] installed now: built in [onCreate]
@@ -93,8 +96,24 @@ class FastSearchApp : Application() {
     lateinit var router: StateFlow<CommandRouter>
         private set
 
-    /** Answers to information requests, looked up on the spot (for routines). */
+    /** What a request asks for, for what reads requests outside the search screen (routines, their permissions). */
+    val parse: (String) -> Command? = { router.value.parse(it) }
+
+    /** Where information requests are looked up on the spot (for routines). */
     val answers by lazy { Answers(this) }
+
+    /** What's said for an information request, read from its card on screen or looked up now. */
+    val infoReplies by lazy { InfoReplies(responder, answers) }
+
+    /** Runs what a command comes to, the same way for the overlay and for routines. */
+    val executor by lazy {
+        CommandExecutor(
+            plan = commands::plan,
+            reply = { command, contact -> responder.forCommand(command, contact, torchOn = commands.isTorchOn) },
+            scope = appScope,
+            noApp = { localized.getString(R.string.error_no_app) },
+        )
+    }
 
     /** This app's resources in the assistant's language, for replies spoken after the overlay closes. */
     lateinit var localized: Context

@@ -5,6 +5,8 @@ import android.util.Log
 import android.widget.Toast
 import com.bestassistant.commands.Command
 import com.bestassistant.integration.Step
+import com.bestassistant.run.Surface
+import com.bestassistant.run.sayAndWait
 import com.fastsearch.FastSearchApp
 import com.fastsearch.R
 import com.fastsearch.data.Contact
@@ -13,11 +15,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.coroutineContext
-import kotlin.coroutines.resume
 
 /**
  * Runs a routine's steps one after another, each the way PocketSearch runs that request on its
@@ -25,26 +24,34 @@ import kotlin.coroutines.resume
  * and a step that opens an app opens it. A step PocketSearch doesn't understand, or that would
  * need a question answered, is skipped.
  */
-class RoutineRunner(private val app: FastSearchApp) {
+class RoutineRunner(private val app: FastSearchApp, private val parse: (String) -> Command?) {
 
     private var job: Job? = null
 
     val isRunning: Boolean get() = job?.isActive == true
 
     /**
-     * Starts [routine]. [speak]: replies are read aloud (otherwise shown). [launch] starts the first
-     * intent an app takes; [done] runs on the main thread at the end, with whether a step opened an
-     * app and whether the routine got to its end (rather than being cancelled by a new request).
+     * Starts [routine]. [speak]: replies are read aloud (otherwise shown). [overlay] is the overlay
+     * while it's open, for apps to open over, and null once it has closed; [done] runs on the main
+     * thread at the end, with whether a step opened an app and whether the routine got to its end
+     * (rather than being cancelled by a new request).
      */
-    fun start(routine: Routine, speak: Boolean, launch: (List<Intent>) -> Boolean, done: (openedApp: Boolean, finished: Boolean) -> Unit) {
+    fun start(routine: Routine, speak: Boolean, overlay: () -> Surface?, done: (openedApp: Boolean, finished: Boolean) -> Unit) {
         job?.cancel()
+        val surface = RoutineSurface(
+            overlay,
+            inBackground = ::startInBackground,
+            speaks = speak,
+            speak = { text, then -> app.speaker.speak(text, then) },
+            showLong = { text -> Toast.makeText(app, text, Toast.LENGTH_LONG).show() },
+        )
         job = app.appScope.launch {
             var opened = false
             var finished = false
             try {
                 for (text in routine.steps.map(String::trim).filter(String::isNotEmpty)) {
                     coroutineContext.ensureActive()
-                    opened = runCatchingStep { runStep(text, speak, launch) } || opened
+                    opened = runCatchingStep { runStep(text, surface) } || opened
                 }
                 finished = true
             } finally {
@@ -69,48 +76,27 @@ class RoutineRunner(private val app: FastSearchApp) {
     }
 
     /** Runs one step; true when it opened an app. */
-    private suspend fun runStep(text: String, speak: Boolean, launch: (List<Intent>) -> Boolean): Boolean {
-        val command = app.router.value.parse(text)
+    private suspend fun runStep(text: String, surface: Surface): Boolean {
+        val command = parse(text)
         if (command == null || command is Command.Routine) {
             Log.i(TAG, "Skipped a step that isn't a request: $text")
             return false
         }
         if (command.isInformation) {
-            say(app.answers.answer(command), speak)
+            val answer = app.infoReplies.now(command)
+            withContext(Dispatchers.Main) { surface.sayAndWait(answer) }
             return false
         }
         var contact: Contact? = null
         if (command.needsContact) {
             contact = contactFor(command)
             if (contact == null) {
-                say(app.localized.getString(R.string.error_no_number), speak)
+                withContext(Dispatchers.Main) { surface.sayAndWait(app.localized.getString(R.string.error_no_number)) }
                 return false
             }
         }
-        return handle(app.commands.plan(command, contact), command, contact, speak, launch)
-    }
-
-    private suspend fun handle(step: Step, command: Command, contact: Contact?, speak: Boolean, launch: (List<Intent>) -> Boolean): Boolean {
-        val responder = app.responder
-        when (step) {
-            is Step.Launch -> {
-                val found = step.lookup?.let { lookup -> withTimeoutOrNull(LOOKUP_TIMEOUT_MS) { lookup() } }.orEmpty()
-                val started = withContext(Dispatchers.Main) { launch(found + step.intents) }
-                if (!started) {
-                    say(app.localized.getString(R.string.error_no_app), speak)
-                    return false
-                }
-                step.then?.let { then -> app.appScope.launch { then() } }
-                say(step.spoken ?: responder.forCommand(command, contact), speak)
-                return true
-            }
-            is Step.Done -> say(step.spoken ?: responder.forCommand(command, contact, torchOn = app.commands.isTorchOn), speak)
-            is Step.Remote -> return handle(step.run(), command, contact, speak, launch)
-            is Step.Failed -> say(step.message, speak)
-            // A routine can't wait for an answer: "remind me" without a time is skipped.
-            is Step.Ask -> Log.i(TAG, "Skipped a step that asks a question")
-        }
-        return false
+        // On the main thread, where the overlay runs its requests too.
+        return withContext(Dispatchers.Main) { app.executor.executeAndWait(command, contact, surface) }
     }
 
     private suspend fun contactFor(command: Command): Contact? {
@@ -123,25 +109,46 @@ class RoutineRunner(private val app: FastSearchApp) {
         return app.contacts.search(who).firstOrNull { it.number != null }
     }
 
-    /** Says [text] and waits until it has been said; shows it instead when replies aren't spoken. */
-    private suspend fun say(text: String?, speak: Boolean) {
-        if (text.isNullOrBlank()) return
-        withContext(Dispatchers.Main) {
-            if (!speak) {
-                Toast.makeText(app, text, Toast.LENGTH_LONG).show()
-                return@withContext
-            }
-            // A reply that gets interrupted never reports back: don't wait for it forever.
-            withTimeoutOrNull(SPEECH_BASE_MS + text.length * SPEECH_PER_CHAR_MS) {
-                suspendCancellableCoroutine { done -> app.speaker.speak(text) { if (done.isActive) done.resume(Unit) } }
+    /** Once the overlay has closed, an app opens from the background, in a task of its own. */
+    private fun startInBackground(intents: List<Intent>): Boolean =
+        intents.any { intent -> runCatching { app.startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
+}
+
+/**
+ * Where a routine's steps show. Replies are read out and waited for ([speaks]), or shown for a
+ * while instead; an app opens over the overlay while it's open and from the background once it
+ * has closed. Nothing else is shown and the overlay isn't closed after a step, and a step that
+ * asks a question is skipped: a routine can't wait for an answer ("remind me" without a time).
+ */
+internal class RoutineSurface(
+    private val overlay: () -> Surface?,
+    private val inBackground: (List<Intent>) -> Boolean,
+    private val speaks: Boolean,
+    private val speak: (String, () -> Unit) -> Unit,
+    private val showLong: (String) -> Unit,
+) : Surface {
+
+    override fun start(intents: List<Intent>): Boolean = overlay()?.start(intents) ?: inBackground(intents)
+
+    override fun say(text: String?, then: (() -> Unit)?) {
+        val done = then ?: {}
+        when {
+            text.isNullOrBlank() -> done()
+            speaks -> speak(text, done)
+            else -> {
+                showLong(text)
+                done()
             }
         }
     }
 
-    private companion object {
-        const val TAG = "Routine"
-        const val LOOKUP_TIMEOUT_MS = 3_000L
-        const val SPEECH_BASE_MS = 6_000L
-        const val SPEECH_PER_CHAR_MS = 110L
+    override fun show(text: String) = Unit
+
+    override fun ask(question: Step.Ask) {
+        Log.i(TAG, "Skipped a step that asks a question")
     }
+
+    override fun done() = Unit
 }
+
+private const val TAG = "Routine"
