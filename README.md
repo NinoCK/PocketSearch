@@ -8,7 +8,7 @@ the frosted search bar drops in, keyboard up and microphone already listening. S
 PocketSearch either searches (apps, contacts, maths, web) or **does what you asked and tells you
 so out loud**: sets alarms and timers, plays music on Spotify,
 reads the weather, answers "what is…" from Wikipedia, toggles the flashlight, controls volume and
-media, converts units, tells the time anywhere, and calls and texts people. In English and Greek.
+media, converts units, tells the time anywhere, and calls and texts people. In English.
 
 **No AI answers anything.** Requests are understood with deterministic rules on the device, and
 every reply is a fixed sentence template filled in with facts: "Splendid choice. Playing Iron
@@ -19,25 +19,25 @@ more.)
 
 ## What you can say
 
-| Area | English | Ελληνικά | How it runs |
-|---|---|---|---|
-| Music | `play iron maiden on spotify`, `put on lofi beats` | `παίξε Iron Maiden στο Spotify`, `βάλε μου λίγο Χατζιδάκι` | opens Spotify on the artist/song/album/saved playlist and presses play (optional helper), else `MEDIA_PLAY_FROM_SEARCH` |
-| Player | `pause`, `next song`, `what's playing`, `like this song`, `shuffle on`, `repeat this song` | `παύση`, `επόμενο τραγούδι`, `τι παίζει`, `μου αρέσει αυτό το τραγούδι`, `τυχαία αναπαραγωγή` | the active player's media session, or media keys |
-| Wikipedia | `what is a quasar`, `who was ada lovelace` | `τι είναι κβάζαρ`, `ποιος ήταν ο Καζαντζάκης` | Wikipedia in the assistant's language, then English |
-| Weather | `weather tomorrow in paris`, `will it rain tomorrow` | `τι καιρό θα κάνει αύριο στην Αθήνα`, `θα βρέξει;` | Open-Meteo (keyless), coarse location |
-| Alarms | `alarm 7am`, `wake me up in 30 minutes` | `ξυπνητήρι στις 7 και μισή`, `ξύπνα με σε 20 λεπτά` | `AlarmClock.ACTION_SET_ALARM` |
-| Timers | `timer 5 min`, `10 minute pasta timer` | `χρονόμετρο μιάμιση ώρα`, `χρονόμετρο 10 λεπτά για τα μακαρόνια` | `AlarmClock.ACTION_SET_TIMER` |
-| World clock | `time in tokyo` | `τι ώρα είναι στη Νέα Υόρκη` | `java.time`, offline |
-| Conversions | `5 km to miles` | `πόσα κιλά είναι 10 λίβρες`, `5 χλμ σε μίλια` | offline table |
-| Maths | `12*(3+4)` | `πόσο κάνει 12 επί 7` | offline calculator |
-| Device | `flashlight`, `volume 40%`, `mute` | `άναψε τον φακό`, `ένταση στο 40`, `σίγαση` | `CameraManager`, `AudioManager` |
-| People | `call mom`, `text alex saying on my way` | `πάρε τη μαμά`, `στείλε μήνυμα στον Γιώργο ότι έρχομαι` | dialer / SMS app, pre-filled |
-| Apps & places | `open spotify`, `navigate to the airport` | `άνοιξε το Viber`, `πήγαινέ με στο αεροδρόμιο` | launcher, `geo:` intent |
-| Switches | `turn on wifi`, `do not disturb` | `άνοιξε το wifi`, `μην ενοχλείτε` | Settings panels (see Limitations) |
+| Area | Say | How it runs |
+|---|---|---|
+| Music | `play iron maiden on spotify`, `put on lofi beats` | opens Spotify on the artist/song/album/saved playlist and presses play (optional helper), else `MEDIA_PLAY_FROM_SEARCH` |
+| Player | `pause`, `next song`, `what's playing`, `like this song`, `shuffle on`, `repeat this song` | the active player's media session, or media keys |
+| Wikipedia | `what is a quasar`, `who was ada lovelace` | Wikipedia in the assistant's language, then English |
+| Weather | `weather tomorrow in paris`, `will it rain tomorrow` | Open-Meteo (keyless), coarse location |
+| Alarms | `alarm 7am`, `wake me up in 30 minutes` | `AlarmClock.ACTION_SET_ALARM` |
+| Timers | `timer 5 min`, `10 minute pasta timer` | `AlarmClock.ACTION_SET_TIMER` |
+| World clock | `time in tokyo` | `java.time`, offline |
+| Conversions | `5 km to miles` | offline table |
+| Maths | `12*(3+4)` | offline calculator |
+| Device | `flashlight`, `volume 40%`, `mute` | `CameraManager`, `AudioManager` |
+| People | `call mom`, `text alex saying on my way` | dialer / SMS app, pre-filled |
+| Apps & places | `open spotify`, `navigate to the airport` | launcher, `geo:` intent |
+| Switches | `turn on wifi`, `do not disturb` | Settings panels (see Limitations) |
+| Name days | `who celebrates today`, `when is Eleni's name day` | the Greek name-day calendar, offline |
 
-Greek is matched without accents or case ("ξυπνητηρι" = "Ξυπνητήρι"), while names, songs and
-places keep their accents. An English sentence with a Greek name ("play Βασίλης Παπακωνσταντίνου
-on spotify") still works.
+Requests are understood in English. Names, songs and places keep their own spelling, and name days
+also accept a name written in Greek ("when is Ελένη's name day").
 
 ## Voice in, voice out
 
@@ -68,7 +68,7 @@ only, or never.
 "Play X on Spotify" always opens Spotify and starts the music:
 
 - **Artists, songs, albums** ("play iron maiden", "play fear of the dark by iron maiden", "play the
-  album powerslave", "παίξε τραγούδια του Μάλαμα"): the Spotify ID is looked up on Wikidata (open
+  album powerslave"): the Spotify ID is looked up on Wikidata (open
   data, no account or key; found IDs are kept on the phone) and Spotify opens that page.
 - **Pressing play**, two ways, since Spotify doesn't start a page opened by another app (the old
   `spotify:...:play` link suffix is ignored):
@@ -90,7 +90,7 @@ only, or never.
      settings* first.
 
   With neither, Spotify opens on the right page and you tap play.
-- **Your playlists** ("play my road trip playlist", "βάλε τη λίστα μου ταξίδι"): Spotify doesn't let
+- **Your playlists** ("play my road trip playlist"): Spotify doesn't let
   other apps list them without its Web API, so save the ones you want under *Settings › Spotify
   playlists* (Share › Copy link in Spotify, then Add playlist). "Play my liked songs" opens Liked Songs.
 - **Anything else**, or when the lookup is slow or offline: `MEDIA_PLAY_FROM_SEARCH` with what kind of
@@ -127,8 +127,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell cmd role add-role-holder android.app.role.ASSISTANT com.bestassistant.app
 ```
 
-`./gradlew testDebugUnitTest` runs the unit tests: the English and Greek command parsers
-(hundreds of phrases, including ones that must stay ordinary searches), the wake-phrase matcher,
+`./gradlew testDebugUnitTest` runs the unit tests: the command parser (hundreds of phrases,
+including ones that must stay ordinary searches), the wake-phrase matcher,
 the pitch detector and voice reshaping, the wake chirp and WAV reader, Wikipedia parsing,
 the calculator and the fuzzy matcher.
 
@@ -142,7 +142,6 @@ app/src/main/java/
 ├── com/bestassistant/
 │   ├── commands/       Pure Kotlin, unit-tested
 │   │   ├── CommandParser.kt        English: text -> Command (or null = ordinary search)
-│   │   ├── GreekCommandParser.kt   Greek: the same Commands, accent-insensitive
 │   │   ├── Command.kt              the command model, music apps
 │   │   ├── Spoken.kt               numbers, durations, clock times
 │   │   ├── UnitConverter.kt        offline unit conversion
@@ -200,9 +199,7 @@ app/src/main/java/
 
 - **Wi-Fi, Bluetooth, mobile data and airplane mode can't be toggled by a normal app** since
   Android 10. Those commands open the right panel instead; Shizuku/ADB is the natural next step.
-- The wake word's offline model is English, so the wake phrase must be English words. Greek
-  commands after it are recognised by the phone's recognizer, which needs Greek installed for
-  offline use.
+- The wake word's offline model is English, so the wake phrase must be English words.
 - The wake word costs some battery and keeps the mic indicator on while it listens.
 - Music needs the app installed and signed in. Without media control, each music app decides
   whether "search and play" starts playing or only shows results.

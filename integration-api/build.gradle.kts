@@ -26,6 +26,8 @@ android {
 }
 
 dependencies {
+    // The requests integrations find become PocketSearch's commands: the parser's types are part of this API.
+    api(project(":core"))
     api(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)
 }

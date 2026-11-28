@@ -33,6 +33,3 @@ interface MusicService {
  * page is the one started), and [media] is what the app's player can be asked to play, if anything.
  */
 data class MusicPage(val link: String, val name: String?, val media: String? = null)
-
-/** What a "play ..." request names; [ANY] when the user didn't say. [LIKED] is the user's liked songs. */
-enum class MusicKind { ANY, ARTIST, SONG, ALBUM, PLAYLIST, LIKED }

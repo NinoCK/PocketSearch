@@ -102,10 +102,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.bestassistant.listen.ListenState
 import com.fastsearch.R
 import com.fastsearch.assist.SearchUiState
 import com.fastsearch.assist.TopHit
+import com.fastsearch.fastSearch
 import com.fastsearch.ui.theme.Motion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -414,7 +416,8 @@ private fun ResultsPanel(
     onUserScroll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rows = remember(state) { buildRows(state) }
+    val skills = LocalContext.current.fastSearch.skills
+    val rows = remember(state) { buildRows(state, skills) }
     // Keep showing the last rows while the card animates away, instead of an empty card.
     var visibleRows by remember { mutableStateOf(rows) }
     if (rows.isNotEmpty()) visibleRows = rows

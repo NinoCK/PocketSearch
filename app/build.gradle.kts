@@ -17,6 +17,14 @@ kotlin {
     }
 }
 
+// `-Pgolden.update`: GoldenCorpusTest rewrites golden/commands.tsv from the parser instead of checking it.
+tasks.withType<Test>().configureEach {
+    val goldenUpdate = providers.gradleProperty("golden.update").map { it != "false" }.getOrElse(false)
+    systemProperty("golden.update", goldenUpdate)
+    // Rewriting the file is the point of that run, so it is never skipped as up to date or taken from the cache.
+    if (goldenUpdate) doNotTrackState("rewrites the golden corpus")
+}
+
 android {
     namespace = "com.fastsearch"
     compileSdk = 37
@@ -71,6 +79,11 @@ android {
     }
 }
 
+composeCompiler {
+    // Which types from :core are stable: Compose does not compile :core, so it cannot tell by itself.
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -79,6 +92,8 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(libs.vosk.android)
     implementation(libs.jna) { artifact { type = "aar" } }
+    // What it understands of a request: commands and the parser, in plain Kotlin.
+    implementation(project(":core"))
     // The integrations that come with PocketSearch, each a module of its own, and what they're written against.
     implementation(project(":integration-api"))
     implementation(project(":integrations:homeassistant"))

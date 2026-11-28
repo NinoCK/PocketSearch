@@ -106,6 +106,9 @@ import com.bestassistant.commands.VolumeChange
 import com.bestassistant.commands.WeatherDay
 import com.bestassistant.device.TimeText
 import com.bestassistant.namedays.NameDayCalendar
+import com.bestassistant.skills.media.defaultMusicApp
+import com.bestassistant.skills.namedays.nameDayWhen
+import com.bestassistant.skills.namedays.nameShown
 import com.bestassistant.speech.WeatherWords
 import com.bestassistant.weather.DayForecast
 import com.bestassistant.weather.Forecast
@@ -158,7 +161,7 @@ private fun describe(command: Command, contact: Contact?): CommandText {
             val turnOn = when (command.state) {
                 Switch.ON -> true
                 Switch.OFF -> false
-                Switch.TOGGLE -> !context.fastSearch.commands.isTorchOn
+                Switch.TOGGLE -> !context.fastSearch.torch.isOn
             }
             CommandText(
                 if (turnOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
@@ -186,7 +189,7 @@ private fun describe(command: Command, contact: Contact?): CommandText {
         is Command.PlayMusic -> CommandText(
             Icons.Rounded.LibraryMusic,
             stringResource(R.string.cmd_play_music, command.query.split(' ').joinToString(" ") { w -> w.replaceFirstChar(Char::titlecase) }),
-            command.app?.label ?: context.fastSearch.commands.defaultMusicApp()?.label ?: stringResource(R.string.cmd_music_app),
+            command.app?.label ?: context.defaultMusicApp()?.label ?: stringResource(R.string.cmd_music_app),
         )
         Command.NowPlaying, Command.LikeSong, is Command.Shuffle, is Command.Repeat -> {
             val media = context.fastSearch.media
@@ -521,19 +524,19 @@ private fun ClockRow(command: Command.Clock, highlighted: Boolean, topHitBounds:
 private fun NameDayRow(command: Command, highlighted: Boolean, topHitBounds: BoundsHolder, actions: SearchActions) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val responder = context.fastSearch.responder
+    val texts = context.fastSearch.texts
     val today = LocalDate.now()
     val (caption, value) = when (command) {
         is Command.NameDays -> {
-            val names = NameDayCalendar.on(command.date).joinToString(", ") { responder.nameShown(it.name) }
-            stringResource(R.string.nameday_card_day, responder.dayName(command.date, today, capital = false)) to
+            val names = NameDayCalendar.on(command.date).joinToString(", ") { nameShown(it.name) }
+            stringResource(R.string.nameday_card_day, texts.nameDayWhen(command.date, today, capital = false)) to
                 names.ifEmpty { stringResource(R.string.nameday_card_nobody) }
         }
         is Command.NameDay -> {
             val found = NameDayCalendar.find(command.name)
             val dates = found?.let { NameDayCalendar.next(it, today) }.orEmpty()
             val format = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault())
-            stringResource(R.string.nameday_card_name, found?.let { responder.nameShown(it.name) } ?: command.name) to
+            stringResource(R.string.nameday_card_name, found?.let { nameShown(it.name) } ?: command.name) to
                 if (dates.isEmpty()) stringResource(R.string.nameday_card_unknown) else dates.joinToString(" · ") { it.format(format) }
         }
         else -> return
