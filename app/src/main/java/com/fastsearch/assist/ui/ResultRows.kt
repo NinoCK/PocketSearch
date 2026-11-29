@@ -60,6 +60,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -444,8 +445,10 @@ private fun AppCell(
 @Composable
 fun AppIcon(entry: AppEntry, modifier: Modifier = Modifier) {
     val images = LocalImageSource.current
+    // Loaded again, themed or not, when the icons' style changes while the results are on screen.
+    val version by images.appIconVersion.collectAsState()
     FadingImage(
-        key = entry.key,
+        key = entry.key to version,
         cached = { images.cachedAppIcon(entry) },
         load = { images.appIcon(entry) },
         placeholder = {

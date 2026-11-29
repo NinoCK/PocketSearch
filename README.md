@@ -104,6 +104,17 @@ shuffle and repeat use the media session too, for Spotify and other players.
 Queueing, playing on another device or reading your library would need Spotify's Web API on top
 of the Client ID. That isn't built.
 
+## Themed icons
+
+*Settings › Appearance › Themed icons* (Android 13+) draws the app icons in the results in the
+theme's colours, the same way PocketLauncher does. **Apps that support it**: apps that ship a
+monochrome icon show it in the theme's on-primary-container colour on its primary container, and
+the others keep their own icon. **All apps**: every other app gets one too, a glyph made from its
+own icon (its logo against the icon's background, or its silhouette), or a two-tone version of the
+icon when it has no clear shape. Icons keep the phone's icon shape and follow the theme, wallpaper
+colours and dark mode included. They're drawn in the background and kept in memory like the
+other icons. Off by default.
+
 ## Build and install
 
 Requirements: JDK 17+ and the Android SDK (platform 37). The Gradle wrapper is included.
@@ -130,7 +141,7 @@ adb shell cmd role add-role-holder android.app.role.ASSISTANT com.bestassistant.
 `./gradlew testDebugUnitTest` runs the unit tests: the command parser (hundreds of phrases,
 including ones that must stay ordinary searches), the wake-phrase matcher,
 the pitch detector and voice reshaping, the wake chirp and WAV reader, Wikipedia parsing,
-the calculator and the fuzzy matcher.
+the calculator, the fuzzy matcher and the themed icons' glyph maths.
 
 The release APK is about 34 MB, almost all of it the offline wake word's native speech library
 for three CPU types (arm64, armv7, x86_64).

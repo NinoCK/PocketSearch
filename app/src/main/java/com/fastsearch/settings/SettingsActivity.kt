@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -60,6 +61,7 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.FormatPaint
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Palette
@@ -134,6 +136,7 @@ import com.fastsearch.data.SearchEngine
 import com.fastsearch.data.ThemeMode
 import com.fastsearch.data.UnitSystem
 import com.fastsearch.fastSearch
+import com.fastsearch.icons.ThemedIconMode
 import com.fastsearch.ui.theme.FastSearchTheme
 import com.fastsearch.ui.theme.isDarkTheme
 
@@ -685,6 +688,10 @@ private fun SettingsScreen(
                                 update { it.copy(blurBackground = on) }
                             }
                         }
+                        // Monochrome icon layers exist from Android 13, and themed icons with them.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            ThemedIconsChoice(settings.themedIcons) { mode -> update { it.copy(themedIcons = mode) } }
+                        }
                     }
                 }
 
@@ -940,6 +947,56 @@ private fun SwitchRow(
         supportingContent = { Text(stringResource(body)) },
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
     )
+}
+
+/**
+ * Themed icons: which apps' icons in the results take the theme's colours, with the same three choices as on
+ * PocketLauncher. Each choice says what it does.
+ */
+@Composable
+private fun ThemedIconsChoice(selected: ThemedIconMode, onSelect: (ThemedIconMode) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.FormatPaint, contentDescription = null, tint = colors.onSurfaceVariant)
+            Spacer(Modifier.width(16.dp))
+            Column {
+                Text(stringResource(R.string.pref_themed_icons_title), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(R.string.pref_themed_icons_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(Modifier.selectableGroup()) {
+            ThemedIconMode.entries.forEach { mode ->
+                val (label, summary) = when (mode) {
+                    ThemedIconMode.OFF -> R.string.themed_icons_off to null
+                    ThemedIconMode.SUPPORTED -> R.string.themed_icons_supported to R.string.themed_icons_supported_body
+                    ThemedIconMode.ALL -> R.string.themed_icons_all to R.string.themed_icons_all_body
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .selectable(selected = mode == selected, role = Role.RadioButton) { onSelect(mode) }
+                        .padding(vertical = 8.dp),
+                ) {
+                    RadioButton(selected = mode == selected, onClick = null)
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+                        if (summary != null) {
+                            Text(stringResource(summary), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

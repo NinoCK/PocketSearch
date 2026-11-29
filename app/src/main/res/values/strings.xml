@@ -388,6 +388,13 @@
     <string name="pref_dynamic_body">Match your device\'s Material You palette</string>
     <string name="pref_blur_title">Blur background</string>
     <string name="pref_blur_body">Frost whatever is behind the search panel</string>
+    <string name="pref_themed_icons_title">Themed icons</string>
+    <string name="pref_themed_icons_body">Draw app icons in the theme\'s colors</string>
+    <string name="themed_icons_off">Off</string>
+    <string name="themed_icons_supported">Apps that support it</string>
+    <string name="themed_icons_supported_body">Apps that offer a themed icon take the theme\'s colors; the others keep their own</string>
+    <string name="themed_icons_all">All apps</string>
+    <string name="themed_icons_all_body">Apps without a themed icon get one made from their own icon</string>
 
     <string name="section_privacy">Privacy</string>
     <string name="privacy_title">Your requests stay on the device</string>

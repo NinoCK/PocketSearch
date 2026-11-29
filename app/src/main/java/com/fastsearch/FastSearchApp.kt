@@ -162,7 +162,7 @@ class FastSearchApp : Application() {
         speaker = Speaker(this, preferences)
         responder = Responder { localized }
         wakeModel = WakeModel(this, appScope)
-        apps = AppRepository(this, appScope)
+        apps = AppRepository(this, appScope, preferences.settings)
         // Index apps right away so the first assistant invocation already has results.
         apps.refresh()
     }
@@ -177,6 +177,8 @@ class FastSearchApp : Application() {
         super.onConfigurationChanged(newConfig)
         // Android resets the default locale here; the phone's region may also have changed.
         applyLanguage()
+        // Dark mode or new wallpaper colours: themed icons take the theme's colours.
+        apps.restyle()
     }
 }
 

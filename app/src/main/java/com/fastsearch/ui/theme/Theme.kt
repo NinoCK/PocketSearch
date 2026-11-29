@@ -1,5 +1,6 @@
 package com.fastsearch.ui.theme
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
@@ -84,10 +85,24 @@ private val AppShapes = Shapes(
 )
 
 @Composable
-fun isDarkTheme(mode: ThemeMode): Boolean = when (mode) {
-    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+fun isDarkTheme(mode: ThemeMode): Boolean = mode.isDark(isSystemInDarkTheme())
+
+/** Whether this theme mode is dark, when the system's own night mode is [systemDark]. */
+fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
+    ThemeMode.SYSTEM -> systemDark
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
+}
+
+/**
+ * The colours PocketSearch's screens take: the wallpaper's (Android 12+) with [dynamicColor], otherwise the brand's.
+ * Not composable, so what is drawn outside a screen (themed app icons) takes the same colours.
+ */
+fun colorSchemeFor(context: Context, dark: Boolean, dynamicColor: Boolean): ColorScheme = when {
+    dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    dark -> DarkBrand
+    else -> LightBrand
 }
 
 @Composable
@@ -96,13 +111,7 @@ fun FastSearchTheme(
     dynamicColor: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
-    val colorScheme: ColorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        darkTheme -> DarkBrand
-        else -> LightBrand
-    }
+    val colorScheme = colorSchemeFor(LocalContext.current, darkTheme, dynamicColor)
     MaterialTheme(colorScheme = colorScheme, shapes = AppShapes, content = content)
 }
 
