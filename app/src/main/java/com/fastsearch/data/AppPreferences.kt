@@ -51,6 +51,8 @@ data class AppSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     /** Which apps' icons take the theme's colours (Android 13+), as on PocketLauncher. */
     val themedIcons: ThemedIconMode = ThemedIconMode.OFF,
+    /** The "Try asking" command examples under the results while nothing is typed. */
+    val commandHints: Boolean = true,
     val weather: Boolean = true,
     val units: UnitSystem = UnitSystem.AUTO,
     /** Run a spoken command as soon as it's recognised, instead of waiting for Enter. */
@@ -134,6 +136,7 @@ class AppPreferences(context: Context) {
             putString(KEY_ENGINE, next.engine.id)
             putString(KEY_THEME, next.theme.name)
             putString(KEY_THEMED_ICONS, next.themedIcons.name)
+            putBoolean(KEY_COMMAND_HINTS, next.commandHints)
             putBoolean(KEY_WEATHER, next.weather)
             putString(KEY_UNITS, next.units.name)
             putBoolean(KEY_RUN_SPOKEN, next.runSpokenCommands)
@@ -163,6 +166,7 @@ class AppPreferences(context: Context) {
             theme = runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, null)!!) }.getOrDefault(defaults.theme),
             themedIcons = runCatching { ThemedIconMode.valueOf(prefs.getString(KEY_THEMED_ICONS, null)!!) }
                 .getOrDefault(defaults.themedIcons),
+            commandHints = prefs.getBoolean(KEY_COMMAND_HINTS, defaults.commandHints),
             weather = prefs.getBoolean(KEY_WEATHER, defaults.weather),
             units = runCatching { UnitSystem.valueOf(prefs.getString(KEY_UNITS, null)!!) }.getOrDefault(defaults.units),
             runSpokenCommands = prefs.getBoolean(KEY_RUN_SPOKEN, defaults.runSpokenCommands),
@@ -191,6 +195,7 @@ class AppPreferences(context: Context) {
         const val KEY_ENGINE = "engine"
         const val KEY_THEME = "theme"
         const val KEY_THEMED_ICONS = "themed_icons"
+        const val KEY_COMMAND_HINTS = "command_hints"
         const val KEY_ASKED_CONTACTS = "asked_contacts"
         const val KEY_ASKED_LOCATION = "asked_location"
         const val KEY_WEATHER = "weather"

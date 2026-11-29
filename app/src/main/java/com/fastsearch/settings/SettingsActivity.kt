@@ -68,6 +68,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.Assistant
 import androidx.compose.material.icons.rounded.LocationOn
@@ -691,6 +692,9 @@ private fun SettingsScreen(
                         // Monochrome icon layers exist from Android 13, and themed icons with them.
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             ThemedIconsChoice(settings.themedIcons) { mode -> update { it.copy(themedIcons = mode) } }
+                        }
+                        SwitchRow(Icons.Rounded.TipsAndUpdates, R.string.pref_command_hints_title, R.string.pref_command_hints_body, settings.commandHints) { on ->
+                            update { it.copy(commandHints = on) }
                         }
                     }
                 }

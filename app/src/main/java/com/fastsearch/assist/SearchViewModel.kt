@@ -354,7 +354,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             definition = extras.cards.definition,
             agenda = extras.cards.agenda,
             calls = extras.cards.calls,
-            showExamples = l.query.isEmpty(),
+            showExamples = l.query.isEmpty() && st.commandHints,
             topHit = topHit(l, c, commandContact),
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchUiState())

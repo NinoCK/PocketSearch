@@ -395,6 +395,8 @@
     <string name="themed_icons_supported_body">Apps that offer a themed icon take the theme\'s colors; the others keep their own</string>
     <string name="themed_icons_all">All apps</string>
     <string name="themed_icons_all_body">Apps without a themed icon get one made from their own icon</string>
+    <string name="pref_command_hints_title">Show command hints</string>
+    <string name="pref_command_hints_body">List “Try asking” examples of what you can ask under the results</string>
 
     <string name="section_privacy">Privacy</string>
     <string name="privacy_title">Your requests stay on the device</string>

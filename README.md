@@ -39,6 +39,9 @@ more.)
 Requests are understood in English. Names, songs and places keep their own spelling, and name days
 also accept a name written in Greek ("when is Ελένη's name day").
 
+With nothing typed, the panel shows suggested apps and **Try asking**, examples of requests to tap.
+*Settings › Appearance › Show command hints* turns the examples off (on by default).
+
 ## Voice in, voice out
 
 **Listening.** The overlay opens with the keyboard up *and* the microphone listening (*Settings ›
