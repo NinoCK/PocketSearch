@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.bestassistant.speech.VoiceGender
 import com.fastsearch.R
+import com.fastsearch.icons.ThemedIconMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +49,8 @@ data class AppSettings(
     val dynamicColor: Boolean = true,
     val engine: SearchEngine = SearchEngine.DUCKDUCKGO,
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** Which apps' icons take the theme's colours (Android 13+), as on PocketLauncher. */
+    val themedIcons: ThemedIconMode = ThemedIconMode.OFF,
     val weather: Boolean = true,
     val units: UnitSystem = UnitSystem.AUTO,
     /** Run a spoken command as soon as it's recognised, instead of waiting for Enter. */
@@ -130,6 +133,7 @@ class AppPreferences(context: Context) {
             putBoolean(KEY_DYNAMIC, next.dynamicColor)
             putString(KEY_ENGINE, next.engine.id)
             putString(KEY_THEME, next.theme.name)
+            putString(KEY_THEMED_ICONS, next.themedIcons.name)
             putBoolean(KEY_WEATHER, next.weather)
             putString(KEY_UNITS, next.units.name)
             putBoolean(KEY_RUN_SPOKEN, next.runSpokenCommands)
@@ -157,6 +161,8 @@ class AppPreferences(context: Context) {
             dynamicColor = prefs.getBoolean(KEY_DYNAMIC, defaults.dynamicColor),
             engine = SearchEngine.fromId(prefs.getString(KEY_ENGINE, null)),
             theme = runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, null)!!) }.getOrDefault(defaults.theme),
+            themedIcons = runCatching { ThemedIconMode.valueOf(prefs.getString(KEY_THEMED_ICONS, null)!!) }
+                .getOrDefault(defaults.themedIcons),
             weather = prefs.getBoolean(KEY_WEATHER, defaults.weather),
             units = runCatching { UnitSystem.valueOf(prefs.getString(KEY_UNITS, null)!!) }.getOrDefault(defaults.units),
             runSpokenCommands = prefs.getBoolean(KEY_RUN_SPOKEN, defaults.runSpokenCommands),
@@ -184,6 +190,7 @@ class AppPreferences(context: Context) {
         const val KEY_DYNAMIC = "dynamic_color"
         const val KEY_ENGINE = "engine"
         const val KEY_THEME = "theme"
+        const val KEY_THEMED_ICONS = "themed_icons"
         const val KEY_ASKED_CONTACTS = "asked_contacts"
         const val KEY_ASKED_LOCATION = "asked_location"
         const val KEY_WEATHER = "weather"

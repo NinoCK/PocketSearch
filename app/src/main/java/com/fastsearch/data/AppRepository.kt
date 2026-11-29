@@ -7,8 +7,11 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,14 +24,23 @@ import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.toDrawable
+import com.fastsearch.icons.ThemedIconRenderer
+import com.fastsearch.icons.ThemedIconStyle
 import com.fastsearch.search.SearchKey
+import com.fastsearch.ui.theme.colorSchemeFor
+import com.fastsearch.ui.theme.isDark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -52,10 +64,15 @@ data class AppEntry(
 /**
  * Index of launchable activities across all of the user's profiles, kept fresh through
  * [LauncherApps.Callback], with an icon cache sized for instant result rendering.
+ *
+ * Icons are drawn off the main thread, in the theme's colours when the [settings] turn themed icons on (Android 13+,
+ * [ThemedIconRenderer]). When what they are drawn in changes (that setting, the theme), the cache is emptied and
+ * [iconVersion] moves on.
  */
 class AppRepository(
     private val context: Context,
     private val scope: CoroutineScope,
+    private val settings: StateFlow<AppSettings>,
 ) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
@@ -73,6 +90,16 @@ class AppRepository(
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
+    private val renderer = ThemedIconRenderer()
+    private val styleLock = Any()
+
+    /** The style [icons] are drawn in; null until first worked out. Guarded by [styleLock]. */
+    private var style: ThemedIconStyle? = null
+    private val styleVersion = MutableStateFlow(0)
+
+    /** Moves on each time icons start being drawn in a new style (themed icons, the theme's colours): shown icons load again. */
+    val iconVersion: StateFlow<Int> = styleVersion.asStateFlow()
+
     private val callback = object : LauncherApps.Callback() {
         override fun onPackageRemoved(packageName: String, user: UserHandle) = invalidate(packageName)
         override fun onPackageAdded(packageName: String, user: UserHandle) = invalidate(packageName)
@@ -86,6 +113,10 @@ class AppRepository(
 
     init {
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        // Themed icons follow their setting and the theme their colours come from.
+        scope.launch {
+            settings.map { Triple(it.themedIcons, it.theme, it.dynamicColor) }.distinctUntilChanged().collect { restyle() }
+        }
     }
 
     fun refresh() {
@@ -139,6 +170,37 @@ class AppRepository(
         }
     }
 
+    /**
+     * Works out again the style icons are drawn in, after a setting or the configuration changed (dark mode, new
+     * wallpaper colours); when it is a new one, every icon is drawn again, those on screen first as they ask.
+     */
+    fun restyle() {
+        scope.launch(Dispatchers.IO) {
+            val changed = synchronized(styleLock) {
+                val was = style
+                val next = resolveStyle()
+                style = next
+                (was != null && was != next).also { if (it) icons.evictAll() }
+            }
+            if (changed) {
+                styleVersion.update { it + 1 }
+                loadMutex.withLock { prewarmIcons(state.value) }
+            }
+        }
+    }
+
+    private fun currentStyle(): ThemedIconStyle = synchronized(styleLock) { style ?: resolveStyle().also { style = it } }
+
+    /** The style the settings and the configuration call for now, in the colours PocketSearch's screens have. */
+    private fun resolveStyle(): ThemedIconStyle {
+        val now = settings.value
+        return ThemedIconStyle.of(now.themedIcons, Build.VERSION.SDK_INT) {
+            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            val scheme = colorSchemeFor(context, now.theme.isDark(night), now.dynamicColor)
+            scheme.primaryContainer.toArgb() to scheme.onPrimaryContainer.toArgb()
+        }
+    }
+
     fun cachedIcon(key: String): ImageBitmap? = icons.get(key)
 
     suspend fun icon(entry: AppEntry): ImageBitmap? =
@@ -146,9 +208,22 @@ class AppRepository(
 
     private fun loadIconBlocking(entry: AppEntry): ImageBitmap? {
         val info = synchronized(activityInfo) { activityInfo[entry.key] } ?: return null
-        return runCatching {
-            info.getBadgedIcon(density).toBitmap(iconSizePx, iconSizePx).asImageBitmap()
-        }.getOrNull()?.also { icons.put(entry.key, it) }
+        val style = currentStyle()
+        val icon = runCatching {
+            drawIcon(info, entry.user, style).toBitmap(iconSizePx, iconSizePx).asImageBitmap()
+        }.getOrNull() ?: return null
+        // One drawn in a style that has changed since is shown to whoever asked, but never kept.
+        synchronized(styleLock) { if (this.style == style) icons.put(entry.key, icon) }
+        return icon
+    }
+
+    /** The app's icon as the results show it: in the theme's colours when [style] themes it, badged for a work profile. */
+    private fun drawIcon(info: LauncherActivityInfo, user: UserHandle, style: ThemedIconStyle): Drawable {
+        if (!style.isOn || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return info.getBadgedIcon(density)
+        // What getBadgedIcon does, with the themed icon in between.
+        val icon = info.getIcon(density)
+        val themed = renderer.render(icon, style, iconSizePx)?.toDrawable(context.resources)
+        return context.packageManager.getUserBadgedIcon(themed ?: icon, user)
     }
 
     fun launch(entry: AppEntry, sourceBounds: Rect?, options: Bundle?): Boolean = runCatching {

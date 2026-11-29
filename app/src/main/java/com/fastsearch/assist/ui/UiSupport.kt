@@ -15,6 +15,7 @@ import com.bestassistant.commands.Command
 import com.fastsearch.FastSearchApp
 import com.fastsearch.data.AppEntry
 import com.fastsearch.data.Contact
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
 
 /** Everything the overlay can do; implemented by the voice session, over the activity, which owns launching. */
@@ -42,6 +43,10 @@ interface SearchActions {
 interface ImageSource {
     fun cachedAppIcon(entry: AppEntry): ImageBitmap?
     suspend fun appIcon(entry: AppEntry): ImageBitmap?
+
+    /** Moves on when app icons start being drawn in a new style (themed icons, the theme's colours). */
+    val appIconVersion: StateFlow<Int>
+
     fun cachedPhoto(uri: Uri): ImageBitmap?
     suspend fun photo(uri: Uri): ImageBitmap?
     fun cachedWebImage(url: String): ImageBitmap?
@@ -54,6 +59,7 @@ val LocalImageSource = staticCompositionLocalOf<ImageSource> { error("ImageSourc
 class AppImageSource(private val app: FastSearchApp) : ImageSource {
     override fun cachedAppIcon(entry: AppEntry) = app.apps.cachedIcon(entry.key)
     override suspend fun appIcon(entry: AppEntry) = app.apps.icon(entry)
+    override val appIconVersion get() = app.apps.iconVersion
     override fun cachedPhoto(uri: Uri) = app.contacts.cachedPhoto(uri)
     override suspend fun photo(uri: Uri) = app.contacts.photo(uri)
     override fun cachedWebImage(url: String) = app.web.cachedImage(url)
