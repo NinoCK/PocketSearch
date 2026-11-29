@@ -3,7 +3,7 @@
     <!-- How the integration shows in PocketSearch's settings -->
     <string name="spotify_name">Spotify</string>
     <string name="spotify_description">Starts the artist, album, song or playlist you ask for in Spotify, and your own playlists by name.</string>
-    <string name="section_press">Pressing play</string>
+    <string name="section_press">Starting music</string>
 
     <string name="section_playlists">Spotify playlists</string>
     <string name="playlists_intro">Say “play my road trip playlist”, or just “play road trip”. To add one, open it in Spotify, tap Share → Copy link, then Add playlist here. Albums, artists and songs work too.</string>
@@ -20,8 +20,8 @@
     <string name="press_service_description">After you ask PocketSearch to play an artist, album, song or playlist on Spotify, this taps the play button on the page Spotify opens, once. It only acts in Spotify, only for a few seconds after you ask, and reads nothing else.</string>
     <string name="step_press_title">Press play in Spotify</string>
     <string name="step_press_body">Spotify opens what you ask for but won\'t start it for other apps. This lets PocketSearch tap its play button once, right after you ask; it only works inside Spotify. In the list, pick “PocketSearch: press play in Spotify”. If the switch is greyed out: App info › ⋮ › Allow restricted settings.</string>
-    <string name="section_spotify">Spotify connection</string>
-    <string name="spotify_connect_intro">Optional. With your own Spotify Client ID, PocketSearch starts the music in Spotify by itself, through Spotify\'s official connection. Registering is free, but Spotify requires the account that registers to have Premium.</string>
+    <string name="section_spotify">Spotify\'s official connection (advanced)</string>
+    <string name="spotify_connect_intro">Optional. With a Spotify Client ID of your own, PocketSearch starts the music through Spotify\'s App Remote, which keeps working when Spotify hides its play button from Press play above (as Spotify 9.2 does). Registering is free, but Spotify requires the account that registers to have Premium, and only lets the accounts added in its dashboard use it. After saving changes in the dashboard, give Spotify a few minutes before tapping Connect.</string>
     <string name="spotify_step1">1. Open the Spotify developer dashboard, log in, and create an app. Under “Which API/SDKs are you planning to use?”, tick Android.</string>
     <string name="spotify_open_dashboard">Open the dashboard</string>
     <string name="spotify_step2">2. Add the redirect URI below under Redirect URIs, and the package name and SHA1 fingerprint under Android packages.</string>
@@ -43,6 +43,7 @@
     <string name="spotify_status_timeout">Spotify didn\'t answer. Open the Spotify app, make sure you\'re logged in, then tap Connect again.</string>
     <string name="spotify_status_refused">Spotify said no: %1$s. Check that the dashboard has exactly this redirect URI, package name and fingerprint.</string>
     <string name="summary_spotify_connected">Connected</string>
-    <string name="summary_spotify_off">Not connected · playlists</string>
+    <string name="summary_spotify_ready">Ready</string>
+    <string name="summary_spotify_off">Opens pages · turn on Press play</string>
     <string name="summary_spotify_unfinished">Setup not finished</string>
 </resources>

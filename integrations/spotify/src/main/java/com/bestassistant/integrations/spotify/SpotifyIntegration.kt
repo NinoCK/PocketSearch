@@ -40,7 +40,8 @@ class SpotifyIntegration(private val host: IntegrationHost) : Integration, Music
         s(
             when (status) {
                 SpotifyRemote.Status.Connected -> R.string.summary_spotify_connected
-                SpotifyRemote.Status.NotSetUp -> R.string.summary_spotify_off
+                SpotifyRemote.Status.NotSetUp ->
+                    if (SpotifyPress.isEnabled(context)) R.string.summary_spotify_ready else R.string.summary_spotify_off
                 else -> R.string.summary_spotify_unfinished
             },
         )
@@ -98,10 +99,36 @@ class SpotifyIntegration(private val host: IntegrationHost) : Integration, Music
     // region Settings
 
     /**
-     * The user's own Spotify Client ID, with everything they need to register it in Spotify's
-     * dashboard; their saved playlists; and the optional helper that presses play.
+     * The helper that presses play, the usual way music starts; the user's saved playlists; and,
+     * for those who want Spotify's official connection instead, their own Client ID with
+     * everything they need to register it in Spotify's dashboard.
      */
     override fun settings(): List<Setting> = buildList {
+        add(Setting.Section(s(R.string.section_press)))
+        add(
+            Setting.Permission(
+                title = s(R.string.step_press_title),
+                body = s(R.string.step_press_body),
+                allowed = { SpotifyPress.isEnabled(context) },
+                open = SpotifyPress::settingsIntent,
+            ),
+        )
+
+        add(Setting.Section(s(R.string.section_playlists)))
+        add(
+            Setting.Entries(
+                intro = s(R.string.playlists_intro),
+                add = s(R.string.playlists_add),
+                items = playlists.all.map { saved -> saved.map { Entry(it.name, s(kindLabel(it.link)), it) } },
+                value = s(R.string.playlist_link_label),
+                valueHint = s(R.string.playlist_link_hint),
+                name = s(R.string.playlist_name_label),
+                parse = SpotifyLinks::find,
+                save = { name, link -> playlists.add(name, link) },
+                remove = { entry -> (entry.key as? SavedPlaylist)?.let(playlists::remove) },
+            ),
+        )
+
         add(Setting.Section(s(R.string.section_spotify)))
         add(Setting.Note(s(R.string.spotify_connect_intro)))
         add(Setting.Note(s(R.string.spotify_step1)))
@@ -133,31 +160,6 @@ class SpotifyIntegration(private val host: IntegrationHost) : Integration, Music
             ),
         )
         add(Setting.Status(remote.status.map(::report)))
-
-        add(Setting.Section(s(R.string.section_playlists)))
-        add(
-            Setting.Entries(
-                intro = s(R.string.playlists_intro),
-                add = s(R.string.playlists_add),
-                items = playlists.all.map { saved -> saved.map { Entry(it.name, s(kindLabel(it.link)), it) } },
-                value = s(R.string.playlist_link_label),
-                valueHint = s(R.string.playlist_link_hint),
-                name = s(R.string.playlist_name_label),
-                parse = SpotifyLinks::find,
-                save = { name, link -> playlists.add(name, link) },
-                remove = { entry -> (entry.key as? SavedPlaylist)?.let(playlists::remove) },
-            ),
-        )
-
-        add(Setting.Section(s(R.string.section_press)))
-        add(
-            Setting.Permission(
-                title = s(R.string.step_press_title),
-                body = s(R.string.step_press_body),
-                allowed = { SpotifyPress.isEnabled(context) },
-                open = SpotifyPress::settingsIntent,
-            ),
-        )
     }
 
     private fun report(status: SpotifyRemote.Status): Report? = when (status) {

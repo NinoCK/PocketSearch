@@ -73,24 +73,31 @@ only, or never.
 - **Artists, songs, albums** ("play iron maiden", "play fear of the dark by iron maiden", "play the
   album powerslave"): the Spotify ID is looked up on Wikidata (open
   data, no account or key; found IDs are kept on the phone) and Spotify opens that page.
-- **Pressing play**, two ways, since Spotify doesn't start a page opened by another app (the old
-  `spotify:...:play` link suffix is ignored):
-  1. **Spotify connection** (recommended): each user adds *their own* Client ID under *Settings ›
-     Spotify connection*, and the app starts the page through Spotify's official App Remote SDK
-     (`app/libs/spotify-app-remote-release-0.8.0.aar`). *Connect* first asks for the user's OK with
-     Spotify's sign-in library (`spotify-auth-release-2.1.0.aar`) from the settings screen: App
-     Remote's own "allow" screen is opened from Spotify's background service, which recent Android
-     versions block, and the connection then never answers. The settings screen walks through it:
-     create a free app at developer.spotify.com/dashboard (tick Android), add the redirect URI
-     `bestassistant://spotify-callback`, the package name `com.bestassistant.app` and the APK's
-     SHA1 fingerprint (all shown with copy buttons), paste the Client ID, tap Connect and allow it
-     in Spotify. Since Feb 2026 Spotify requires the registering account to have Premium and
-     allows up to 5 users per Client ID, which is why every user brings their own.
-  2. **Press play in Spotify** (fallback): an accessibility helper limited to Spotify's windows.
-     For up to 10 seconds after a request it finds the page's play button (not the mini player)
-     and taps it once, unless the page already shows Pause, waiting until the page shows the
-     requested name. On Android 13+ a sideloaded app needs *App info › ⋮ › Allow restricted
-     settings* first.
+- **Pressing play**, since Spotify doesn't start a page opened by another app (the old
+  `spotify:...:play` link suffix is ignored, and so is a `playFromUri` or `playFromSearch` sent to
+  Spotify's media session by an ordinary app: tested on Spotify 2026-11, delivered and ignored).
+  No Client ID ships with the app, so it works the same for everyone:
+  1. **Press play in Spotify** (the usual way, *Settings › Spotify › Starting music*): an
+     accessibility helper limited to Spotify's windows. For up to 10 seconds after a request it
+     finds the page's play button (not the mini player) and taps it once, unless the page already
+     shows Pause, waiting until the page shows the requested name. On Android 13+ a sideloaded app
+     needs *App info › ⋮ › Allow restricted settings* first. On Google Play an accessibility
+     service used this way needs Play's accessibility declaration and review.
+     **Broken by Spotify 9.2.2 (Nov 2026):** its play and shuffle buttons (and the mini player's)
+     no longer appear in the accessibility tree, so the helper finds nothing to press.
+  2. **Spotify's official connection** (advanced): a user who wants Spotify's App Remote SDK
+     (`app/libs/spotify-app-remote-release-0.8.0.aar`) instead adds *their own* Client ID. *Connect*
+     first asks for the user's OK with Spotify's sign-in library (`spotify-auth-release-2.1.0.aar`)
+     from the settings screen: App Remote's own "allow" screen is opened from Spotify's background
+     service, which recent Android versions block, and the connection then never answers. The
+     settings screen walks through it: create a free app at developer.spotify.com/dashboard (tick
+     Android), add the redirect URI `bestassistant://spotify-callback`, the package name
+     `com.bestassistant.app` and the APK's SHA1 fingerprint (all shown with copy buttons), paste
+     the Client ID, tap Connect and allow it in Spotify. Since Feb 2026 Spotify requires the
+     registering account to have Premium and allows up to 5 users per Client ID, which is why no
+     Client ID ships with the app. When set up, it's used before the helper. Dashboard changes take
+     a few minutes to reach Spotify: until then *Connect* fails with
+     `AUTHENTICATION_SERVICE_UNAVAILABLE`, which is also what a wrong fingerprint gives.
 
   With neither, Spotify opens on the right page and you tap play.
 - **Your playlists** ("play my road trip playlist"): Spotify doesn't let
