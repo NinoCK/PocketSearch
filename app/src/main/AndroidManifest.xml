@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- DuckDuckGo suggestions and instant answers; Open-Meteo weather -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Optional, requested at runtime: contact search, "call mom" -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
