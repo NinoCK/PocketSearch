@@ -154,6 +154,12 @@ class SettingsActivity : ComponentActivity() {
         WakeControl.sync(this)
     }
 
+    override fun onStop() {
+        super.onStop()
+        // A voice being previewed stops when the settings are left.
+        if (!isChangingConfigurations) fastSearch.speaker.stop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

@@ -136,6 +136,8 @@ fun SearchScreen(
     listen: ListenState,
     onQueryChange: (String) -> Unit,
     onRevealProgress: (Float) -> Unit,
+    /** The user closed the overlay (back, or a tap outside), before it animates away. */
+    onLeave: () -> Unit,
     onDismissed: () -> Unit,
     onSubmit: (TopHit, androidx.compose.ui.geometry.Rect?) -> Unit,
     actions: SearchActions,
@@ -179,6 +181,7 @@ fun SearchScreen(
         }
     }
     val currentDismiss by rememberUpdatedState(::dismiss)
+    val currentLeave by rememberUpdatedState(onLeave)
     LaunchedEffect(dismissSignal) { if (dismissSignal > 0) currentDismiss() }
 
     PredictiveBackHandler(enabled = !dismissing) { progress ->
@@ -187,6 +190,7 @@ fun SearchScreen(
                 backEdge = event.swipeEdge
                 backProgress = Motion.EmphasizedDecelerate.transform(event.progress)
             }
+            onLeave()
             dismiss()
         } catch (e: CancellationException) {
             scope.launch { animate(backProgress, 0f, animationSpec = spring()) { value, _ -> backProgress = value } }
@@ -212,7 +216,12 @@ fun SearchScreen(
                 .fillMaxSize()
                 .graphicsLayer { alpha = reveal.value.coerceIn(0f, 1f) * (1f - 0.4f * backProgress) }
                 .background(scrimColor.copy(alpha = scrimAlpha))
-                .pointerInput(Unit) { detectTapGestures { currentDismiss() } },
+                .pointerInput(Unit) {
+                    detectTapGestures {
+                        currentLeave()
+                        currentDismiss()
+                    }
+                },
         )
 
         Column(

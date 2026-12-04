@@ -52,8 +52,8 @@ data class VoiceOption(
 /**
  * Reads replies aloud with the phone's own text-to-speech engine.
  *
- * Lives as long as the process, so a reply keeps playing after the overlay closes. Picks a voice
- * that's installed on the device (never one that streams from a server), and briefly ducks
+ * Lives as long as the process, so the confirmation of a request that closes the overlay itself
+ * ("Timer set") is still heard; the overlay stops it when the user leaves. Picks a voice that's installed on the device (never one that streams from a server), and briefly ducks
  * other audio while it talks.
  *
  * Engines don't say which voices are male or female, so each voice's pitch is measured once
@@ -218,6 +218,8 @@ class Speaker(private val context: Context, private val preferences: AppPreferen
             engineLock.withLock {
                 apply(engine, voice, pitch, rate)
                 val id = "reply-${counter.getAndIncrement()}"
+                // Stopped while the voice was being chosen: the engine has nothing to stop yet.
+                coroutineContext.ensureActive()
                 afterReply = then?.let { id to it }
                 engine.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id)
             }

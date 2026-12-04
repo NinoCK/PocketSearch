@@ -286,6 +286,19 @@ class CommandExecutorTest {
     }
 
     @Test
+    fun silencedRoutineGoesOnWithoutAWord() {
+        val surface = RoutineSurface({ null }, { true }, speaks = true, speak = { _, _ -> }, showLong = { error("shown") })
+        var said = 0
+        surface.say("A long answer") { said++ }
+        assertEquals(0, said)
+        // The reply being said is cut off, and counts as said; the next one isn't started.
+        surface.silence()
+        assertEquals(1, said)
+        surface.say("Another") { said++ }
+        assertEquals(2, said)
+    }
+
+    @Test
     fun routineStepsDontConfirmOrClose() = runBlocking {
         val routine = RoutineRun()
         executor(Step.Done("Torch on", spoken = "The torch is on.")).executeAndWait(command, null, routine.surface)

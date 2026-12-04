@@ -29,6 +29,7 @@ import kotlin.coroutines.coroutineContext
 class RoutineRunner(private val app: FastSearchApp, private val parse: (String) -> Command?) {
 
     private var job: Job? = null
+    private var surface: RoutineSurface? = null
 
     val isRunning: Boolean get() = job?.isActive == true
 
@@ -47,6 +48,7 @@ class RoutineRunner(private val app: FastSearchApp, private val parse: (String) 
             speak = { text, then -> app.speaker.speak(text, then) },
             showLong = { text -> Toast.makeText(app, text, Toast.LENGTH_LONG).show() },
         )
+        this.surface = surface
         job = app.appScope.launch {
             var opened = false
             var finished = false
@@ -75,6 +77,12 @@ class RoutineRunner(private val app: FastSearchApp, private val parse: (String) 
     fun cancel() {
         job?.cancel()
         job = null
+        surface = null
+    }
+
+    /** The user left: the steps that remain still run, without a word. */
+    fun silence() {
+        surface?.silence()
     }
 
     /** Runs one step; true when it opened an app. */
@@ -130,13 +138,32 @@ internal class RoutineSurface(
     private val showLong: (String) -> Unit,
 ) : Surface {
 
+    private var silenced = false
+
+    /** What waits for the reply being said. */
+    private var saying: (() -> Unit)? = null
+
+    /** Says nothing from now on; a reply cut off counts as said, so the next step doesn't wait for it. */
+    fun silence() {
+        silenced = true
+        val waiting = saying
+        saying = null
+        waiting?.invoke()
+    }
+
     override fun start(intents: List<Intent>): Boolean = overlay()?.start(intents) ?: inBackground(intents)
 
     override fun say(text: String?, then: (() -> Unit)?) {
         val done = then ?: {}
         when {
-            text.isNullOrBlank() -> done()
-            speaks -> speak(text, done)
+            text.isNullOrBlank() || silenced -> done()
+            speaks -> {
+                saying = done
+                speak(text) {
+                    saying = null
+                    done()
+                }
+            }
             else -> {
                 showLong(text)
                 done()

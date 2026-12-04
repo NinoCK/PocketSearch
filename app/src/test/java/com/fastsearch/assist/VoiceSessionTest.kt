@@ -99,6 +99,10 @@ class VoiceSessionTest {
         }
 
         override fun hush() = Unit
+        var quieted = 0
+        override fun quiet() {
+            quieted++
+        }
         override fun pauseMusic() = Unit
         override fun resumeMusic() {
             musicResumed++
@@ -208,6 +212,21 @@ class VoiceSessionTest {
         session(overlay, assistant).run(remind, null, null)
         assistant.speaking.forEach { it() }
         assertEquals(1, overlay.recognizerStarts)
+    }
+
+    @Test
+    fun leavingStopsTalkingAndListening() = runBlocking {
+        val assistant = FakeAssistant(this)
+        val remind = Command.Remind("call mom", null)
+        assistant.steps[remind] = Step.Ask("When should I remind you?") { null }
+        val overlay = FakeOverlay()
+        val session = session(overlay, assistant)
+        session.run(remind, null, null)
+        session.left()
+        assertEquals(1, assistant.quieted)
+        // The question it was asking isn't waited for either.
+        assistant.speaking.forEach { it() }
+        assertEquals(0, overlay.recognizerStarts)
     }
 
     @Test

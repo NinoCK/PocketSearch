@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.speech.SpeechRecognizer
 import android.view.HapticFeedbackConstants
@@ -86,6 +87,9 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
 
     /** True while another activity is open for a result; stops the overlay finishing itself. */
     private var awaitingResult = false
+
+    /** True once a request or a tap opened another app over the overlay: what's said about it goes on. */
+    private var openedApp = false
 
     private var listen by mutableStateOf<ListenState>(ListenState.Idle)
 
@@ -188,6 +192,7 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
                         listen = listen,
                         onQueryChange = viewModel::onQueryChange,
                         onRevealProgress = ::onRevealProgress,
+                        onLeave = voiceSession::left,
                         onDismissed = ::finishSilently,
                         onSubmit = { hit, bounds -> voiceSession.perform(hit, bounds) },
                         actions = voiceSession,
@@ -205,17 +210,28 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
         setIntent(intent)
         applyIntent(intent)
         session++
+        openedApp = false
         WakeControl.overlayOpen.value = true
         listenOnOpen(intent)
     }
 
     override fun onResume() {
         super.onResume()
+        openedApp = false
         viewModel.refreshPermissions()
+    }
+
+    /** Home or recents: stop talking straight away. Also called when an app is opened from here, which isn't leaving. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!openedApp && !awaitingResult) voiceSession.left()
     }
 
     override fun onStop() {
         super.onStop()
+        // Covered by something else. A screen that timed out isn't: an answer may still be listened to.
+        val screenOn = getSystemService(PowerManager::class.java).isInteractive
+        if (!isChangingConfigurations && !awaitingResult && !isFinishing && !openedApp && screenOn) voiceSession.left()
         // An assistant shouldn't linger in the background: once something covers it, it's done.
         if (!isChangingConfigurations && !awaitingResult && !isFinishing) finishSilently()
     }
@@ -377,7 +393,7 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
     override fun startFirst(intents: List<Intent>, bounds: ComposeRect?): Boolean {
         for (intent in intents) {
             try {
-                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), window.decorView.scaleUpFrom(bounds))
+                open(intent, bounds)
                 return true
             } catch (_: ActivityNotFoundException) {
                 // try the next, more generic screen
@@ -388,16 +404,21 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
         return false
     }
 
+    private fun open(intent: Intent, bounds: ComposeRect?) {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), window.decorView.scaleUpFrom(bounds))
+        openedApp = true
+    }
+
     override fun openApp(entry: AppEntry, bounds: ComposeRect?) {
         haptic()
         viewModel.recordLaunch(entry)
-        if (!fastSearch.apps.launch(entry, window.decorView.onScreen(bounds), window.decorView.scaleUpFrom(bounds))) {
-            toast(R.string.error_launch)
-        }
+        openedApp = fastSearch.apps.launch(entry, window.decorView.onScreen(bounds), window.decorView.scaleUpFrom(bounds))
+        if (!openedApp) toast(R.string.error_launch)
     }
 
     override fun openAppInfo(entry: AppEntry, bounds: ComposeRect?) {
-        if (!fastSearch.apps.openAppInfo(entry, window.decorView.onScreen(bounds))) toast(R.string.error_launch)
+        openedApp = fastSearch.apps.openAppInfo(entry, window.decorView.onScreen(bounds))
+        if (!openedApp) toast(R.string.error_launch)
     }
 
     override fun copyText(text: String) {
@@ -413,7 +434,7 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
     override fun start(intent: Intent, bounds: ComposeRect?) {
         haptic()
         try {
-            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), window.decorView.scaleUpFrom(bounds))
+            open(intent, bounds)
         } catch (_: ActivityNotFoundException) {
             toast(R.string.error_no_app)
         } catch (_: SecurityException) {

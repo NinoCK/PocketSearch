@@ -109,6 +109,9 @@ class VoiceSession(
 
         /** Stops what's being said, and a routine still running: the user is about to ask for something else. */
         fun hush()
+
+        /** Stops what's being said; a routine still running carries on silently. */
+        fun quiet()
         fun pauseMusic()
         fun resumeMusic()
 
@@ -161,6 +164,14 @@ class VoiceSession(
     /** Reads [text] aloud if the user's speech setting allows it for this request; [then] runs after it either way. */
     fun say(text: String?, then: (() -> Unit)? = null) {
         if (text != null && speaks) assistant.speak(text, then) else then?.invoke()
+    }
+
+    /** The user closed the overlay or went somewhere else: nobody is listening any more. */
+    fun left() {
+        pendingAnswer = null
+        pendingSpoken = null
+        question.value = null
+        assistant.quiet()
     }
 
     /** The overlay is gone; a new one (after a rotation) gets a session of its own. */
@@ -218,7 +229,7 @@ class VoiceSession(
                 pendingSpoken = null
                 if (enabled) {
                     say(assistant.forApp(hit.entry.label))
-                    launchApp(hit.entry, null)
+                    overlay.openApp(hit.entry, null)
                 }
             }
             // Right after a cold start (the wake word) the app list may still be loading.
@@ -272,30 +283,47 @@ class VoiceSession(
     // What the screen's buttons do.
 
     override fun runCommand(command: Command, contact: Contact?, bounds: Rect?) = run(command, contact, bounds)
-    override fun launchApp(entry: AppEntry, bounds: Rect?) = overlay.openApp(entry, bounds)
-    override fun appInfo(entry: AppEntry, bounds: Rect?) = overlay.openAppInfo(entry, bounds)
-    override fun uninstall(entry: AppEntry) = overlay.start(assistant.uninstallIntent(entry), null)
-    override fun openContact(contact: Contact, bounds: Rect?) = overlay.start(Intent(Intent.ACTION_VIEW, contact.lookupUri), bounds)
+    // Going somewhere else by hand leaves PocketSearch: an answer still being read out stops.
+    override fun launchApp(entry: AppEntry, bounds: Rect?) {
+        left()
+        overlay.openApp(entry, bounds)
+    }
+
+    override fun appInfo(entry: AppEntry, bounds: Rect?) {
+        left()
+        overlay.openAppInfo(entry, bounds)
+    }
+
+    override fun uninstall(entry: AppEntry) = leaveFor(assistant.uninstallIntent(entry), null)
+    override fun openContact(contact: Contact, bounds: Rect?) = leaveFor(Intent(Intent.ACTION_VIEW, contact.lookupUri), bounds)
+
+    private fun leaveFor(intent: Intent, bounds: Rect?) {
+        left()
+        overlay.start(intent, bounds)
+    }
 
     override fun call(contact: Contact, bounds: Rect?) {
         val number = contact.number ?: return
-        overlay.start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)), bounds)
+        leaveFor(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)), bounds)
     }
 
     override fun message(contact: Contact, bounds: Rect?) {
         val number = contact.number ?: return
-        overlay.start(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)), bounds)
+        leaveFor(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)), bounds)
     }
 
     override fun copy(text: String) = overlay.copyText(text)
 
     override fun openUrl(url: String, bounds: Rect?) =
-        overlay.start(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE), bounds)
+        leaveFor(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE), bounds)
 
     override fun webSearch(query: String, bounds: Rect?) = openUrl(assistant.settings.engine.searchUrl(query), bounds)
     override fun requestContactsPermission() = overlay.requestContactsPermission()
     override fun requestLocationPermission() = overlay.requestLocationPermission()
-    override fun openSettings() = overlay.openSettings()
+    override fun openSettings() {
+        left()
+        overlay.openSettings()
+    }
 
     /** Runs [command]; first asks for what it needs (once: after that the command says what's missing itself). */
     fun run(command: Command, contact: Contact?, bounds: Rect?, askFirst: Boolean = true) {
@@ -543,6 +571,10 @@ class AppAssistant(
     override fun speak(text: String, then: (() -> Unit)?) = app.speaker.speak(text, then)
     override fun hush() {
         app.routineRunner.cancel()
+        app.speaker.stop()
+    }
+    override fun quiet() {
+        app.routineRunner.silence()
         app.speaker.stop()
     }
     override fun pauseMusic() = music.pause()
