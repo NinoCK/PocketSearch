@@ -10,7 +10,7 @@
 pocket	SEARCH
 please	SEARCH
 thanks	SEARCH
-Set alarm 21:45.	SetAlarm(hour=21, minute=45, label=null)
+Set alarm 21:45.	SetAlarm(hour=21, minute=45, label=null, days=[], once=false)
 TIMER 5 MIN	SetTimer(seconds=300, label=null)
 please, set a timer for 5 minutes, thank you	SetTimer(seconds=300, label=null)
 could you please just turn on the flashlight for me	Flashlight(state=ON)
@@ -187,28 +187,28 @@ timer 25 hours	SEARCH
 set the timer to 5 minutes	SetTimer(seconds=300, label=null)
 
 # Alarms
-set an alarm for 7:30 am	SetAlarm(hour=7, minute=30, label=null)
-alarm 7:30pm	SetAlarm(hour=19, minute=30, label=null)
-wake me up at 6am	SetAlarm(hour=6, minute=0, label=null)
-alarm 07:00	SetAlarm(hour=7, minute=0, label=null)
-alarm 0730	SetAlarm(hour=7, minute=30, label=null)
-alarm at noon	SetAlarm(hour=12, minute=0, label=null)
-alarm midnight	SetAlarm(hour=0, minute=0, label=null)
-alarm for half past 7 am	SetAlarm(hour=7, minute=30, label=null)
-alarm at quarter to 8 in the morning	SetAlarm(hour=7, minute=45, label=null)
-hey, could you wake me up at six tomorrow morning please?	SetAlarm(hour=6, minute=0, label=null)
-alarm 7	SetAlarm(hour=19, minute=0, label=null)
-alarm 9	SetAlarm(hour=9, minute=0, label=null)
-alarm 7 in the morning	SetAlarm(hour=7, minute=0, label=null)
-alarm 9 tonight	SetAlarm(hour=21, minute=0, label=null)
-alarm in 30 minutes	SetAlarm(hour=8, minute=45, label=null)
-wake me up in 8 hours	SetAlarm(hour=16, minute=15, label=null)
-alarm 6am gym	SetAlarm(hour=6, minute=0, label=gym)
-set an alarm for 6am called gym	SetAlarm(hour=6, minute=0, label=gym)
-set an alarm for 7 am	SetAlarm(hour=7, minute=0, label=null)
-set an alarm for 7am	SetAlarm(hour=7, minute=0, label=null)
-alarm 7am	SetAlarm(hour=7, minute=0, label=null)
-wake me up in 30 minutes	SetAlarm(hour=8, minute=45, label=null)
+set an alarm for 7:30 am	SetAlarm(hour=7, minute=30, label=null, days=[], once=false)
+alarm 7:30pm	SetAlarm(hour=19, minute=30, label=null, days=[], once=false)
+wake me up at 6am	SetAlarm(hour=6, minute=0, label=null, days=[], once=false)
+alarm 07:00	SetAlarm(hour=7, minute=0, label=null, days=[], once=false)
+alarm 0730	SetAlarm(hour=7, minute=30, label=null, days=[], once=false)
+alarm at noon	SetAlarm(hour=12, minute=0, label=null, days=[], once=false)
+alarm midnight	SetAlarm(hour=0, minute=0, label=null, days=[], once=false)
+alarm for half past 7 am	SetAlarm(hour=7, minute=30, label=null, days=[], once=false)
+alarm at quarter to 8 in the morning	SetAlarm(hour=7, minute=45, label=null, days=[], once=false)
+hey, could you wake me up at six tomorrow morning please?	SetAlarm(hour=6, minute=0, label=null, days=[], once=false)
+alarm 7	SetAlarm(hour=19, minute=0, label=null, days=[], once=false)
+alarm 9	SetAlarm(hour=9, minute=0, label=null, days=[], once=false)
+alarm 7 in the morning	SetAlarm(hour=7, minute=0, label=null, days=[], once=false)
+alarm 9 tonight	SetAlarm(hour=21, minute=0, label=null, days=[], once=false)
+alarm in 30 minutes	SetAlarm(hour=8, minute=45, label=null, days=[], once=false)
+wake me up in 8 hours	SetAlarm(hour=16, minute=15, label=null, days=[], once=false)
+alarm 6am gym	SetAlarm(hour=6, minute=0, label=gym, days=[], once=false)
+set an alarm for 6am called gym	SetAlarm(hour=6, minute=0, label=gym, days=[], once=false)
+set an alarm for 7 am	SetAlarm(hour=7, minute=0, label=null, days=[], once=false)
+set an alarm for 7am	SetAlarm(hour=7, minute=0, label=null, days=[], once=false)
+alarm 7am	SetAlarm(hour=7, minute=0, label=null, days=[], once=false)
+wake me up in 30 minutes	SetAlarm(hour=8, minute=45, label=null, days=[], once=false)
 alarms	ShowAlarms
 show my alarms	ShowAlarms
 alarm clock	SEARCH
@@ -960,27 +960,27 @@ start the stopwatch	OpenApp(name=stopwatch)
 let me know in 10 minutes	SEARCH
 tell me when 10 minutes are up	SEARCH
 # · alarms
-wake me at 7	SetAlarm(hour=19, minute=0, label=null)
-wake me up at 7 tomorrow	SetAlarm(hour=7, minute=0, label=null)
-wake me up tomorrow at 7	SetAlarm(hour=7, minute=0, label=null)
-wake me up at half past six	SetAlarm(hour=18, minute=30, label=null)
-wake me up at quarter past seven	SetAlarm(hour=19, minute=15, label=null)
-wake me up at a quarter past seven	SetAlarm(hour=19, minute=15, label=null)
-wake me up in half an hour	SetAlarm(hour=8, minute=45, label=null)
-wake me in an hour	SetAlarm(hour=9, minute=15, label=null)
-wake me up at seven thirty	SetAlarm(hour=19, minute=30, label=null)
-wake me up at seven thirty am	SetAlarm(hour=7, minute=30, label=null)
-wake me up at seven fifteen	SetAlarm(hour=19, minute=15, label=null)
-set an alarm for six forty five	SetAlarm(hour=18, minute=45, label=null)
-set an alarm for seven o'clock	SetAlarm(hour=19, minute=0, label=null)
-set alarm for 8 in the evening	SetAlarm(hour=20, minute=0, label=null)
-set an alarm for twenty to eight	SetAlarm(hour=19, minute=40, label=null)
-set an alarm for ten to seven	SetAlarm(hour=18, minute=50, label=null)
+wake me at 7	SetAlarm(hour=19, minute=0, label=null, days=[], once=false)
+wake me up at 7 tomorrow	SetAlarm(hour=7, minute=0, label=null, days=[], once=false)
+wake me up tomorrow at 7	SetAlarm(hour=7, minute=0, label=null, days=[], once=false)
+wake me up at half past six	SetAlarm(hour=18, minute=30, label=null, days=[], once=false)
+wake me up at quarter past seven	SetAlarm(hour=19, minute=15, label=null, days=[], once=false)
+wake me up at a quarter past seven	SetAlarm(hour=19, minute=15, label=null, days=[], once=false)
+wake me up in half an hour	SetAlarm(hour=8, minute=45, label=null, days=[], once=false)
+wake me in an hour	SetAlarm(hour=9, minute=15, label=null, days=[], once=false)
+wake me up at seven thirty	SetAlarm(hour=19, minute=30, label=null, days=[], once=false)
+wake me up at seven thirty am	SetAlarm(hour=7, minute=30, label=null, days=[], once=false)
+wake me up at seven fifteen	SetAlarm(hour=19, minute=15, label=null, days=[], once=false)
+set an alarm for six forty five	SetAlarm(hour=18, minute=45, label=null, days=[], once=false)
+set an alarm for seven o'clock	SetAlarm(hour=19, minute=0, label=null, days=[], once=false)
+set alarm for 8 in the evening	SetAlarm(hour=20, minute=0, label=null, days=[], once=false)
+set an alarm for twenty to eight	SetAlarm(hour=19, minute=40, label=null, days=[], once=false)
+set an alarm for ten to seven	SetAlarm(hour=18, minute=50, label=null, days=[], once=false)
 set an alarm	ShowAlarms
-set my alarm for 7	SetAlarm(hour=19, minute=0, label=null)
-set an alarm every day at 7	SetAlarm(hour=19, minute=0, label=every day)
-set an alarm for 7 on weekdays	SetAlarm(hour=19, minute=0, label=weekdays)
-set an alarm for monday at 7	SetAlarm(hour=19, minute=0, label=monday)
+set my alarm for 7	SetAlarm(hour=19, minute=0, label=null, days=[], once=false)
+set an alarm every day at 7	SetAlarm(hour=7, minute=0, label=null, days=[MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY], once=false)
+set an alarm for 7 on weekdays	SetAlarm(hour=7, minute=0, label=null, days=[MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY], once=false)
+set an alarm for monday at 7	SetAlarm(hour=7, minute=0, label=null, days=[MONDAY], once=true)
 what time is my alarm	ShowAlarms
 when is my next alarm	ShowAlarms
 what alarms do i have	ShowAlarms
@@ -1800,10 +1800,10 @@ two more minutes	SnoozeAlarm(minutes=2)
 any alarms	ShowAlarms
 new alarm	ShowAlarms
 set alarm	ShowAlarms
-set alarm 7	SetAlarm(hour=19, minute=0, label=null)
-set an alarm for tomorrow at 7	SetAlarm(hour=7, minute=0, label=null)
-set an alarm for tomorrow at 3	SetAlarm(hour=15, minute=0, label=null)
-set an alarm for 8 pm tomorrow	SetAlarm(hour=20, minute=0, label=null)
+set alarm 7	SetAlarm(hour=19, minute=0, label=null, days=[], once=false)
+set an alarm for tomorrow at 7	SetAlarm(hour=7, minute=0, label=null, days=[], once=false)
+set an alarm for tomorrow at 3	SetAlarm(hour=15, minute=0, label=null, days=[SUNDAY], once=true)
+set an alarm for 8 pm tomorrow	SetAlarm(hour=20, minute=0, label=null, days=[SUNDAY], once=true)
 wake me up tomorrow	SEARCH
 what alarm clock	SEARCH
 reset the timer on my oven	SEARCH
@@ -1863,3 +1863,17 @@ c to f	SEARCH
 f to c	SEARCH
 b to c	SEARCH
 m to s	SEARCH
+# · alarms on days
+set an alarm for 6:30 on weekdays	SetAlarm(hour=6, minute=30, label=null, days=[MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY], once=false)
+wake me up every morning at 7	SetAlarm(hour=7, minute=0, label=null, days=[MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY], once=false)
+wake me up monday to friday at 7	SetAlarm(hour=7, minute=0, label=null, days=[MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY], once=false)
+alarm at 10 on weekends	SetAlarm(hour=10, minute=0, label=null, days=[SATURDAY, SUNDAY], once=false)
+alarm every tuesday and thursday at 6 pm	SetAlarm(hour=18, minute=0, label=null, days=[TUESDAY, THURSDAY], once=false)
+set a daily alarm for 8	SetAlarm(hour=8, minute=0, label=null, days=[MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY], once=false)
+set an alarm for monday morning at 7	SetAlarm(hour=7, minute=0, label=null, days=[MONDAY], once=true)
+set an alarm for friday night at 10	SetAlarm(hour=22, minute=0, label=null, days=[FRIDAY], once=true)
+set an alarm for the day after tomorrow at 6	SetAlarm(hour=6, minute=0, label=null, days=[MONDAY], once=true)
+cancel my monday 7am alarm	DismissAlarm(target=At(hour=7, minute=0, pm=false))
+set an alarm for 6 pm called sunday roast	SetAlarm(hour=18, minute=0, label=sunday roast, days=[], once=false)
+monday alarm	SEARCH
+every day	SEARCH

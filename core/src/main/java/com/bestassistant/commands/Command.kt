@@ -1,6 +1,7 @@
 package com.bestassistant.commands
 
 import com.bestassistant.integration.Request
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -11,7 +12,24 @@ import java.time.ZoneId
  */
 sealed interface Command {
 
-    data class SetAlarm(val hour: Int, val minute: Int, val label: String? = null) : Command
+    /**
+     * [days]: the days of the week it rings on, every week; none for once, the next time it's that
+     * time. [once]: asked for one day only, which clock apps can't do without repeating it.
+     */
+    data class SetAlarm(
+        val hour: Int,
+        val minute: Int,
+        val label: String? = null,
+        val days: Set<DayOfWeek> = emptySet(),
+        val once: Boolean = false,
+    ) : Command {
+
+        /** When it first rings, set at [now]. */
+        fun next(now: LocalDateTime): LocalDateTime {
+            val today = now.toLocalDate().atTime(hour, minute)
+            return (0L..7L).map(today::plusDays).first { it.isAfter(now) && (days.isEmpty() || it.dayOfWeek in days) }
+        }
+    }
     data object ShowAlarms : Command
 
     data class SetTimer(val seconds: Int, val label: String? = null) : Command

@@ -6,6 +6,7 @@ import com.bestassistant.commands.Spoken
 import com.bestassistant.commands.match.Words.leftover
 import com.bestassistant.commands.match.Words.words
 import com.bestassistant.commands.route.Matcher
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** The clock app: timers, alarms, and stopping, snoozing or cancelling them. */
@@ -66,19 +67,21 @@ object ClockMatchers {
             "(?: (?:do i have|have i got|are))?(?: (?:set|on))?(?: for (?:today|tomorrow))?$",
     )
 
-    /** "Wake me up tomorrow at 7" is in the morning, even when 7 in the evening comes first. */
+    /** "Wake me up on monday at 7" is in the morning, whatever time it is now; at 3, in the afternoon. */
     private val morningHours = 4..11
     private val relativeAlarm = Regex("^.*\\bin (.+)$")
     private val morning = Regex("\\b(?:in the morning|tomorrow morning|this morning|morning)\\b")
     private val evening = Regex("\\b(?:in the evening|this evening|tonight|in the afternoon|this afternoon|at night|evening|afternoon)\\b")
     private val alarmFillers = setOf(
         "set", "an", "a", "the", "my", "new", "alarm", "for", "at", "to", "wake", "me", "up", "get", "tomorrow",
-        "today", "called", "named", "labeled", "labelled", "label", "on", "create", "make", "add", "please", "and",
+        "today", "called", "named", "labeled", "labelled", "label", "on", "create", "make", "add", "please", "and", "repeat", "repeating",
     )
 
-    private fun alarm(text: String, now: LocalDateTime): Command? {
-        if (showAlarms.matches(text)) return Command.ShowAlarms
-        if (!alarmWord.containsMatchIn(text)) return null
+    private fun alarm(said: String, now: LocalDateTime): Command? {
+        if (showAlarms.matches(said)) return Command.ShowAlarms
+        if (!alarmWord.containsMatchIn(said)) return null
+        val on = AlarmDays.find(said, now.toLocalDate())
+        val text = on?.rest ?: said
 
         // "wake me up in 8 hours", "alarm in 20 minutes"
         relativeAlarm.matchEntire(text)?.let { m ->
@@ -93,7 +96,6 @@ object ClockMatchers {
             evening.containsMatchIn(text) -> Spoken.Meridiem.PM
             else -> null
         }
-        val tomorrow = "tomorrow" in words(text)
         val stripped = text.replace(morning, " ").replace(evening, " ").replace(Words.spaces, " ").trim()
         val words = words(stripped)
         for (length in minOf(words.size, 5) downTo 1) {
@@ -104,13 +106,15 @@ object ClockMatchers {
                 val label = leftover(rest, alarmFillers)
                 val withHint = if (time.meridiem == null && meridiemHint != null && time.hour in 1..12) {
                     time.copy(meridiem = meridiemHint)
-                } else if (time.meridiem == null && tomorrow && time.hour in morningHours) {
-                    time.copy(meridiem = Spoken.Meridiem.AM)
+                } else if (time.meridiem == null && on != null && time.hour in 1..12) {
+                    time.copy(meridiem = if (time.hour in morningHours) Spoken.Meridiem.AM else Spoken.Meridiem.PM)
                 } else {
                     time
                 }
                 val resolved = withHint.resolve(now.toLocalTime())
-                return Command.SetAlarm(resolved.hour, resolved.minute, label)
+                val once = Command.SetAlarm(resolved.hour, resolved.minute, label)
+                // Clock apps set an alarm for a day by repeating it every week, so only when it wouldn't ring then anyway.
+                return if (on == null || !on.repeats && once.next(now).dayOfWeek in on.days) once else once.copy(days = on.days, once = !on.repeats)
             }
         }
         return null
@@ -156,6 +160,7 @@ object ClockMatchers {
             rest.isEmpty() -> if (verb in ringingVerbs) AlarmTarget.Ringing else AlarmTarget.Next
             else -> {
                 val time = Spoken.clock(rest.joinToString(" "))
+                    ?: AlarmDays.find(rest.joinToString(" "), LocalDate.MIN.plusYears(1))?.let { Spoken.clock(it.rest) }
                 when {
                     time == null -> AlarmTarget.Labeled(rest.joinToString(" "))
                     time.meridiem == null && meridiem != null && time.hour in 1..12 -> {

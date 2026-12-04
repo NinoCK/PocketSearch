@@ -188,6 +188,13 @@
     -->
     <string name="say_alarm">Affirmative. Your alarm is set for %1$s, which is %2$s from now.</string>
     <string name="say_alarm_label">Affirmative. Your %2$s alarm is set for %1$s, which is %3$s from now.</string>
+    <string name="say_alarm_days">Affirmative. Your alarm is set for %1$s.</string>
+    <string name="say_alarm_days_label">Affirmative. Your %2$s alarm is set for %1$s.</string>
+    <string name="say_alarm_repeats">It repeats weekly until you turn it off.</string>
+    <string name="alarm_every_day">%1$s every day</string>
+    <string name="alarm_weekdays">%1$s on weekdays</string>
+    <string name="alarm_weekends">%1$s on weekends</string>
+    <string name="alarm_every">%1$s every %2$s</string>
     <string name="say_show_alarms">Here are your alarms.</string>
     <string name="say_timer">Timer engaged: %1$s, counting down now.</string>
     <string name="say_timer_label">Your %2$s timer is set for %1$s. Counting down now.</string>

@@ -7,6 +7,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -62,6 +63,41 @@ class CommandParserTest {
         assertEquals(Command.SetAlarm(16, 15), alarm("wake me up in 8 hours"))
         assertEquals(Command.SetAlarm(6, 0, "gym"), alarm("alarm 6am gym"))
         assertEquals(Command.SetAlarm(6, 0, "gym"), alarm("set an alarm for 6am called gym"))
+    }
+
+    private fun days(vararg days: DayOfWeek) = days.toSet()
+
+    @Test
+    fun alarmsOnDays() {
+        // Saturday, 08:15.
+        val workweek = days(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+        assertEquals(Command.SetAlarm(7, 0, days = days(DayOfWeek.MONDAY), once = true), alarm("set an alarm for monday at 7"))
+        assertEquals(Command.SetAlarm(7, 0, days = days(DayOfWeek.MONDAY)), alarm("wake me up every monday at 7"))
+        assertEquals(Command.SetAlarm(7, 0, days = DayOfWeek.entries.toSet()), alarm("set an alarm every day at 7"))
+        assertEquals(Command.SetAlarm(7, 0, days = DayOfWeek.entries.toSet()), alarm("wake me up every morning at 7"))
+        assertEquals(Command.SetAlarm(22, 0, days = DayOfWeek.entries.toSet()), alarm("set an alarm every night at 10"))
+        assertEquals(Command.SetAlarm(6, 30, days = workweek), alarm("set an alarm for 6:30 on weekdays"))
+        assertEquals(Command.SetAlarm(6, 30, days = workweek), alarm("wake me up at 6:30 monday to friday"))
+        assertEquals(Command.SetAlarm(10, 0, days = days(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)), alarm("alarm at 10 on weekends"))
+        assertEquals(
+            Command.SetAlarm(18, 0, "gym", days(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY)),
+            alarm("set an alarm for 6 pm every tuesday and thursday called gym"),
+        )
+        assertEquals(Command.SetAlarm(18, 0, "sunday roast"), alarm("set an alarm for 6 pm called sunday roast"))
+        // It would ring then anyway: once is enough.
+        assertEquals(Command.SetAlarm(7, 0), alarm("wake me up tomorrow at 7"))
+        assertEquals(Command.SetAlarm(7, 0), alarm("set an alarm for sunday at 7"))
+        assertEquals(Command.SetAlarm(21, 0), alarm("set an alarm for saturday at 9 pm"))
+        // Not today at 20:00.
+        assertEquals(Command.SetAlarm(20, 0, days = days(DayOfWeek.SUNDAY), once = true), alarm("set an alarm for 8 pm tomorrow"))
+    }
+
+    @Test
+    fun alarmsRingNext() {
+        val monday = Command.SetAlarm(7, 0, days = days(DayOfWeek.MONDAY))
+        assertEquals(LocalDateTime.of(2026, 10, 19, 7, 0), monday.next(morning))
+        assertEquals(LocalDateTime.of(2026, 10, 26, 7, 0), monday.next(LocalDateTime.of(2026, 10, 19, 7, 0)))
+        assertEquals(LocalDateTime.of(2026, 10, 18, 7, 0), Command.SetAlarm(7, 0).next(morning))
     }
 
     @Test

@@ -3,11 +3,15 @@ package com.bestassistant.skills.clock
 import com.bestassistant.commands.AlarmTarget
 import com.bestassistant.commands.Command
 import com.bestassistant.skills.SkillHost
+import com.bestassistant.skills.Texts
 import com.bestassistant.skills.duration
+import com.bestassistant.skills.list
 import com.bestassistant.skills.spokenDuration
 import com.fastsearch.R
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.format.TextStyle
 import java.util.Locale
 
 /**
@@ -18,12 +22,17 @@ class ClockWords(private val host: SkillHost, private val now: () -> LocalDateTi
 
     private fun s(id: Int, vararg args: Any): String = host.texts.get(id, *args)
 
-    fun alarmSet(c: Command.SetAlarm): String = s(R.string.done_alarm, host.phoneClock(c.hour, c.minute))
+    fun alarmSet(c: Command.SetAlarm): String = s(R.string.done_alarm, host.texts.withDays(host.phoneClock(c.hour, c.minute), c))
 
     fun alarmReply(c: Command.SetAlarm): String {
         val time = host.texts.clock(c.hour, c.minute)
-        val until = untilAlarm(c.hour, c.minute)
         val label = c.label
+        if (c.days.isNotEmpty()) {
+            val rings = host.texts.withDays(time, c)
+            val set = if (label != null) s(R.string.say_alarm_days_label, rings, label) else s(R.string.say_alarm_days, rings)
+            return if (c.once) "$set ${s(R.string.say_alarm_repeats)}" else set
+        }
+        val until = untilAlarm(c)
         return if (label != null) s(R.string.say_alarm_label, time, label, until) else s(R.string.say_alarm, time, until)
     }
 
@@ -65,13 +74,24 @@ class ClockWords(private val host: SkillHost, private val now: () -> LocalDateTi
 
     fun stopTimerReply(): String = s(R.string.say_timer_stopped)
 
-    /** How long until the alarm rings: today if that time is still to come, else tomorrow. */
-    private fun untilAlarm(hour: Int, minute: Int): String {
+    /** How long until the alarm rings. */
+    private fun untilAlarm(c: Command.SetAlarm): String {
         val now = now()
-        var at = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-        if (!at.isAfter(now)) at = at.plusDays(1)
-        val minutes = Duration.between(now, at).toMinutes().toInt().coerceAtLeast(1)
+        val minutes = Duration.between(now, c.next(now)).toMinutes().toInt().coerceAtLeast(1)
         return host.texts.spokenDuration(minutes * 60)
+    }
+}
+
+/** "7:00 every Monday", "7:00 on weekdays"; only [time] for an alarm that rings once. */
+fun Texts.withDays(time: String, alarm: Command.SetAlarm): String {
+    val days = alarm.days.sorted()
+    val weekend = days.count { it >= DayOfWeek.SATURDAY }
+    return when {
+        days.isEmpty() -> time
+        days.size == 7 -> get(R.string.alarm_every_day, time)
+        days.size == 5 && weekend == 0 -> get(R.string.alarm_weekdays, time)
+        days.size == 2 && weekend == 2 -> get(R.string.alarm_weekends, time)
+        else -> get(R.string.alarm_every, time, list(days.map { it.getDisplayName(TextStyle.FULL, locale) }))
     }
 }
 

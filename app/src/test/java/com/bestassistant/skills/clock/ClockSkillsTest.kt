@@ -9,6 +9,7 @@ import com.bestassistant.skills.assertSearches
 import com.bestassistant.skills.replyTo
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.DayOfWeek
 
 class ClockSkillsTest {
 
@@ -57,6 +58,16 @@ class ClockSkillsTest {
         // At 08:15, 7:30 is tomorrow morning.
         assertEquals("Affirmative. Your alarm is set for 7:30, which is 23 hours and 15 minutes from now.", reply(Command.SetAlarm(7, 30)))
         assertEquals("Affirmative. Your gym alarm is set for 9:00, which is 45 minutes from now.", reply(Command.SetAlarm(9, 0, "gym")))
+        assertEquals("Affirmative. Your alarm is set for 7:00 every Monday.", reply(Command.SetAlarm(7, 0, days = setOf(DayOfWeek.MONDAY))))
+        assertEquals(
+            "Affirmative. Your gym alarm is set for 7:00 every Tuesday and Thursday.",
+            reply(Command.SetAlarm(7, 0, "gym", setOf(DayOfWeek.THURSDAY, DayOfWeek.TUESDAY))),
+        )
+        assertEquals("Affirmative. Your alarm is set for 7:00 every day.", reply(Command.SetAlarm(7, 0, days = DayOfWeek.entries.toSet())))
+        assertEquals(
+            "Affirmative. Your alarm is set for 7:00 every Monday. It repeats weekly until you turn it off.",
+            reply(Command.SetAlarm(7, 0, days = setOf(DayOfWeek.MONDAY), once = true)),
+        )
         assertEquals("Here are your alarms.", reply(Command.ShowAlarms))
         assertEquals("Timer engaged: 1 hour and 30 minutes, counting down now.", reply(Command.SetTimer(5400)))
         assertEquals("Your pasta timer is set for 10 minutes. Counting down now.", reply(Command.SetTimer(600, "pasta")))
@@ -76,6 +87,7 @@ class ClockSkillsTest {
     fun confirmations() {
         val words = clock.words
         assertEquals("Alarm set for 7:30", words.alarmSet(Command.SetAlarm(7, 30)))
+        assertEquals("Alarm set for 7:30 on weekdays", words.alarmSet(Command.SetAlarm(7, 30, days = DayOfWeek.entries.take(5).toSet())))
         assertEquals("Timer set for 1 h 30 min", words.timerSet(Command.SetTimer(5400)))
         // As said ("7:00") when the user didn't say which; else on the phone's clock.
         assertEquals("7:00", alarmTime(AlarmTarget.At(7, 0, null)) { _, _ -> "never asked" })

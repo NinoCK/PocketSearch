@@ -112,6 +112,8 @@ import com.bestassistant.skills.namedays.nameShown
 import com.bestassistant.speech.WeatherWords
 import com.bestassistant.weather.DayForecast
 import com.bestassistant.weather.Forecast
+import com.bestassistant.skills.ResourceTexts
+import com.bestassistant.skills.clock.withDays
 import com.fastsearch.R
 import com.fastsearch.assist.WeatherUi
 import com.fastsearch.assist.WikiUi
@@ -140,12 +142,10 @@ private fun describe(command: Command, contact: Contact?): CommandText {
     return when (command) {
         is Command.SetAlarm -> {
             val now = LocalDateTime.now()
-            var at = now.withHour(command.hour).withMinute(command.minute).withSecond(0).withNano(0)
-            if (!at.isAfter(now)) at = at.plusDays(1)
-            val minutes = Duration.between(now, at).toMinutes().toInt().coerceAtLeast(1)
+            val minutes = Duration.between(now, command.next(now)).toMinutes().toInt().coerceAtLeast(1)
             CommandText(
                 Icons.Rounded.Alarm,
-                stringResource(R.string.cmd_alarm, TimeText.clock(context, command.hour, command.minute)),
+                stringResource(R.string.cmd_alarm, ResourceTexts { context }.withDays(TimeText.clock(context, command.hour, command.minute), command)),
                 listOfNotNull(command.label?.replaceFirstChar(Char::titlecase), stringResource(R.string.cmd_alarm_in, TimeText.duration(context, minutes * 60)))
                     .joinToString(" · "),
             )

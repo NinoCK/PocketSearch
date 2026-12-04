@@ -25,7 +25,7 @@ more.)
 | Player | `pause`, `next song`, `what's playing`, `like this song`, `shuffle on`, `repeat this song` | the active player's media session, or media keys |
 | Wikipedia | `what is a quasar`, `who was ada lovelace` | Wikipedia in the assistant's language, then English |
 | Weather | `weather tomorrow in paris`, `will it rain tomorrow` | Open-Meteo (keyless), coarse location |
-| Alarms | `alarm 7am`, `wake me up in 30 minutes` | `AlarmClock.ACTION_SET_ALARM` |
+| Alarms | `alarm 7am`, `wake me up in 30 minutes`, `alarm at 7 on weekdays` | `AlarmClock.ACTION_SET_ALARM` |
 | Timers | `timer 5 min`, `10 minute pasta timer` | `AlarmClock.ACTION_SET_TIMER` |
 | World clock | `time in tokyo` | `java.time`, offline |
 | Conversions | `5 km to miles`, `inches to centimeters`, `5 foot 10 in cm` | offline table |

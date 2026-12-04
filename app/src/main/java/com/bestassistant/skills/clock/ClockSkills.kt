@@ -9,6 +9,7 @@ import com.bestassistant.integration.Step
 import com.bestassistant.skills.Skill
 import com.bestassistant.skills.SkillHost
 import com.bestassistant.skills.skillOf
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 
 /**
@@ -68,7 +69,8 @@ class ClockSkills(host: SkillHost, now: () -> LocalDateTime = LocalDateTime::now
                     .putExtra(AlarmClock.EXTRA_HOUR, c.hour)
                     .putExtra(AlarmClock.EXTRA_MINUTES, c.minute)
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                    .apply { c.label?.let { putExtra(AlarmClock.EXTRA_MESSAGE, it.replaceFirstChar(Char::titlecase)) } },
+                    .apply { c.label?.let { putExtra(AlarmClock.EXTRA_MESSAGE, it.replaceFirstChar(Char::titlecase)) } }
+                    .apply { if (c.days.isNotEmpty()) putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(c.days.map(::calendarDay))) },
             ),
             words.alarmSet(c),
         )
@@ -80,6 +82,9 @@ class ClockSkills(host: SkillHost, now: () -> LocalDateTime = LocalDateTime::now
 
     /** In the order their matchers are asked: turning off before setting ("cancel my 7am alarm"). */
     val all: List<Skill<*>> = listOf(dismissAlarm, snoozeAlarm, stopTimer, setTimer, showTimers, setAlarm, showAlarms)
+
+    /** As `java.util.Calendar` numbers them: Sunday is 1, Monday 2. */
+    private fun calendarDay(day: DayOfWeek): Int = day.value % 7 + 1
 
     /** The clock app's own "dismiss": it finds the alarm (or asks which one) and turns it off. */
     private fun dismiss(target: AlarmTarget): Step {
