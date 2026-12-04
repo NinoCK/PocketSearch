@@ -16,7 +16,11 @@ import java.time.LocalDateTime
  * Alarms and timers, through the intents the clock app understands (AlarmClock): set, show,
  * turn off, snooze and stop. The clock app does the work; PocketSearch confirms.
  */
-class ClockSkills(host: SkillHost, now: () -> LocalDateTime = LocalDateTime::now) {
+class ClockSkills(
+    host: SkillHost,
+    private val clockApp: ClockApp = InstalledClockApp { host.app },
+    now: () -> LocalDateTime = LocalDateTime::now,
+) {
 
     val words = ClockWords(host, now)
 
@@ -24,18 +28,26 @@ class ClockSkills(host: SkillHost, now: () -> LocalDateTime = LocalDateTime::now
         "dismiss_alarm",
         matchers = listOf(ClockMatchers.clockControls),
         reply = { c, _ -> words.dismissReply(c.target) },
-    ) { c, _ -> dismiss(c.target) }
+    ) { c, _ -> if (clockApp.controlsAlarms) dismiss(c.target) else alarmsByHand(words.cantTurnOff()) }
 
     val snoozeAlarm = skillOf<Command.SnoozeAlarm>("snooze_alarm", reply = { c, _ -> words.snoozeReply(c) }) { c, _ ->
-        Step.Launch(
-            listOf(Intent(AlarmClock.ACTION_SNOOZE_ALARM).apply { c.minutes?.let { putExtra(AlarmClock.EXTRA_ALARM_SNOOZE_DURATION, it) } }),
-            words.snoozed(),
-        )
+        if (clockApp.controlsAlarms) {
+            Step.Launch(
+                listOf(Intent(AlarmClock.ACTION_SNOOZE_ALARM).apply { c.minutes?.let { putExtra(AlarmClock.EXTRA_ALARM_SNOOZE_DURATION, it) } }),
+                words.snoozed(),
+            )
+        } else {
+            alarmsByHand(words.cantSnooze())
+        }
     }
 
     // Only a ringing timer can be stopped from outside the clock app; otherwise its timers screen.
     val stopTimer = skillOf<Command.StopTimer>("stop_timer", reply = { _, _ -> words.stopTimerReply() }) { _, _ ->
-        Step.Launch(listOf(Intent(AlarmClock.ACTION_DISMISS_TIMER), Intent(AlarmClock.ACTION_SHOW_TIMERS)), words.timerStopped())
+        if (clockApp.stopsTimers) {
+            Step.Launch(listOf(Intent(AlarmClock.ACTION_DISMISS_TIMER), Intent(AlarmClock.ACTION_SHOW_TIMERS)), words.timerStopped())
+        } else {
+            Step.Launch(listOf(Intent(AlarmClock.ACTION_SHOW_TIMERS), Intent(AlarmClock.ACTION_SHOW_ALARMS)), spoken = words.cantStopTimer())
+        }
     }
 
     val setTimer = skillOf<Command.SetTimer>(
@@ -82,6 +94,9 @@ class ClockSkills(host: SkillHost, now: () -> LocalDateTime = LocalDateTime::now
 
     /** In the order their matchers are asked: turning off before setting ("cancel my 7am alarm"). */
     val all: List<Skill<*>> = listOf(dismissAlarm, snoozeAlarm, stopTimer, setTimer, showTimers, setAlarm, showAlarms)
+
+    /** The alarms, for the user to change, with [why] said: this clock app won't do it when asked. */
+    private fun alarmsByHand(why: String): Step = Step.Launch(listOf(Intent(AlarmClock.ACTION_SHOW_ALARMS)), spoken = why)
 
     /** As `java.util.Calendar` numbers them: Sunday is 1, Monday 2. */
     private fun calendarDay(day: DayOfWeek): Int = day.value % 7 + 1

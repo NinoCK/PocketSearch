@@ -65,6 +65,12 @@ class ClockWords(private val host: SkillHost, private val now: () -> LocalDateTi
         is AlarmTarget.Labeled -> s(R.string.say_alarm_off, target.label)
     }
 
+    fun cantTurnOff(): String = s(R.string.say_alarms_by_hand)
+
+    fun cantSnooze(): String = s(R.string.say_snooze_by_hand)
+
+    fun cantStopTimer(): String = s(R.string.say_timer_by_hand)
+
     fun snoozed(): String = s(R.string.done_snooze)
 
     fun snoozeReply(c: Command.SnoozeAlarm): String =

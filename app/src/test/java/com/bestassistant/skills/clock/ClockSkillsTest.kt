@@ -2,6 +2,7 @@ package com.bestassistant.skills.clock
 
 import com.bestassistant.commands.AlarmTarget
 import com.bestassistant.commands.Command
+import com.bestassistant.integration.Step
 import com.bestassistant.skills.FakeHost
 import com.bestassistant.skills.MORNING
 import com.bestassistant.skills.assertPhrases
@@ -13,7 +14,12 @@ import java.time.DayOfWeek
 
 class ClockSkillsTest {
 
-    private val clock = ClockSkills(FakeHost()) { MORNING }
+    private class FakeClockApp(works: Boolean) : ClockApp {
+        override val controlsAlarms = works
+        override val stopsTimers = works
+    }
+
+    private val clock = ClockSkills(FakeHost(), FakeClockApp(works = true)) { MORNING }
 
     @Test
     fun phrases() = assertPhrases(
@@ -81,6 +87,26 @@ class ClockSkillsTest {
         assertEquals("Snoozing. A few more minutes of rest.", reply(Command.SnoozeAlarm()))
         assertEquals("Snoozing for 10 minutes.", reply(Command.SnoozeAlarm(10)))
         assertEquals("Stopping the timer.", reply(Command.StopTimer))
+    }
+
+    /** Xiaomi's clock: nothing is claimed to be turned off, snoozed or stopped. */
+    @Test
+    fun clockAppThatOnlyOpens() {
+        val skills = ClockSkills(FakeHost(), FakeClockApp(works = false)) { MORNING }
+        val steps = listOf(
+            skills.dismissAlarm.plan(Command.DismissAlarm(AlarmTarget.At(7, 0, false)), null),
+            skills.snoozeAlarm.plan(Command.SnoozeAlarm(10), null),
+            skills.stopTimer.plan(Command.StopTimer, null),
+        ).map { it as Step.Launch }
+        assertEquals(
+            listOf(
+                "Your clock app doesn't let me turn alarms off. Here they are.",
+                "Your clock app doesn't let me snooze alarms. Here they are.",
+                "Your clock app doesn't let me stop timers. Here they are.",
+            ),
+            steps.map { it.spoken },
+        )
+        assertEquals(listOf(null, null, null), steps.map { it.confirmation })
     }
 
     @Test

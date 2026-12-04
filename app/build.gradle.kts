@@ -37,8 +37,8 @@ android {
         applicationId = "com.bestassistant.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.6.0"
+        versionCode = 8
+        versionName = "1.6.1"
 
         ndk {
             // The wake word's native speech library: phones, plus x86_64 for the emulator.

@@ -562,6 +562,9 @@
     <string name="done_alarm_off">Turning off the %1$s alarm</string>
     <string name="done_snooze">Snoozed</string>
     <string name="done_timer_stopped">Timer stopped</string>
+    <string name="say_alarms_by_hand">Your clock app doesn\'t let me turn alarms off. Here they are.</string>
+    <string name="say_snooze_by_hand">Your clock app doesn\'t let me snooze alarms. Here they are.</string>
+    <string name="say_timer_by_hand">Your clock app doesn\'t let me stop timers. Here they are.</string>
     <string name="say_alarm_dismissed">Turning off the alarm. Good morning.</string>
     <string name="say_alarm_next_off">Turning off your next alarm.</string>
     <string name="say_alarms_off">Turning off all of your alarms.</string>
