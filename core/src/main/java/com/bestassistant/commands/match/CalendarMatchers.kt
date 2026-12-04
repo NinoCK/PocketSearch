@@ -25,22 +25,26 @@ object CalendarMatchers {
             "(?:my |the )(?:calendar|schedule|agenda|diary)(?: (?:look|looks) like)?(?: (?:for|on|like))?(?: (.+))?$",
     )
     private val agendaQuestion = Regex(
-        "^(?:what (?:do|did) i have|what have i got|what am i doing|what are my plans|what plans do i have|" +
+        "^(?:what (?:do|did) i have to do|what (?:do|did) i have|what have i got|what(?:'s| is) (?:on|happening|going on|planned)|what am i doing|what are my plans|what plans do i have|" +
             "do i have (?:anything|any plans|plans)|is there anything|have i got anything|am i (?:free|busy|available))" +
             "(?: (?:on|planned|scheduled|booked|going on))?(?: (.+?))?(?: on my calendar| in my calendar)?$",
     )
     private val agendaMeetings = Regex(
-        "^(?:do i have|have i got|are there) (?:any )?(?:meetings|events|appointments)(?: (?:on|planned|scheduled))?(?: (.+?))?(?: on my calendar)?$",
+        "^(?:(?:do i have|have i got|are there|is there) (?:any |an? )?|any |(?:what|which) )(?:meetings?|events?|appointments?|plans)" +
+            "(?: (?:do i have|have i got|are there))?(?: (?:on|planned|scheduled))?(?: (.+?))?(?: on my calendar)?$",
     )
     private val dayLooks = Regex("^(?:what does|how does|how's|how is) (?:my day|(.+?)) (?:look|looks|looking)(?: like)?$")
+    private val myDay = Regex(
+        "^what(?:'s| is) my (day|week) (?:look(?:ing)? )?like$|^(?:how|what) does my (day|week) look(?: like)?$|^how(?:'s| is) my (day|week)(?: looking)?$",
+    )
     private val nextEvent = Regex(
-        "^(?:(?:what(?:'s| is)|when(?:'s| is)|where(?:'s| is)|tell me|show me|read me)(?: my| the)? )?next " +
+        "^(?:(?:what(?:'s| is)|what time(?:'s| is)|when(?:'s| is)|where(?:'s| is)|tell me|show me|read me)(?: my| the)? )?next " +
             "(?:meeting|event|appointment|calendar event|thing on my calendar)$|^what(?:'s| is) next on my (?:calendar|schedule|agenda)$|" +
             "^what do i have next$",
     )
 
     private val eventLead = Regex(
-        "^(?:(add|put|schedule|pencil in|block out|block)|(create|make|set up|new|plan|book|organise|organize|arrange))" +
+        "^(?:(add|put|schedule|pencil in|block out|block)|(create|make|set up|set|new|plan|book|organise|organize|arrange))" +
             "(?: (?:a|an|the|my))?(?: new)?(?: (calendar event|calendar entry|event|appointment|meeting|entry))?" +
             "(?: (?:called|named|titled|about|with the title))?(?: (.+))?$",
     )
@@ -53,6 +57,7 @@ object CalendarMatchers {
         agendaAsk.matchEntire(text)?.let { m -> return agenda(m.groupValues[1], today, required = false) }
         agendaMeetings.matchEntire(text)?.let { m -> return agenda(m.groupValues[1], today, required = false) }
         agendaQuestion.matchEntire(text)?.let { m -> return agenda(m.groupValues[1], today, required = true) }
+        myDay.matchEntire(text)?.let { m -> return agenda(if ("week" in m.groupValues) "this week" else "today", today, required = false) }
         dayLooks.matchEntire(text)?.let { m -> return agenda(m.groupValues[1], today, required = m.groupValues[1].isNotEmpty()) }
         if (text in setOf("my calendar", "my schedule", "my agenda", "my day")) return Command.Agenda(today)
         return addEvent(text, now)
@@ -92,8 +97,9 @@ object CalendarMatchers {
         val words = words(rest).toMutableList()
         val minutes = cutDuration(words)
         val time = eventTime(words, now)
-        // "create", "make" and "book" need to say it's an event: "book a table for 4 at 8" isn't one.
-        if (!plainVerb && kind.isEmpty() && !mentioned) return null
+        // "create", "make" and "book" need to say it's an event: "book a table for 4 at 8" isn't one, "book a dentist appointment" is.
+        val isEvent = time != null && words.any { it == "appointment" || it == "meeting" }
+        if (!plainVerb && kind.isEmpty() && !mentioned && !isEvent) return null
         if (plainVerb && !mentioned && time == null && kind.isEmpty()) return null
         while (words.isNotEmpty() && words.first() in titleFillers) words.removeAt(0)
         while (words.isNotEmpty() && words.last() in titleFillers) words.removeAt(words.lastIndex)

@@ -95,25 +95,39 @@ object KnowledgeMatchers {
     }
 
     private val weatherLead = Regex(
-        "^(?:what(?:'s| is| will be)(?: the)? |how(?:'s| is| will be)(?: the)? |show(?: me)?(?: the)? |check(?: the)? |" +
+        "^(?:what(?:'s| is| will be| will)(?: the)? |what the |how(?:'s| is| will be)(?: the)? |show(?: me)?(?: the)? |check(?: the)? |" +
             "get(?: the)? |tell me the |current )?(?:weather|forecast|temperature)(?: forecast| like| outside)*(.*)$",
     )
     private val weatherQuestion = Regex(
         "^(?:will it|is it going to|is it gonna|is it|does it look like it(?:'s| is) going to|should i expect)(?: be)? " +
-            "(?:rain|snow|sunny|cold|hot|warm|windy|raining|snowing|storm|stormy)(.*)$",
+            "(?:raining|rainy|rain|snowing|snowy|snow|sunny|cold|hot|warm|windy|cloudy|chilly|freezing|humid|stormy|storm)((?: .*)?)$",
     )
-    private val howHot = Regex("^how (?:hot|cold|warm) (?:is it|will it be)(.*)$")
-    private val umbrella = Regex("^do i need (?:an umbrella|a jacket|a coat|sunscreen)(.*)$")
+    private val howHot = Regex("^how (?:hot|cold|warm|windy|humid|chilly|many degrees) (?:is it going to be|is it|will it be)(.*)$")
+    private val umbrella = Regex(
+        "^(?:(?:do|will) i need(?: to (?:take|bring|wear|carry))?|should i (?:take|bring|wear|carry|pack)) " +
+            "(?:(?:an|my) umbrella|(?:a|my) (?:jacket|coat|sweater|raincoat)|sunscreen)(.*)$|^what should i wear((?: today| tomorrow| outside| tonight)?)$",
+    )
+
+    /** "any rain today", "chance of rain tomorrow", "what's it like outside". */
+    private val rainOrOutside = Regex(
+        "^(?:what(?:'s| is| are) the |is there (?:any |an? )?)?(?:(?:chances?|probability) of|any) (?:rain|snow)" +
+            "((?: (?:today|tonight|tomorrow|this week|this weekend|expected|in .+))?)$|^(?:what(?:'s| is)|how(?:'s| is)) it (?:like )?outside$",
+    )
     private val placeWeather = Regex("^(.+?)(?:'s)? (?:weather|forecast)(?: (?:today|tomorrow|this week|now))?$")
     private val dayWords = mapOf(
         "today" to WeatherDay.TODAY, "tonight" to WeatherDay.TODAY, "now" to WeatherDay.NOW,
         "tomorrow" to WeatherDay.TOMORROW, "this week" to WeatherDay.WEEK, "week" to WeatherDay.WEEK,
         "this weekend" to WeatherDay.WEEK, "weekend" to WeatherDay.WEEK, "next few days" to WeatherDay.WEEK,
-    )
+        "next week" to WeatherDay.WEEK, "this morning" to WeatherDay.TODAY, "this afternoon" to WeatherDay.TODAY,
+        "this evening" to WeatherDay.TODAY, "tomorrow morning" to WeatherDay.TOMORROW, "tomorrow afternoon" to WeatherDay.TOMORROW,
+        "tomorrow evening" to WeatherDay.TOMORROW, "tomorrow night" to WeatherDay.TOMORROW,
+        // A day of the week is in the week's forecast.
+    ) + listOf("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday").associateWith { WeatherDay.WEEK }
+
     /** [dayWords] as [weatherTail] looks for them, longest first so "this weekend" isn't read as "weekend". */
     private val dayPatterns = dayWords.entries.sortedByDescending { it.key.length }
-        .map { (phrase, value) -> Regex(" (?:for |on |over )?(?:the )?$phrase(?:'s)? ") to value }
-    private val weatherFiller = Regex(" (?:be|be like|like|outside|going to be|gonna be|today's) ")
+        .map { (phrase, value) -> Regex(" (?:for |on |over )?(?:the |this |next )?$phrase(?:'s)? ") to value }
+    private val weatherFiller = Regex(" (?:(?:is )?(?:(?:going to|gonna) )?be(?: like)?|is like|is|like|outside|expected|today's)(?= )")
     private val weatherPlace = Regex("^(?:in|for|at|near|around|of) (.+)$")
     private val herePlaces = setOf("here", "my area", "my location", "outside", "current location", "near me", "around me", "me", "my city")
 
@@ -121,7 +135,8 @@ object KnowledgeMatchers {
         val tail = weatherLead.matchEntire(text)?.groupValues?.get(1)?.takeIf { it.isEmpty() || it.startsWith(" ") }
             ?: weatherQuestion.matchEntire(text)?.groupValues?.get(1)
             ?: howHot.matchEntire(text)?.groupValues?.get(1)
-            ?: umbrella.matchEntire(text)?.groupValues?.get(1)
+            ?: umbrella.matchEntire(text)?.let { it.groupValues[1] + it.groupValues[2] }
+            ?: rainOrOutside.matchEntire(text)?.groupValues?.get(1)
         if (tail != null) return weatherTail(tail)
 
         placeWeather.matchEntire(text)?.let { m ->
@@ -171,7 +186,10 @@ object KnowledgeMatchers {
         "time", "the time", "current time", "what time is it", "what's the time", "what is the time", "whats the time",
         "tell me the time", "time now", "date", "the date", "today's date", "todays date", "what's the date",
         "what is the date", "what's today's date", "what is today's date", "what's the date today", "what day is it",
-        "what day is it today", "what's today", "what's the day","date today", "what is the day today",
+        "what day is it today", "what's today", "what's the day", "date today",
+        "what time it is", "what the time is", "do you have the time", "have you got the time", "do you know the time",
+        "what date is it", "what is today", "what day of the week is it", "what day of the week is it today", "what month is it",
+        "what's the current time", "what's the current date", "current date", "what day it is", "what the date is", "what is the day today",
     )
     private val timeIn = Regex("^(?:what(?:'s| is) the |the |current )?(?:local )?time (?:in|at) (.+)$")
     private val whatTimeIn = Regex("^what time is it (?:in|at) (.+)$")
@@ -264,7 +282,8 @@ object KnowledgeMatchers {
     private val whatIs = Regex("^(?:what|who) (?:is|are|was|were)(?: an?| the)? (.+)$")
     private val whatsShort = Regex("^(?:what's|whats|who's|whos)(?: an?| the)? (.+)$")
     private val tellMe = Regex(
-        "^(?:tell me about|tell me something about|define|definition of|meaning of|look up|lookup|" +
+        "^(?:tell me about|tell me something about|tell me more about|what do you know about|what can you tell me about|know (?:more )?about|" +
+            "(?:give me |find )?(?:some )?(?:info|information) (?:about|on)|explain|define|definition of|meaning of|look up|lookup|" +
             "search wikipedia for|wikipedia|wiki)(?: an?| the)? (.+)$",
     )
     private val whatDoesMean = Regex("^what does(?: an?| the)? (.+) mean$")

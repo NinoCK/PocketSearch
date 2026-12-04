@@ -4,11 +4,12 @@ import com.bestassistant.commands.Command
 import com.bestassistant.commands.NavigationApp
 import com.bestassistant.commands.SavedPlace
 import com.bestassistant.commands.route.Matcher
+import java.util.Locale
 
 /** Where to go and where things are: directions and maps, the parked car, sending where I am. */
 object PlaceMatchers {
 
-    val navigate: Matcher = Matcher("navigate") { navigate(it.text) }
+    val navigate: Matcher = Matcher("navigate") { navigate(it.text) ?: wantToGo(it.raw) }
     val parking: Matcher = Matcher("parking") { parking(it.text) }
     val shareLocation: Matcher = Matcher("shareLocation") { shareLocation(it.text) }
 
@@ -18,7 +19,7 @@ object PlaceMatchers {
         "remember this parking spot", "remember where the car is", "save my parking spot", "save my parking space",
         "save my parking location", "save parking spot", "save parking location", "save my parking", "save where i parked",
         "mark my parking spot", "note where i parked", "i parked here", "i've parked here", "i have parked here", "i just parked",
-        "i just parked here", "my car is parked here", "i parked my car here", "i parked the car here",
+        "i just parked here", "my car is parked here", "remember i parked here", "remember my parking", "remember where i left my car", "remember where i left the car", "i parked my car here", "i parked the car here",
     )
     private val findCarDirections = Regex(
         "^(?:(?:take|bring|walk|lead|guide|navigate|get|direct)(?: me)?(?: back)? to|(?:directions|navigation|route) (?:back )?to|" +
@@ -26,7 +27,7 @@ object PlaceMatchers {
     )
     private val findCarMap = setOf(
         "where did i park", "where did i park my car", "where did i park the car", "where is my car", "where's my car",
-        "where is the car", "where's the car", "find my car", "where did i leave my car", "where did i leave the car",
+        "where is the car", "where's the car", "find my car", "find the car", "where my car is", "where i parked", "where i parked my car", "where did i leave my car", "where did i leave the car",
         "where is my car parked", "show me my car", "show me where i parked", "where am i parked", "where's my parking spot",
         "where is my parking spot", "where did i leave the car parked",
     )
@@ -79,7 +80,31 @@ object PlaceMatchers {
     /** "waze home", "waze to the airport" ("ways to save money" stays a search). */
     private val appFirst = Regex("^waze (?:me )?(?:to )?(.+)$")
 
+    private const val FIND = "(?:where(?:'s| is| are| can i find)|find(?: me)?|show me|locate|look for|is there|are there)"
+    private const val NEARBY = "(?:near me|nearby|near here|near by|around here|around me|close to me|close by|in the area)"
+
+    /** Places around here, on the map: "where's the nearest pharmacy", "find a gas station near me". */
+    private val nearest = Regex("^$FIND (?:the |an? |my )?(?:nearest|closest) (.+?)(?: to me| to here| $NEARBY)?$")
+    private val nearestAlone = Regex("^(?:the )?(?:nearest|closest) (?!neighbou?r)(\\S+(?: \\S+)?)$")
+    private val nearby = Regex("^$FIND (?!my )(?:any |an? |the |some )?(.+?) $NEARBY$")
+
+    /** "how long does it take to get home", "how far is the airport from here": the directions say. */
+    private val howLong = Regex(
+        "^how (?:long|far)(?: (?:does|will|would) it take(?: me)?| is it)? to (?:get|drive|walk|go|travel) (?:to (.+)|(home))$|" +
+            "^how far (?:away )?is (?:it to )?(?:(.+?) from here|(home|work|the office|my house))$|^how far is it to (.+)$",
+    )
+
+    /** "Go to" alone may be an app; somewhere the user wants to go is a place. */
+    private val wantToGo = Regex("\\bi(?: want| need| have| would like|'d like) to go to (?!bed|sleep|the (?:bathroom|toilet))(.+?)(?: please)?[.!]?$")
+
+    private fun wantToGo(raw: String): Command? =
+        wantToGo.find(raw.trim().lowercase(Locale.ROOT).replace('’', '\''))?.let { navigate("navigate to ${it.groupValues[1]}") }
+
     private fun navigate(text: String): Command? {
+        howLong.matchEntire(text)?.let { m -> return navigate("navigate to " + m.groupValues.drop(1).first { it.isNotEmpty() }) }
+        (nearest.matchEntire(text) ?: nearestAlone.matchEntire(text) ?: nearby.matchEntire(text))?.let { m ->
+            return Command.Navigate(m.groupValues[1].trim(), map = true)
+        }
         var request = text
         var app: NavigationApp? = null
         withNavigationApp.matchEntire(text)?.let { m ->

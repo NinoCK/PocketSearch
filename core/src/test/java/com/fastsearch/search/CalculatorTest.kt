@@ -72,6 +72,21 @@ class CalculatorTest {
     }
 
     @Test
+    fun sumsInWords() {
+        assertEquals(10.0, value("what's five plus five"), 1e-9)
+        assertEquals(10.0, value("How much is 20 percent of 50?"), 1e-9)
+        assertEquals(40.0, value("20% off 50"), 1e-9)
+        assertEquals(12.0, value("the square root of 144"), 1e-9)
+        assertEquals(25.0, value("one hundred divided by four"), 1e-9)
+        assertEquals(144.0, value("12 squared"), 1e-9)
+        assertEquals(-2.0, value("minus 5 plus 3"), 1e-9)
+        assertNull(eval("nine inch nails"))
+        assertNull(eval("twenty one pilots"))
+        assertNull(eval("over the hedge"))
+        assertNull(eval("half life"))
+    }
+
+    @Test
     fun nonCalculationsAreIgnored() {
         assertNull(eval(""))
         assertNull(eval("42"))

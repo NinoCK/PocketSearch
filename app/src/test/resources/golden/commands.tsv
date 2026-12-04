@@ -135,7 +135,7 @@ convert 3 cups to ml	Convert(conversion=Conversion(amount=3.0, from=Unit(symbol=
 60 mph in km/h	Convert(conversion=Conversion(amount=60.0, from=Unit(symbol=mph, dimension=SPEED, factor=0.44704), to=Unit(symbol=km/h, dimension=SPEED, factor=0.2777777777777778), result=96.56063999999999))
 1 gb in mb	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=GB, dimension=DATA, factor=1.0E9), to=Unit(symbol=MB, dimension=DATA, factor=1000000.0), result=1000.0))
 2 apples to oranges	SEARCH
-km to miles	SEARCH
+km to miles	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=km, dimension=LENGTH, factor=1000.0), to=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), result=0.621371192237334))
 miles davis	SEARCH
 inch by inch	SEARCH
 
@@ -155,7 +155,7 @@ stop alarm	DismissAlarm(target=Ringing)
 snooze	SnoozeAlarm(minutes=null)
 snooze for 10 minutes	SnoozeAlarm(minutes=10)
 snooze five minutes	SnoozeAlarm(minutes=5)
-snooze for 5 more minutes	SEARCH
+snooze for 5 more minutes	SnoozeAlarm(minutes=5)
 stop the timer	StopTimer
 cancel my timer	StopTimer
 snooze button	SEARCH
@@ -690,7 +690,7 @@ text alex saying on my way	Message(who=alex, body=on my way)
 send a message to mom	Message(who=mom, body=null)
 message john	Message(who=john, body=null)
 text alex: running late	Message(who=alex, body=running late)
-sms mom i'm late	Message(who=mom i'm late, body=null)
+sms mom i'm late	Message(who=mom, body=i'm late)
 text editor	Message(who=editor, body=null)
 message in a bottle	Message(who=in a bottle, body=null)
 send help	SEARCH
@@ -781,3 +781,1085 @@ kotlin coroutines	SEARCH
 github.com	SEARCH
 youtube music	SEARCH
 spotify	SEARCH
+
+# Everyday phrasings of the same requests, as people say them (audited December 2026)
+# · units
+inches to centimeters	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+centimeters to inches	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=0.3937007874015748))
+5 centimeters to inches	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=1.9685039370078743))
+five centimeters in inches	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=1.9685039370078743))
+5 inches to centimeters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+10 millimeters in centimeters	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=mm, dimension=LENGTH, factor=0.001), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=1.0))
+ten millimeters to inches	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=mm, dimension=LENGTH, factor=0.001), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=0.3937007874015748))
+how many centimeters is 5 inches	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+how many centimeters are in an inch	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+how many centimeters are there in an inch	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+how many millimeters in a centimeter	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=mm, dimension=LENGTH, factor=0.001), result=10.0))
+how many millimeters are there in 3 centimeters	Convert(conversion=Conversion(amount=3.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=mm, dimension=LENGTH, factor=0.001), result=30.0))
+how many inches are 10 centimeters	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=3.9370078740157486))
+how many inches is 180 cm	Convert(conversion=Conversion(amount=180.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=70.86614173228347))
+how much is 5 inches in centimeters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+how much is 10 pounds in kilograms	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=4.535923700000001))
+what's 5 inches in centimeters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+what is 70 kilos in pounds	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=kg, dimension=MASS, factor=1.0), to=Unit(symbol=lb, dimension=MASS, factor=0.45359237), result=154.3235835294143))
+convert inches to centimeters	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+convert 5 feet to meters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), to=Unit(symbol=m, dimension=LENGTH, factor=1.0), result=1.524))
+convert 5 foot 10 to centimeters	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=177.8))
+5 feet 10 inches in centimeters	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=177.8))
+5 foot 10 in cm	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=177.8))
+5'10" in cm	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=177.8))
+how tall is 5 foot 10 in centimeters	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=177.8))
+6 feet in meters	Convert(conversion=Conversion(amount=6.0, from=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), to=Unit(symbol=m, dimension=LENGTH, factor=1.0), result=1.8288000000000002))
+change 10 miles to kilometers	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=16.09344))
+how far is 10 miles in kilometers	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=16.09344))
+how long is 3 feet in centimeters	Convert(conversion=Conversion(amount=3.0, from=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=91.44000000000001))
+how heavy is 150 pounds in kilograms	Convert(conversion=Conversion(amount=150.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=68.0388555))
+how hot is 100 fahrenheit in celsius	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), result=37.77777777777777))
+what's 100 degrees fahrenheit in celsius	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), result=37.77777777777777))
+20 degrees celsius to fahrenheit	Convert(conversion=Conversion(amount=20.0, from=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), result=68.0))
+20 degrees in fahrenheit	Convert(conversion=Conversion(amount=20.0, from=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), result=68.0))
+minus 5 celsius in fahrenheit	Convert(conversion=Conversion(amount=-5.0, from=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), result=23.0))
+100 fahrenheit to celsius	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), result=37.77777777777777))
+two and a half miles in kilometers	Convert(conversion=Conversion(amount=2.5, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=4.02336))
+half a mile in meters	Convert(conversion=Conversion(amount=0.5, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=m, dimension=LENGTH, factor=1.0), result=804.672))
+half a cup in milliliters	Convert(conversion=Conversion(amount=0.5, from=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), to=Unit(symbol=ml, dimension=VOLUME, factor=0.001), result=118.29411825))
+a quarter cup in ml	Convert(conversion=Conversion(amount=0.25, from=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), to=Unit(symbol=ml, dimension=VOLUME, factor=0.001), result=59.147059125))
+one hundred kilometers in miles	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=km, dimension=LENGTH, factor=1000.0), to=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), result=62.13711922373339))
+a hundred miles in km	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=160.93439999999998))
+two thousand meters in miles	Convert(conversion=Conversion(amount=2000.0, from=Unit(symbol=m, dimension=LENGTH, factor=1.0), to=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), result=1.242742384474668))
+1,000 meters in feet	Convert(conversion=Conversion(amount=1000.0, from=Unit(symbol=m, dimension=LENGTH, factor=1.0), to=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), result=3280.839895013123))
+1.5 liters in cups	Convert(conversion=Conversion(amount=1.5, from=Unit(symbol=L, dimension=VOLUME, factor=1.0), to=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), result=6.340129256595562))
+a dozen inches in centimeters	Convert(conversion=Conversion(amount=12.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=30.479999999999997))
+100 kilometers per hour in miles per hour	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=km/h, dimension=SPEED, factor=0.2777777777777778), to=Unit(symbol=mph, dimension=SPEED, factor=0.44704), result=62.1371192237334))
+100 kilometers an hour to miles an hour	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=km/h, dimension=SPEED, factor=0.2777777777777778), to=Unit(symbol=mph, dimension=SPEED, factor=0.44704), result=62.1371192237334))
+5 square meters in square feet	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=m², dimension=AREA, factor=1.0), to=Unit(symbol=ft², dimension=AREA, factor=0.09290304), result=53.81955208354861))
+20 square feet to square meters	Convert(conversion=Conversion(amount=20.0, from=Unit(symbol=ft², dimension=AREA, factor=0.09290304), to=Unit(symbol=m², dimension=AREA, factor=1.0), result=1.8580608))
+how many seconds in a day	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=days, dimension=TIME, factor=86400.0), to=Unit(symbol=s, dimension=TIME, factor=1.0), result=86400.0))
+how many minutes are in 3 hours	Convert(conversion=Conversion(amount=3.0, from=Unit(symbol=h, dimension=TIME, factor=3600.0), to=Unit(symbol=min, dimension=TIME, factor=60.0), result=180.0))
+how many days are in a year	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=years, dimension=TIME, factor=3.1556952E7), to=Unit(symbol=days, dimension=TIME, factor=86400.0), result=365.2425))
+how many days in 3 weeks	Convert(conversion=Conversion(amount=3.0, from=Unit(symbol=weeks, dimension=TIME, factor=604800.0), to=Unit(symbol=days, dimension=TIME, factor=86400.0), result=21.0))
+how many hours in 2 days	Convert(conversion=Conversion(amount=2.0, from=Unit(symbol=days, dimension=TIME, factor=86400.0), to=Unit(symbol=h, dimension=TIME, factor=3600.0), result=48.0))
+how many months in a year	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=years, dimension=TIME, factor=3.1556952E7), to=Unit(symbol=months, dimension=TIME, factor=2629746.0), result=12.0))
+how many days in a month	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=months, dimension=TIME, factor=2629746.0), to=Unit(symbol=days, dimension=TIME, factor=86400.0), result=30.436875))
+how many minutes in an hour	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=h, dimension=TIME, factor=3600.0), to=Unit(symbol=min, dimension=TIME, factor=60.0), result=60.0))
+how many feet in a mile	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), result=5280.0))
+how many feet are in a mile	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), result=5280.0))
+how many grams is an ounce	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=oz, dimension=MASS, factor=0.028349523125), to=Unit(symbol=g, dimension=MASS, factor=0.001), result=28.349523125))
+how many grams are in a kilo	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=kg, dimension=MASS, factor=1.0), to=Unit(symbol=g, dimension=MASS, factor=0.001), result=1000.0))
+how many teaspoons in a tablespoon	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=tbsp, dimension=VOLUME, factor=0.01478676478125), to=Unit(symbol=tsp, dimension=VOLUME, factor=0.00492892159375), result=3.0))
+how many tablespoons in a cup	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), to=Unit(symbol=tbsp, dimension=VOLUME, factor=0.01478676478125), result=16.0))
+how many cups in a liter	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=L, dimension=VOLUME, factor=1.0), to=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), result=4.226752837730375))
+how many liters in a gallon	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=gal, dimension=VOLUME, factor=3.785411784), to=Unit(symbol=L, dimension=VOLUME, factor=1.0), result=3.785411784))
+how many megabytes in a gigabyte	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=GB, dimension=DATA, factor=1.0E9), to=Unit(symbol=MB, dimension=DATA, factor=1000000.0), result=1000.0))
+2 terabytes in gigabytes	Convert(conversion=Conversion(amount=2.0, from=Unit(symbol=TB, dimension=DATA, factor=1.0E12), to=Unit(symbol=GB, dimension=DATA, factor=1.0E9), result=2000.0))
+500 calories in kilojoules	Convert(conversion=Conversion(amount=500.0, from=Unit(symbol=cal, dimension=ENERGY, factor=4.184), to=Unit(symbol=kJ, dimension=ENERGY, factor=1000.0), result=2.092))
+5 decimeters in centimeters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=dm, dimension=LENGTH, factor=0.1), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=50.0))
+10 micrometers in millimeters	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=µm, dimension=LENGTH, factor=1.0E-6), to=Unit(symbol=mm, dimension=LENGTH, factor=0.001), result=0.009999999999999998))
+10 centimeter to inch	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=3.9370078740157486))
+10 centimetres into inches	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=3.9370078740157486))
+5 cms in inches	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=1.9685039370078743))
+5 c m to inches	SEARCH
+what is 10 centimeters converted to inches	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=3.9370078740157486))
+10 cm equals how many inches	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=3.9370078740157486))
+10 centimeters is how many inches	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=cm, dimension=LENGTH, factor=0.01), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=3.9370078740157486))
+10 inches is how many centimeters	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=25.4))
+what's an inch in centimeters	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+what is one inch in centimeters	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+an inch in centimeters	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+a mile in kilometers	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=1.609344))
+kilometers in a mile	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=1.609344))
+centimeters in an inch	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+kilograms to pounds	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=kg, dimension=MASS, factor=1.0), to=Unit(symbol=lb, dimension=MASS, factor=0.45359237), result=2.2046226218487757))
+celsius to fahrenheit	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=°C, dimension=TEMPERATURE, factor=1.0), to=Unit(symbol=°F, dimension=TEMPERATURE, factor=1.0), result=33.8))
+pounds to kilos	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=0.45359237))
+miles to km	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=1.609344))
+feet to meters	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), to=Unit(symbol=m, dimension=LENGTH, factor=1.0), result=0.3048))
+tell me how many centimeters are in 5 inches	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+can you convert 5 inches to centimeters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+calculate 5 inches in centimeters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+give me 5 inches in centimeters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+5 inches equals how many centimeters	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=12.7))
+12 inch in cm	Convert(conversion=Conversion(amount=12.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=30.479999999999997))
+32 psi in bar	Convert(conversion=Conversion(amount=32.0, from=Unit(symbol=psi, dimension=PRESSURE, factor=6894.757293168), to=Unit(symbol=bar, dimension=PRESSURE, factor=100000.0), result=2.20632233381376))
+100 horsepower in kilowatts	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=hp, dimension=POWER, factor=745.6998715822702), to=Unit(symbol=kW, dimension=POWER, factor=1000.0), result=74.56998715822702))
+1 bar in psi	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=bar, dimension=PRESSURE, factor=100000.0), to=Unit(symbol=psi, dimension=PRESSURE, factor=6894.757293168), result=14.503773773021683))
+3 tons in kilograms	Convert(conversion=Conversion(amount=3.0, from=Unit(symbol=t, dimension=MASS, factor=1000.0), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=3000.0))
+5 stone in kilos	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=st, dimension=MASS, factor=6.35029318), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=31.751465900000003))
+10 stones in kg	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=st, dimension=MASS, factor=6.35029318), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=63.502931800000006))
+8 pints in liters	Convert(conversion=Conversion(amount=8.0, from=Unit(symbol=pt, dimension=VOLUME, factor=0.473176473), to=Unit(symbol=L, dimension=VOLUME, factor=1.0), result=3.785411784))
+8 ounces in milliliters	Convert(conversion=Conversion(amount=8.0, from=Unit(symbol=fl oz, dimension=VOLUME, factor=0.0295735295625), to=Unit(symbol=ml, dimension=VOLUME, factor=0.001), result=236.5882365))
+8 fluid ounces in ml	Convert(conversion=Conversion(amount=8.0, from=Unit(symbol=fl oz, dimension=VOLUME, factor=0.0295735295625), to=Unit(symbol=ml, dimension=VOLUME, factor=0.001), result=236.5882365))
+5 metres in feet	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=m, dimension=LENGTH, factor=1.0), to=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), result=16.404199475065617))
+convert 5 meters	SEARCH
+in to cm	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=2.54))
+pound cake	SEARCH
+feet to inches	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=ft, dimension=LENGTH, factor=0.3048), to=Unit(symbol=in, dimension=LENGTH, factor=0.0254), result=12.000000000000002))
+mile to kilometer	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), to=Unit(symbol=km, dimension=LENGTH, factor=1000.0), result=1.609344))
+ounces to grams	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=oz, dimension=MASS, factor=0.028349523125), to=Unit(symbol=g, dimension=MASS, factor=0.001), result=28.349523125))
+liters to gallons	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=L, dimension=VOLUME, factor=1.0), to=Unit(symbol=gal, dimension=VOLUME, factor=3.785411784), result=0.26417205235814845))
+how many pounds in a stone	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=st, dimension=MASS, factor=6.35029318), to=Unit(symbol=lb, dimension=MASS, factor=0.45359237), result=14.0))
+how many pounds is 70 kilos	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=kg, dimension=MASS, factor=1.0), to=Unit(symbol=lb, dimension=MASS, factor=0.45359237), result=154.3235835294143))
+how many pounds is 70 kilograms	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=kg, dimension=MASS, factor=1.0), to=Unit(symbol=lb, dimension=MASS, factor=0.45359237), result=154.3235835294143))
+70 kilos to pounds	Convert(conversion=Conversion(amount=70.0, from=Unit(symbol=kg, dimension=MASS, factor=1.0), to=Unit(symbol=lb, dimension=MASS, factor=0.45359237), result=154.3235835294143))
+50 pounds to kilos	Convert(conversion=Conversion(amount=50.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=22.6796185))
+meters to miles per hour	SEARCH
+# · currency
+20 bucks in euros	Currency(amount=20.0, from=USD, to=EUR)
+how much is a dollar in euros	Currency(amount=1.0, from=USD, to=EUR)
+how much is 100 dollars	SEARCH
+dollars to euros	Currency(amount=1.0, from=USD, to=EUR)
+what's the euro at	Lookup(topic=euro at)
+how much is the dollar	SEARCH
+what is 50 dollars in euro	Currency(amount=50.0, from=USD, to=EUR)
+fifty dollars in euros	Currency(amount=50.0, from=USD, to=EUR)
+one hundred fifty euros to dollars	Currency(amount=150.0, from=EUR, to=USD)
+two hundred euros in pounds	Currency(amount=200.0, from=EUR, to=GBP)
+a hundred and fifty dollars in euros	Currency(amount=150.0, from=USD, to=EUR)
+change 100 euros to dollars	Currency(amount=100.0, from=EUR, to=USD)
+exchange 100 euros to dollars	Currency(amount=100.0, from=EUR, to=USD)
+how many euros are 100 dollars	Currency(amount=100.0, from=USD, to=EUR)
+how many euros are in 100 dollars	Currency(amount=100.0, from=USD, to=EUR)
+how many euros do i get for 100 dollars	Currency(amount=100.0, from=USD, to=EUR)
+100 dollars is how many euros	Currency(amount=100.0, from=USD, to=EUR)
+what's the exchange rate for the dollar	Lookup(topic=exchange rate for the dollar)
+euro dollar exchange rate	Currency(amount=1.0, from=EUR, to=USD)
+how much is 5 thousand yen in euros	Currency(amount=5000.0, from=JPY, to=EUR)
+# · timers
+set a 5 minute timer	SetTimer(seconds=300, label=null)
+start a timer	ShowTimers
+set a timer	ShowTimers
+start a five minute timer	SetTimer(seconds=300, label=null)
+timer for ten minutes	SetTimer(seconds=600, label=null)
+set timer five minutes	SetTimer(seconds=300, label=null)
+set a timer for an hour	SetTimer(seconds=3600, label=null)
+set a timer for one hour and a half	SetTimer(seconds=5400, label=null)
+set a timer for a minute and a half	SetTimer(seconds=90, label=null)
+set a timer for two and a half minutes	SetTimer(seconds=150, label=null)
+set a timer for a quarter of an hour	SetTimer(seconds=900, label=null)
+set a timer for three quarters of an hour	SetTimer(seconds=2700, label=null)
+set a timer for a couple of minutes	SetTimer(seconds=120, label=null)
+set a timer for ninety seconds	SetTimer(seconds=90, label=null)
+count down from 10 minutes	SetTimer(seconds=600, label=null)
+count down 5 minutes	SetTimer(seconds=300, label=null)
+set a countdown for 5 minutes	SetTimer(seconds=300, label=null)
+time me for 5 minutes	SetTimer(seconds=300, label=null)
+how much time is left on my timer	ShowTimers
+how much time is left	Integration(integration=jellyfin, request=QuestionRequest(asked=TIME_LEFT, said=how much time is left))
+how long is left on the timer	ShowTimers
+check the timer	ShowTimers
+pause the timer	ShowTimers
+resume the timer	ShowTimers
+add 5 minutes to the timer	SetTimer(seconds=300, label=null)
+restart the timer	ShowTimers
+reset the timer	ShowTimers
+delete the timer	StopTimer
+start a stopwatch	OpenApp(name=a stopwatch)
+stopwatch	SEARCH
+open the stopwatch	OpenApp(name=stopwatch)
+start the stopwatch	OpenApp(name=stopwatch)
+let me know in 10 minutes	SEARCH
+tell me when 10 minutes are up	SEARCH
+# · alarms
+wake me at 7	SetAlarm(hour=19, minute=0, label=null)
+wake me up at 7 tomorrow	SetAlarm(hour=7, minute=0, label=null)
+wake me up tomorrow at 7	SetAlarm(hour=7, minute=0, label=null)
+wake me up at half past six	SetAlarm(hour=18, minute=30, label=null)
+wake me up at quarter past seven	SetAlarm(hour=19, minute=15, label=null)
+wake me up at a quarter past seven	SetAlarm(hour=19, minute=15, label=null)
+wake me up in half an hour	SetAlarm(hour=8, minute=45, label=null)
+wake me in an hour	SetAlarm(hour=9, minute=15, label=null)
+wake me up at seven thirty	SetAlarm(hour=19, minute=30, label=null)
+wake me up at seven thirty am	SetAlarm(hour=7, minute=30, label=null)
+wake me up at seven fifteen	SetAlarm(hour=19, minute=15, label=null)
+set an alarm for six forty five	SetAlarm(hour=18, minute=45, label=null)
+set an alarm for seven o'clock	SetAlarm(hour=19, minute=0, label=null)
+set alarm for 8 in the evening	SetAlarm(hour=20, minute=0, label=null)
+set an alarm for twenty to eight	SetAlarm(hour=19, minute=40, label=null)
+set an alarm for ten to seven	SetAlarm(hour=18, minute=50, label=null)
+set an alarm	ShowAlarms
+set my alarm for 7	SetAlarm(hour=19, minute=0, label=null)
+set an alarm every day at 7	SetAlarm(hour=19, minute=0, label=every day)
+set an alarm for 7 on weekdays	SetAlarm(hour=19, minute=0, label=weekdays)
+set an alarm for monday at 7	SetAlarm(hour=19, minute=0, label=monday)
+what time is my alarm	ShowAlarms
+when is my next alarm	ShowAlarms
+what alarms do i have	ShowAlarms
+do i have any alarms	ShowAlarms
+do i have an alarm set	ShowAlarms
+what are my alarms	ShowAlarms
+list my alarms	ShowAlarms
+show me my alarms	ShowAlarms
+turn off all alarms	DismissAlarm(target=All)
+remove all my alarms	DismissAlarm(target=All)
+turn off my alarms	DismissAlarm(target=Ringing)
+cancel the alarm	DismissAlarm(target=Next)
+cancel alarm	DismissAlarm(target=Next)
+cancel the 7 o'clock alarm	DismissAlarm(target=At(hour=7, minute=0, pm=null))
+delete the alarm for 7	DismissAlarm(target=At(hour=7, minute=0, pm=null))
+snooze the alarm	SnoozeAlarm(minutes=null)
+snooze for five more minutes	SnoozeAlarm(minutes=5)
+5 more minutes	SnoozeAlarm(minutes=5)
+stop	SEARCH
+shut up	SEARCH
+be quiet	SEARCH
+# · reminders
+remind me to call mom tomorrow	Remind(what=call mom, time=At(date=2026-10-18, hour=9, minute=0))
+remind me to drink water in an hour	Remind(what=drink water, time=After(seconds=3600))
+remind me in half an hour to check the oven	Remind(what=check the oven, time=After(seconds=1800))
+remind me in a couple of hours to call mom	Remind(what=call mom, time=After(seconds=7200))
+remind me to call mom next week	Remind(what=call mom, time=At(date=2026-10-24, hour=9, minute=0))
+remind me to call mom next monday	Remind(what=call mom, time=At(date=2026-10-19, hour=9, minute=0))
+remind me to pay rent on the first	Remind(what=pay rent on the first, time=null)
+remind me every day to drink water	Remind(what=every day to drink water, time=null)
+remind me at noon to eat	Remind(what=eat, time=At(date=2026-10-17, hour=12, minute=0))
+remind me after lunch to call mom	Remind(what=after lunch to call mom, time=null)
+remind me later to call mom	Remind(what=call mom, time=null)
+remind me to call mom in the evening	Remind(what=call mom, time=At(date=2026-10-17, hour=20, minute=0))
+remind me about the meeting at 3	Remind(what=the meeting, time=At(date=2026-10-17, hour=15, minute=0))
+i need to remember to call mom	Remind(what=call mom, time=null)
+remember to buy milk	Remind(what=buy milk, time=null)
+make a reminder to call mom	Remind(what=call mom, time=null)
+create a reminder to call mom at 5	Remind(what=call mom, time=At(date=2026-10-17, hour=17, minute=0))
+add a reminder to call mom at 5	Remind(what=call mom, time=At(date=2026-10-17, hour=17, minute=0))
+set reminder to call mom at 5	Remind(what=call mom, time=At(date=2026-10-17, hour=17, minute=0))
+what reminders do i have	ShowReminders
+show reminders	ShowReminders
+what do i need to remember	ShowReminders
+do i have reminders	ShowReminders
+cancel my reminder	CancelReminders
+delete the reminder	CancelReminders
+delete all reminders	CancelReminders
+don't forget to buy milk	Remind(what=buy milk, time=null)
+# · calendar
+what's on today	Agenda(from=2026-10-17, days=1)
+what's happening today	Agenda(from=2026-10-17, days=1)
+what's on my calendar for tomorrow	Agenda(from=2026-10-18, days=1)
+what's on my calendar on monday	Agenda(from=2026-10-19, days=1)
+what do i have today	Agenda(from=2026-10-17, days=1)
+what do i have on today	Agenda(from=2026-10-17, days=1)
+what do i have to do today	Agenda(from=2026-10-17, days=1)
+what's my schedule	Agenda(from=2026-10-17, days=1)
+what's my schedule today	Agenda(from=2026-10-17, days=1)
+what's my schedule for tomorrow	Agenda(from=2026-10-18, days=1)
+what's my day like	Agenda(from=2026-10-17, days=1)
+how's my day looking	Agenda(from=2026-10-17, days=1)
+how does my week look	Agenda(from=2026-10-17, days=2)
+do i have any events tomorrow	Agenda(from=2026-10-18, days=1)
+do i have any appointments tomorrow	Agenda(from=2026-10-18, days=1)
+do i have a meeting tomorrow	Agenda(from=2026-10-18, days=1)
+any meetings today	Agenda(from=2026-10-17, days=1)
+what meetings do i have today	Agenda(from=2026-10-17, days=1)
+what events do i have today	Agenda(from=2026-10-17, days=1)
+what appointments do i have this week	Agenda(from=2026-10-17, days=2)
+am i busy tomorrow	Agenda(from=2026-10-18, days=1)
+am i free tomorrow	Agenda(from=2026-10-18, days=1)
+am i free tonight	Agenda(from=2026-10-17, days=1)
+when's my next meeting	NextEvent
+what time is my next meeting	NextEvent
+when is my next event	NextEvent
+add an event tomorrow at 5	AddEvent(title=null, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+add a meeting tomorrow at 5	AddEvent(title=Meeting, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+make an appointment for tomorrow at 5	AddEvent(title=Appointment, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+schedule a meeting tomorrow at 5	AddEvent(title=Meeting, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+schedule a meeting with alex tomorrow at 5	AddEvent(title=Meeting with alex, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+new event	AddEvent(title=null, time=null, minutes=null)
+add to my calendar dentist tomorrow at 5	AddEvent(title=Dentist, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+put dentist on my calendar tomorrow at 5	AddEvent(title=Dentist, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+create a calendar event for tomorrow at 5	AddEvent(title=null, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+set up a meeting tomorrow at 5	AddEvent(title=Meeting, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+set a meeting for tomorrow at 5	AddEvent(title=Meeting, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+book a dentist appointment tomorrow at 5	AddEvent(title=Dentist appointment, time=At(date=2026-10-18, hour=17, minute=0), minutes=null)
+# · device
+turn on flashlight	Flashlight(state=ON)
+switch the flashlight on	Flashlight(state=ON)
+turn the light on my phone	Flashlight(state=TOGGLE)
+turn on the light	Integration(integration=home_assistant, request=HomeRequest(text=turn on the light, group=null, setting=DeviceSetting(target=the light, value=Word(text=on)), query=null))
+turn on the phone light	Flashlight(state=ON)
+put on the flashlight	Flashlight(state=ON)
+open the flashlight	Flashlight(state=ON)
+open flashlight	Flashlight(state=ON)
+close the flashlight	Flashlight(state=OFF)
+start the flashlight	Flashlight(state=ON)
+shut off the flashlight	Flashlight(state=OFF)
+put the flashlight on	Flashlight(state=ON)
+flash on	Flashlight(state=ON)
+turn flash on	Flashlight(state=ON)
+volume 50	Volume(change=Set(percent=50))
+volume fifty	Volume(change=Set(percent=50))
+volume fifty percent	Volume(change=Set(percent=50))
+set the volume to fifty percent	Volume(change=Set(percent=50))
+set volume to fifty	Volume(change=Set(percent=50))
+turn the volume up to 50	Volume(change=Set(percent=50))
+turn the volume to 50 percent	Volume(change=Set(percent=50))
+turn up the volume to 80	Volume(change=Set(percent=80))
+raise the volume to 80	Volume(change=Set(percent=80))
+lower the volume to 20	Volume(change=Set(percent=20))
+increase the volume to 80 percent	Volume(change=Set(percent=80))
+volume at 50	Volume(change=Set(percent=50))
+50 percent volume	Volume(change=Set(percent=50))
+turn it up	Volume(change=Up)
+turn it up a bit	Volume(change=Up)
+a bit louder	Volume(change=Up)
+turn the sound up	Volume(change=Up)
+turn up the sound	Volume(change=Up)
+turn the sound off	Volume(change=Mute)
+turn sound off	Volume(change=Mute)
+turn up the music	Volume(change=Up)
+turn the music up	Volume(change=Up)
+turn the music down	Volume(change=Down)
+turn down the music	Volume(change=Down)
+turn the music off	Media(action=PAUSE)
+make it louder	Volume(change=Up)
+volume up a little	Volume(change=Up)
+media volume 50	Volume(change=Set(percent=50))
+louder please	Volume(change=Up)
+it's too loud	Volume(change=Down)
+too loud	Volume(change=Down)
+full volume	Volume(change=Set(percent=100))
+volume half	Volume(change=Set(percent=50))
+volume to half	Volume(change=Set(percent=50))
+set volume to max	Volume(change=Set(percent=100))
+mute the phone	Ringer(mode=SILENT)
+mute it	Integration(integration=home_assistant, request=HomeRequest(text=mute it, group=null, setting=DeviceSetting(target=it mute, value=Word(text=on)), query=null))
+unmute it	Integration(integration=home_assistant, request=HomeRequest(text=unmute it, group=null, setting=DeviceSetting(target=it mute, value=Word(text=off)), query=null))
+silence my phone	Ringer(mode=SILENT)
+set my phone to silent	Ringer(mode=SILENT)
+put my phone on vibrate	Ringer(mode=VIBRATE)
+vibrate mode	Ringer(mode=VIBRATE)
+turn on vibrate	Ringer(mode=VIBRATE)
+turn the ringer up	SEARCH
+do not disturb on	OpenPanel(panel=DND, requested=ON)
+turn do not disturb off	OpenPanel(panel=DND, requested=OFF)
+put my phone on do not disturb	OpenPanel(panel=DND, requested=ON)
+set brightness to fifty	Brightness(change=Set(percent=50))
+set the brightness to 50 percent	Brightness(change=Set(percent=50))
+brightness fifty percent	Brightness(change=Set(percent=50))
+brightness up	Brightness(change=Up)
+brightness to max	Brightness(change=Set(percent=100))
+turn up the brightness	Brightness(change=Up)
+turn the brightness up to 80	Brightness(change=Set(percent=80))
+increase the brightness to 80	Brightness(change=Set(percent=80))
+lower the brightness to 20 percent	Brightness(change=Set(percent=20))
+lower the brightness	Brightness(change=Down)
+lower my brightness	Brightness(change=Down)
+lower screen brightness	Brightness(change=Down)
+increase brightness a bit	Brightness(change=Up)
+reduce the screen brightness	Brightness(change=Down)
+make the screen darker	Brightness(change=Down)
+the screen is too bright	Brightness(change=Down)
+screen's too bright	Brightness(change=Down)
+dim screen	Brightness(change=Down)
+full brightness	Brightness(change=Set(percent=100))
+half brightness	Brightness(change=Set(percent=50))
+minimum brightness	Brightness(change=Set(percent=0))
+# · battery
+how's my battery	Battery(charging=false)
+battery percentage	Battery(charging=false)
+what's my battery	Battery(charging=false)
+what is my battery percentage	Battery(charging=false)
+what percent is my battery	Battery(charging=false)
+what percentage is my phone at	Battery(charging=false)
+how much battery do i have left	Battery(charging=false)
+how much battery left	Battery(charging=false)
+how much battery does my phone have	Battery(charging=false)
+how much battery is there	Battery(charging=false)
+do i need to charge my phone	SEARCH
+do i have enough battery	SEARCH
+how long will my battery last	SEARCH
+is it charging	Battery(charging=true)
+is my battery charging	Battery(charging=true)
+# · panels
+turn on wi-fi	OpenPanel(panel=WIFI, requested=ON)
+turn wifi on	OpenPanel(panel=WIFI, requested=ON)
+turn the wifi off	OpenPanel(panel=WIFI, requested=OFF)
+switch off bluetooth	OpenPanel(panel=BLUETOOTH, requested=OFF)
+turn off bluetooth	OpenPanel(panel=BLUETOOTH, requested=OFF)
+disconnect wifi	OpenPanel(panel=WIFI, requested=OFF)
+disconnect bluetooth	OpenPanel(panel=BLUETOOTH, requested=OFF)
+connect to wifi	OpenPanel(panel=WIFI, requested=null)
+connect bluetooth	OpenPanel(panel=BLUETOOTH, requested=null)
+turn on mobile data	OpenPanel(panel=INTERNET, requested=ON)
+turn off my mobile data	OpenPanel(panel=INTERNET, requested=OFF)
+turn off data	OpenPanel(panel=INTERNET, requested=OFF)
+turn on the internet	OpenPanel(panel=INTERNET, requested=ON)
+turn on airplane mode	OpenPanel(panel=AIRPLANE, requested=ON)
+airplane mode on	OpenPanel(panel=AIRPLANE, requested=ON)
+put my phone in airplane mode	OpenPanel(panel=AIRPLANE, requested=ON)
+put my phone on airplane mode	OpenPanel(panel=AIRPLANE, requested=ON)
+turn on the hotspot	OpenPanel(panel=HOTSPOT, requested=ON)
+turn on hotspot	OpenPanel(panel=HOTSPOT, requested=ON)
+share my internet	SEARCH
+turn on location	OpenPanel(panel=LOCATION, requested=ON)
+turn on gps	OpenPanel(panel=LOCATION, requested=ON)
+turn on nfc	OpenPanel(panel=NFC, requested=ON)
+turn on battery saver	OpenPanel(panel=BATTERY, requested=ON)
+turn on power saving mode	OpenPanel(panel=BATTERY, requested=ON)
+battery saver on	OpenPanel(panel=BATTERY, requested=ON)
+low power mode	OpenPanel(panel=BATTERY, requested=null)
+dark mode	OpenPanel(panel=DISPLAY, requested=null)
+turn off dark mode	OpenPanel(panel=DISPLAY, requested=OFF)
+switch to dark mode	OpenPanel(panel=DISPLAY, requested=null)
+light mode	OpenPanel(panel=DISPLAY, requested=null)
+turn on night light	Integration(integration=home_assistant, request=HomeRequest(text=turn on night light, group=null, setting=DeviceSetting(target=night light, value=Word(text=on)), query=null))
+turn on auto rotate	Integration(integration=home_assistant, request=HomeRequest(text=turn on auto rotate, group=null, setting=DeviceSetting(target=auto rotate, value=Word(text=on)), query=null))
+rotate the screen	SEARCH
+open settings	OpenApp(name=settings)
+open wifi settings	OpenPanel(panel=WIFI, requested=null)
+open the settings	OpenApp(name=settings)
+# · camera
+take a photo	Camera(video=false)
+take photo	Camera(video=false)
+take a pic	Camera(video=false)
+take a picture of me	Camera(video=false)
+take a selfie of me	Camera(video=false)
+take picture	Camera(video=false)
+selfie	SEARCH
+record video	Camera(video=true)
+start a video	OpenApp(name=a video)
+start recording	OpenApp(name=recording)
+make a video	Camera(video=true)
+record a video of me	Camera(video=true)
+open the camera	OpenApp(name=camera)
+open the front camera	OpenApp(name=front camera)
+take a screenshot	SEARCH
+screenshot	SEARCH
+# · media
+stop the song	Media(action=PAUSE)
+stop the music please	Media(action=PAUSE)
+stop playing music	Media(action=PAUSE)
+stop playing	Media(action=PAUSE)
+pause spotify	Media(action=PAUSE)
+resume spotify	Media(action=PLAY)
+skip	Media(action=NEXT)
+skip this	Media(action=NEXT)
+skip this one	Media(action=NEXT)
+skip to the next song	Media(action=NEXT)
+next one	Media(action=NEXT)
+next please	SEARCH
+play the next one	Media(action=NEXT)
+play the next track	Media(action=NEXT)
+previous	Media(action=PREVIOUS)
+go back	SEARCH
+go back to the previous song	Media(action=PREVIOUS)
+play the last song	Media(action=PREVIOUS)
+play that again	PlayMusic(query=that again, app=null, kind=ANY, artist=null)
+play it again	Integration(integration=jellyfin, request=SeekRequest(seconds=0, relative=false, said=play it again))
+replay this song	SEARCH
+start the song over	OpenApp(name=song over)
+restart the song	SEARCH
+repeat this	Repeat(on=true)
+loop this	Repeat(on=true)
+shuffle my songs	Shuffle(on=true)
+what song is playing	NowPlaying
+what's the name of this song	NowPlaying
+what's the name of this	Lookup(topic=name of this)
+who is this	SEARCH
+who's this by	NowPlaying
+who's the artist	Lookup(topic=artist)
+which song is playing	NowPlaying
+what is this song called	NowPlaying
+what's this song called	NowPlaying
+what's that song	NowPlaying
+i like this song	LikeSong
+i love this song	LikeSong
+save this	SEARCH
+add this to my favorites	LikeSong
+fast forward	Integration(integration=jellyfin, request=SeekRequest(seconds=30, relative=true, said=fast forward))
+rewind	Integration(integration=jellyfin, request=SeekRequest(seconds=-10, relative=true, said=rewind))
+fast forward 30 seconds	Integration(integration=jellyfin, request=SeekRequest(seconds=30, relative=true, said=fast forward 30 seconds))
+# · music
+play some music	Media(action=PLAY)
+play a song	Media(action=PLAY)
+play something	Media(action=PLAY)
+play music on spotify	OpenApp(name=Spotify)
+play jazz	PlayMusic(query=jazz, app=null, kind=ANY, artist=null)
+play some jazz music	PlayMusic(query=jazz music, app=null, kind=ANY, artist=null)
+play relaxing music	PlayMusic(query=relaxing music, app=null, kind=ANY, artist=null)
+play my playlist	PlayMusic(query=my playlist, app=null, kind=ANY, artist=null)
+play my music	Media(action=PLAY)
+play the radio	PlayMusic(query=the radio, app=null, kind=ANY, artist=null)
+play a podcast	PlayMusic(query=a podcast, app=null, kind=ANY, artist=null)
+start spotify	OpenApp(name=spotify)
+play the latest album by coldplay	PlayMusic(query=the latest album, app=null, kind=SONG, artist=coldplay)
+play coldplay's latest album	PlayMusic(query=coldplay's latest album, app=null, kind=ANY, artist=null)
+play yellow by coldplay	PlayMusic(query=yellow, app=null, kind=SONG, artist=coldplay)
+can you play yellow by coldplay	PlayMusic(query=yellow, app=null, kind=SONG, artist=coldplay)
+listen to coldplay	PlayMusic(query=coldplay, app=null, kind=ANY, artist=null)
+i want to hear coldplay	PlayMusic(query=coldplay, app=null, kind=ANY, artist=null)
+i wanna listen to coldplay	PlayMusic(query=coldplay, app=null, kind=ANY, artist=null)
+let me hear coldplay	PlayMusic(query=coldplay, app=null, kind=ANY, artist=null)
+put coldplay on	SEARCH
+put some music on	Media(action=PLAY)
+put on some music	Media(action=PLAY)
+turn on some music	Media(action=PLAY)
+turn on the music	Media(action=PLAY)
+start the music	Media(action=PLAY)
+start music	Media(action=PLAY)
+music	SEARCH
+# · weather
+how's the weather	Weather(place=null, day=NOW)
+what is the weather today	Weather(place=null, day=TODAY)
+what's the weather today	Weather(place=null, day=TODAY)
+what's the weather like today	Weather(place=null, day=TODAY)
+what's the weather like in athens	Weather(place=athens, day=NOW)
+what's the weather in athens tomorrow	Weather(place=athens, day=TOMORROW)
+how is the weather in athens	Weather(place=athens, day=NOW)
+weather today	Weather(place=null, day=TODAY)
+weather tomorrow	Weather(place=null, day=TOMORROW)
+weather for tomorrow	Weather(place=null, day=TOMORROW)
+weather on friday	Weather(place=null, day=WEEK)
+what's the weather on friday	Weather(place=null, day=WEEK)
+what's the weather on monday in athens	Weather(place=athens, day=WEEK)
+what's the weather going to be like tomorrow	Weather(place=null, day=TOMORROW)
+what will the weather be like tomorrow	Weather(place=null, day=TOMORROW)
+what will the weather be tomorrow	Weather(place=null, day=TOMORROW)
+will it rain	Weather(place=null, day=NOW)
+will it rain today	Weather(place=null, day=TODAY)
+is it raining	Weather(place=null, day=NOW)
+is it going to rain today	Weather(place=null, day=TODAY)
+is it going to rain tomorrow	Weather(place=null, day=TOMORROW)
+is it gonna rain	Weather(place=null, day=NOW)
+is it cold outside	Weather(place=null, day=NOW)
+is it hot outside	Weather(place=null, day=NOW)
+is it sunny	Weather(place=null, day=NOW)
+will it be sunny tomorrow	Weather(place=null, day=TOMORROW)
+will it be cold tomorrow	Weather(place=null, day=TOMORROW)
+how hot will it be tomorrow	Weather(place=null, day=TOMORROW)
+how warm is it	Weather(place=null, day=NOW)
+how cold is it	Weather(place=null, day=NOW)
+how hot is it in athens	Weather(place=athens, day=NOW)
+what's the temperature in athens	Weather(place=athens, day=NOW)
+what is the temperature	Weather(place=null, day=NOW)
+temperature outside	Weather(place=null, day=NOW)
+what's the temperature today	Weather(place=null, day=TODAY)
+how many degrees is it	Weather(place=null, day=NOW)
+how many degrees is it outside	Weather(place=null, day=NOW)
+what's the high today	Lookup(topic=high today)
+what's the forecast	Weather(place=null, day=NOW)
+what's the forecast for tomorrow	Weather(place=null, day=TOMORROW)
+should i take an umbrella	Weather(place=null, day=NOW)
+should i bring an umbrella	Weather(place=null, day=NOW)
+do i need an umbrella	Weather(place=null, day=NOW)
+do i need a jacket today	Weather(place=null, day=TODAY)
+do i need a coat	Weather(place=null, day=NOW)
+what should i wear today	Weather(place=null, day=TODAY)
+when does the sun set	SEARCH
+when is sunset	SEARCH
+what time is sunset	SEARCH
+what time is sunrise	SEARCH
+what time does the sun rise	SEARCH
+how windy is it	Weather(place=null, day=NOW)
+is it windy	Weather(place=null, day=NOW)
+is it snowing	Weather(place=null, day=NOW)
+will it snow tomorrow	Weather(place=null, day=TOMORROW)
+any rain today	Weather(place=null, day=TODAY)
+chance of rain	Weather(place=null, day=NOW)
+weather in athens this weekend	Weather(place=athens, day=WEEK)
+weather next week	Weather(place=null, day=WEEK)
+humidity	SEARCH
+# · clock dates
+what's the time	Clock(zone=null, place=null)
+what is the time now	Clock(zone=null, place=null)
+tell me what time it is	Clock(zone=null, place=null)
+do you know what time it is	Clock(zone=null, place=null)
+do you have the time	Clock(zone=null, place=null)
+whats the time	Clock(zone=null, place=null)
+what time is it in london	Clock(zone=Europe/London, place=London)
+what's the time in london	Clock(zone=Europe/London, place=London)
+time in london	Clock(zone=Europe/London, place=London)
+what's the time in new york right now	Clock(zone=America/New_York, place=New York)
+what time is it in greece	Clock(zone=Europe/Athens, place=Greece)
+what time is it in germany	Clock(zone=Europe/Berlin, place=Germany)
+what time is it in japan	Clock(zone=Asia/Tokyo, place=Japan)
+what time is it in australia	Clock(zone=Australia/Sydney, place=Australia)
+what time is it in california	Clock(zone=America/Los_Angeles, place=California)
+what's today's date	Clock(zone=null, place=null)
+what date is it	Clock(zone=null, place=null)
+what date is it today	WhatDay(date=2026-10-17, name=null)
+what is the date today	WhatDay(date=2026-10-17, name=null)
+what's the date tomorrow	WhatDay(date=2026-10-18, name=null)
+what day is today	WhatDay(date=2026-10-17, name=null)
+what day is it today	Clock(zone=null, place=null)
+what day is tomorrow	WhatDay(date=2026-10-18, name=null)
+what day was yesterday	WhatDay(date=2026-10-16, name=null)
+what day of the week is it	Clock(zone=null, place=null)
+what month is it	Clock(zone=null, place=null)
+what year is it	SEARCH
+what week is it	SEARCH
+what's the week number	Lookup(topic=week number)
+how many days until summer	SEARCH
+how many days until my birthday	SEARCH
+how many days till christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+how many days to christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+how many days left until christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+how long until christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+how long until friday	DaysUntil(date=2026-10-23, name=null, since=false, weeks=false)
+days until christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+when is christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+when's christmas	DaysUntil(date=2026-12-25, name=Christmas, since=false, weeks=false)
+what day is christmas	WhatDay(date=2026-12-25, name=Christmas)
+what day is christmas this year	WhatDay(date=2026-12-25, name=Christmas)
+when is new year's eve	DaysUntil(date=2026-12-31, name=New Year's Eve, since=false, weeks=false)
+when is mother's day	DaysUntil(date=2027-05-09, name=Mother's Day, since=false, weeks=false)
+when is thanksgiving	DaysUntil(date=2026-11-26, name=Thanksgiving, since=false, weeks=false)
+when is halloween	DaysUntil(date=2026-10-31, name=Halloween, since=false, weeks=false)
+when is black friday	DaysUntil(date=2026-11-27, name=Black Friday, since=false, weeks=false)
+when is valentine's day	DaysUntil(date=2027-02-14, name=Valentine's Day, since=false, weeks=false)
+what's the date next monday	WhatDay(date=2026-10-19, name=null)
+what date is next monday	WhatDay(date=2026-10-19, name=null)
+# · people
+call mum	Call(who=mum)
+give mom a call	Call(who=mom)
+give mom a ring	Call(who=mom)
+call mom on her mobile	Call(who=mom)
+call mom on speaker	Call(who=mom)
+phone mom	Call(who=mom)
+ring mom	Call(who=mom)
+make a call to mom	Call(who=mom)
+make a phone call to mom	Call(who=mom)
+make a call	OpenApp(name=phone)
+place a call to mom	Call(who=mom)
+i want to call mom	Call(who=mom)
+can you call mom	Call(who=mom)
+call home	Call(who=home)
+call my wife	Call(who=my wife)
+call the police	Call(who=the police)
+call 112	DialNumber(number=112)
+dial 6912345678	DialNumber(number=6912345678)
+facetime mom	Call(who=mom)
+whatsapp mom	SEARCH
+call mom on whatsapp	Call(who=mom on whatsapp)
+send a whatsapp to mom	SEARCH
+text mom	Message(who=mom, body=null)
+text mom i'm late	Message(who=mom, body=i'm late)
+text mom i'll be late	Message(who=mom, body=i'll be late)
+text mom that i'm late	Message(who=mom, body=i'm late)
+text mom and say i'm late	Message(who=mom, body=i'm late)
+text mom and tell her i'm late	Message(who=mom, body=i'm late)
+tell mom i'm late	Message(who=mom, body=i'm late)
+tell mom that i'm late	Message(who=mom, body=i'm late)
+tell mom i'll be there in 5 minutes	Message(who=mom, body=i'll be there in 5 minutes)
+let mom know i'm late	Message(who=mom, body=i'm late)
+let mom know that i'm late	Message(who=mom, body=i'm late)
+send mom a message	Message(who=mom, body=null)
+send mom a text	Message(who=mom, body=null)
+send mom a message saying i'm late	Message(who=mom, body=i'm late)
+send a text to mom	Message(who=mom, body=null)
+send a text to mom saying i'm late	Message(who=mom, body=i'm late)
+send a message to mom saying i'm late	Message(who=mom, body=i'm late)
+send a message to mom that i'm late	Message(who=mom, body=i'm late)
+write a message to mom	Message(who=mom, body=null)
+write to mom	SEARCH
+message mom i'm late	Message(who=mom, body=i'm late)
+send a message	OpenApp(name=messages)
+send a text	OpenApp(name=messages)
+read my messages	SEARCH
+read my texts	SEARCH
+answer the call	SEARCH
+answer	SEARCH
+hang up	SEARCH
+end the call	SEARCH
+who called	MissedCalls
+did i miss a call	MissedCalls
+call back the last number	CallBack(redial=false)
+call the last number	CallBack(redial=true)
+call last number	CallBack(redial=true)
+call him back	CallBack(redial=false)
+call her back	CallBack(redial=false)
+# · places
+navigate to athens	Navigate(destination=athens, place=null, app=null, map=false)
+go to athens	OpenApp(name=athens)
+drive to athens	Navigate(destination=athens, place=null, app=null, map=false)
+directions to athens	Navigate(destination=athens, place=null, app=null, map=false)
+directions home	Navigate(destination=home, place=HOME, app=null, map=false)
+how do i get to athens	Navigate(destination=athens, place=null, app=null, map=false)
+how do i get to the airport	Navigate(destination=airport, place=null, app=null, map=false)
+how do i get home	Navigate(destination=home, place=HOME, app=null, map=false)
+how long does it take to get to work	Navigate(destination=work, place=WORK, app=null, map=false)
+how long to get home	Navigate(destination=home, place=HOME, app=null, map=false)
+how far is athens	SEARCH
+how far is athens from here	Navigate(destination=athens, place=null, app=null, map=false)
+where is athens	SEARCH
+where is the nearest pharmacy	Navigate(destination=pharmacy, place=null, app=null, map=true)
+where's the nearest gas station	Navigate(destination=gas station, place=null, app=null, map=true)
+find the nearest pharmacy	Navigate(destination=pharmacy, place=null, app=null, map=true)
+find a pharmacy	SEARCH
+find a pharmacy near me	Navigate(destination=pharmacy, place=null, app=null, map=true)
+nearest pharmacy	Navigate(destination=pharmacy, place=null, app=null, map=true)
+closest pharmacy	Navigate(destination=pharmacy, place=null, app=null, map=true)
+pharmacy near me	SEARCH
+pharmacies nearby	SEARCH
+restaurants near me	SEARCH
+show me restaurants near me	Navigate(destination=restaurants, place=null, app=null, map=true)
+find restaurants nearby	Navigate(destination=restaurants, place=null, app=null, map=true)
+find a restaurant	SEARCH
+where can i eat	SEARCH
+gas station near me	SEARCH
+is there a pharmacy nearby	Navigate(destination=pharmacy, place=null, app=null, map=true)
+where am i	SEARCH
+what's my location	Lookup(topic=my location)
+where am i right now	SEARCH
+what's my address	Lookup(topic=my address)
+show me on the map	Navigate(destination=me, place=null, app=null, map=true)
+show athens on the map	Navigate(destination=athens, place=null, app=null, map=true)
+map of athens	Navigate(destination=athens, place=null, app=null, map=true)
+i want to go home	Navigate(destination=home, place=HOME, app=null, map=false)
+i want to go to the airport	Navigate(destination=airport, place=null, app=null, map=false)
+bring me home	Navigate(destination=home, place=HOME, app=null, map=false)
+get me home	Navigate(destination=home, place=HOME, app=null, map=false)
+get me to the airport	Navigate(destination=airport, place=null, app=null, map=false)
+start navigation to athens	Navigate(destination=athens, place=null, app=null, map=false)
+open maps	OpenApp(name=maps)
+navigate to the nearest gas station	Navigate(destination=nearest gas station, place=null, app=null, map=false)
+how's the traffic	SEARCH
+traffic	SEARCH
+remember i parked here	SaveParking
+remember my parking	SaveParking
+where is my car	FindCar(directions=false)
+where did i park	FindCar(directions=false)
+where did i park my car	FindCar(directions=false)
+find the car	FindCar(directions=false)
+navigate to my car	FindCar(directions=true)
+share my location with mom	ShareLocation(who=mom)
+send my location to mom	ShareLocation(who=mom)
+send mom my location	ShareLocation(who=mom)
+# · chance
+toss a coin	Chance(kind=Coin)
+flip coin	Chance(kind=Coin)
+roll a die	Chance(kind=Dice(count=1, sides=6))
+roll dice	Chance(kind=Dice(count=1, sides=6))
+roll the dice	Chance(kind=Dice(count=1, sides=6))
+throw a dice	Chance(kind=Dice(count=1, sides=6))
+roll 2 dice	Chance(kind=Dice(count=2, sides=6))
+pick a number between 1 and 10	Chance(kind=Number(min=1, max=10))
+pick a number between one and ten	Chance(kind=Number(min=1, max=10))
+give me a random number	Chance(kind=Number(min=1, max=10))
+choose a number between 1 and 10	Chance(kind=Number(min=1, max=10))
+random number between 1 and 10	Chance(kind=Number(min=1, max=10))
+yes or no	SEARCH
+pick a card	SEARCH
+tell me a joke	SEARCH
+# · knowledge
+define happy	Define(word=happy)
+what does happy mean	Define(word=happy)
+what is the meaning of happy	Define(word=happy)
+what's the definition of happy	Define(word=happy)
+meaning of happy	Define(word=happy)
+happy meaning	Define(word=happy)
+what's a synonym for happy	Lookup(topic=synonym for happy)
+synonyms of happy	SEARCH
+how do you spell happy	Spell(word=happy)
+spell happy	Spell(word=happy)
+how to spell happy	Spell(word=happy)
+how do i spell happy	Spell(word=happy)
+can you spell happy	Spell(word=happy)
+who is albert einstein	Lookup(topic=albert einstein)
+who's albert einstein	Lookup(topic=albert einstein)
+who was albert einstein	Lookup(topic=albert einstein)
+what is gravity	Lookup(topic=gravity)
+what's gravity	Lookup(topic=gravity)
+what are black holes	Lookup(topic=black holes)
+tell me about albert einstein	Lookup(topic=albert einstein)
+tell me more about gravity	Lookup(topic=gravity)
+give me information about athens	Lookup(topic=athens)
+give me info on athens	Lookup(topic=athens)
+how old is tom hanks	SEARCH
+how old is barack obama	SEARCH
+how tall is the eiffel tower	SEARCH
+how high is mount everest	SEARCH
+how deep is the ocean	SEARCH
+how many people live in greece	SEARCH
+what's the population of greece	Lookup(topic=population of greece)
+what's the capital of greece	Lookup(topic=capital of greece)
+capital of greece	SEARCH
+when was albert einstein born	SEARCH
+when did world war 2 end	SEARCH
+where is the eiffel tower	SEARCH
+where was albert einstein born	SEARCH
+who invented the telephone	SEARCH
+who wrote hamlet	SEARCH
+who is the president of greece	Lookup(topic=president of greece)
+why is the sky blue	SEARCH
+how does a plane fly	SEARCH
+explain gravity	Lookup(topic=gravity)
+# · calculations
+what's 5 plus 5	SEARCH
+what is 5 times 5	SEARCH
+5 plus 5	SEARCH
+five plus five	SEARCH
+how much is 5 plus 5	SEARCH
+how much is 20 percent of 50	SEARCH
+what's 20 percent of 50	SEARCH
+20% of 50	SEARCH
+20 percent of 50	SEARCH
+twenty percent of fifty	SEARCH
+calculate 5 times 8	SEARCH
+100 divided by 4	SEARCH
+what is 100 minus 30	SEARCH
+what's 12 squared	SEARCH
+square root of 144	SEARCH
+what's the square root of 144	SEARCH
+5 to the power of 3	SEARCH
+10 minus 3	SEARCH
+half of 50	SEARCH
+what's half of 50	SEARCH
+15 percent tip on 60	SEARCH
+how much is 100 plus 20 percent	SEARCH
+# · search/apps
+search for shoes	WebSearch(query=shoes)
+google shoes	WebSearch(query=shoes)
+look up shoes	Lookup(topic=shoes)
+find shoes	SEARCH
+search shoes on google	WebSearch(query=shoes)
+search shoes on amazon	WebSearch(query=shoes on amazon)
+search the internet for shoes	WebSearch(query=shoes)
+search on youtube for cats	YouTubeSearch(query=cats)
+youtube cats	SEARCH
+play cats on youtube	PlayMusic(query=cats, app=YOUTUBE, kind=ANY, artist=null)
+open youtube	OpenApp(name=youtube)
+open you tube	OpenApp(name=you tube)
+open up spotify	OpenApp(name=spotify)
+launch spotify	OpenApp(name=spotify)
+run spotify	OpenApp(name=spotify)
+go to spotify	OpenApp(name=spotify)
+show spotify	SEARCH
+open whatsapp please	OpenApp(name=whatsapp)
+open the app store	OpenApp(name=app store)
+open play store	OpenApp(name=play store)
+close spotify	SEARCH
+close the app	SEARCH
+uninstall spotify	SEARCH
+switch to spotify	SEARCH
+can you open spotify	OpenApp(name=spotify)
+i want to open spotify	OpenApp(name=spotify)
+install spotify	SEARCH
+open google.com	OpenApp(name=google.com)
+go to google.com	OpenApp(name=google.com)
+# · routines / general
+help	SEARCH
+what can you do	SEARCH
+hello	SEARCH
+hi	SEARCH
+thank you	SEARCH
+how are you	SEARCH
+repeat that	SEARCH
+say that again	SEARCH
+# · near-misses of the new phrasings
+inch	SEARCH
+centimeters	SEARCH
+day to day	SEARCH
+minute to win it	SEARCH
+second to none	SEARCH
+foot in mouth	SEARCH
+year in review	SEARCH
+pint of milk	SEARCH
+cup of tea	SEARCH
+feet	SEARCH
+5 feet apart	SEARCH
+how many calories in a banana	SEARCH
+how many calories in a pint	SEARCH
+how many people in a football team	SEARCH
+how much is a pint	SEARCH
+how much is an iphone	SEARCH
+one in a million	SEARCH
+2 in 1	SEARCH
+24 in 7	SEARCH
+man in black	SEARCH
+day in the life	SEARCH
+hours in a day	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=days, dimension=TIME, factor=86400.0), to=Unit(symbol=h, dimension=TIME, factor=3600.0), result=24.0))
+three days grace	SEARCH
+stone in focus	SEARCH
+mile to go	SEARCH
+100 days of summer	SEARCH
+the 5 second rule	SEARCH
+5 guys	SEARCH
+nine inch nails	SEARCH
+twenty one pilots	SEARCH
+seven e	SEARCH
+half life	SEARCH
+half of a yellow sun	SEARCH
+over the hedge	SEARCH
+3 over par	SEARCH
+world war 2	SEARCH
+iphone 17 pro	SEARCH
+one plus 13	SEARCH
+oneplus	SEARCH
+one plus	SEARCH
+one plus 12 review	SEARCH
+2 times a lady	SEARCH
+times new roman	SEARCH
+a quarter to eight	SEARCH
+minus the bear	SEARCH
+five nights at freddys	SEARCH
+12 angry men	SEARCH
+remember the titans	SEARCH
+remember to breathe song	Remind(what=breathe song, time=null)
+skip bayless	SEARCH
+next one up	SEARCH
+tell tale heart	SEARCH
+tell me why	SEARCH
+tell me lies	SEARCH
+tell me about it	SEARCH
+let it be	SEARCH
+let her go	SEARCH
+let me love you	SEARCH
+let you know	SEARCH
+text to speech	Message(who=to speech, body=null)
+message queue	Message(who=queue, body=null)
+message app	Message(who=app, body=null)
+hear me out	PlayMusic(query=out, app=null, kind=ANY, artist=null)
+volume 3	Volume(change=Set(percent=3))
+volume 10	Volume(change=Set(percent=10))
+sound cloud	SEARCH
+sound of music	SEARCH
+music up	Volume(change=Up)
+too loud songs	SEARCH
+stop motion	SEARCH
+stop the war	SEARCH
+set menu	SEARCH
+set a meeting	AddEvent(title=Meeting, time=null, minutes=null)
+set the table	SEARCH
+set the event horizon to 50	AddEvent(title=Horizon to 50, time=null, minutes=null)
+any rain coats	SEARCH
+any events near me	SEARCH
+what events led to ww1	SEARCH
+what plans does amazon have	SEARCH
+what's happening in athens	Lookup(topic=happening in athens)
+what's on netflix	Lookup(topic=on netflix)
+what's on tv tonight	Lookup(topic=on tv tonight)
+what's going on	SEARCH
+what's on my mind	Lookup(topic=on my mind)
+find love near me	Navigate(destination=love, place=null, app=null, map=true)
+find friends near me	Navigate(destination=friends, place=null, app=null, map=true)
+find my keys near me	SEARCH
+show me the money	OpenApp(name=money)
+nearest neighbor	SEARCH
+closest friends	Navigate(destination=friends, place=null, app=null, map=true)
+closest to the sun	SEARCH
+how far is the moon	SEARCH
+how far is mars from here	Navigate(destination=mars, place=null, app=null, map=false)
+how long does it take to get pregnant	SEARCH
+how long to boil eggs	SEARCH
+how long does it take to get over a breakup	SEARCH
+sunday	SEARCH
+friday	SEARCH
+black friday	SEARCH
+weather girls	Weather(place=girls, day=NOW)
+black friday weather	Weather(place=black friday, day=NOW)
+good friday	SEARCH
+flash	SEARCH
+flash sale	SEARCH
+the flash	SEARCH
+adobe flash	SEARCH
+phone light bulb	Call(who=light bulb)
+light on my phone	Flashlight(state=TOGGLE)
+open house	OpenApp(name=house)
+open door	Integration(integration=home_assistant, request=HomeRequest(text=open door, group=null, setting=null, query=null))
+disconnect	SEARCH
+connect four	SEARCH
+mode	SEARCH
+phone mode	Call(who=mode)
+data mode	OpenPanel(panel=INTERNET, requested=null)
+safe mode	SEARCH
+game mode	SEARCH
+change the song lyrics	SEARCH
+give me a call	SEARCH
+give it a ring	SEARCH
+give thanks a lot	SEARCH
+make a wish	SEARCH
+start call of duty	OpenApp(name=call of duty)
+call someone	OpenApp(name=phone)
+write a book	SEARCH
+write to file	SEARCH
+send alex the report	SEARCH
+send flowers to mom	SEARCH
+text will smith	Message(who=will smith, body=null)
+text will smith i'm late	Message(who=will smith, body=i'm late)
+text uncle will	Message(who=uncle will, body=null)
+tell alex a joke	SEARCH
+tell mom	SEARCH
+know your meme	SEARCH
+do you know the muffin man	SEARCH
+know how	SEARCH
+explain plan	Lookup(topic=plan)
+information about visas	Lookup(topic=visas)
+i need to go to bed	OpenApp(name=bed)
+i want to go to bed	OpenApp(name=bed)
+i have to go to the bathroom	SEARCH
+i want to go to spain	Navigate(destination=spain, place=null, app=null, map=false)
+do i need a visa	SEARCH
+should i take a vitamin	SEARCH
+what should i wear to a wedding	SEARCH
+is it windows 11	SEARCH
+is it rainbow	SEARCH
+will it blend	SEARCH
+how warm is a fever	SEARCH
+another 48 hours	SEARCH
+another minute	SEARCH
+two more minutes	SnoozeAlarm(minutes=2)
+any alarms	ShowAlarms
+new alarm	ShowAlarms
+set alarm	ShowAlarms
+set alarm 7	SetAlarm(hour=19, minute=0, label=null)
+set an alarm for tomorrow at 7	SetAlarm(hour=7, minute=0, label=null)
+set an alarm for tomorrow at 3	SetAlarm(hour=15, minute=0, label=null)
+set an alarm for 8 pm tomorrow	SetAlarm(hour=20, minute=0, label=null)
+wake me up tomorrow	SEARCH
+what alarm clock	SEARCH
+reset the timer on my oven	SEARCH
+play the last of us	PlayMusic(query=the last of us, app=null, kind=ANY, artist=null)
+play last christmas	PlayMusic(query=last christmas, app=null, kind=ANY, artist=null)
+play something by queen	PlayMusic(query=queen, app=null, kind=ARTIST, artist=null)
+play a song by queen	PlayMusic(query=queen, app=null, kind=ARTIST, artist=null)
+play some music by queen	PlayMusic(query=queen, app=null, kind=ARTIST, artist=null)
+play a song from queen	PlayMusic(query=queen, app=null, kind=ARTIST, artist=null)
+stop youtube	Media(action=PAUSE)
+start youtube music	OpenApp(name=youtube music)
+turn off spotify	Media(action=PAUSE)
+turn on the radio	Integration(integration=home_assistant, request=HomeRequest(text=turn on the radio, group=null, setting=DeviceSetting(target=the radio, value=Word(text=on)), query=null))
+put on music	Media(action=PLAY)
+turn on the tv	Integration(integration=home_assistant, request=HomeRequest(text=turn on the tv, group=null, setting=DeviceSetting(target=the tv, value=Word(text=on)), query=null))
+turn the tv volume up	Integration(integration=home_assistant, request=HomeRequest(text=turn the tv volume up, group=null, setting=DeviceSetting(target=the tv volume, value=Step(up=true)), query=null))
+the tv is too loud	SEARCH
+volume in the bedroom to 50	SEARCH
+set the bedroom volume to 50	Integration(integration=home_assistant, request=HomeRequest(text=set the bedroom volume to 50, group=null, setting=null, query=null))
+set the bedroom brightness to 50	Integration(integration=home_assistant, request=HomeRequest(text=set the bedroom brightness to 50, group=null, setting=null, query=null))
+dim the lights to 20	Integration(integration=home_assistant, request=HomeRequest(text=dim the lights to 20, group=null, setting=DeviceSetting(target=dim the lights, value=Number(value=20.0, unit=null)), query=null))
+dim the bedroom lights to 20 percent	Integration(integration=home_assistant, request=HomeRequest(text=dim the bedroom lights to 20 percent, group=null, setting=DeviceSetting(target=dim the bedroom lights, value=Number(value=20.0, unit=PERCENT)), query=null))
+put the fan on	SEARCH
+open the window	Integration(integration=home_assistant, request=HomeRequest(text=open the window, group=null, setting=null, query=null))
+close the light	SEARCH
+turn off the light on my desk	Integration(integration=home_assistant, request=HomeRequest(text=turn off the light on my desk, group=null, setting=DeviceSetting(target=the light on my desk, value=Word(text=off)), query=null))
+turn off the light on my phone	Flashlight(state=OFF)
+turn off my phone's light	Flashlight(state=OFF)
+5/4	SEARCH
+1/2 + 1/4	SEARCH
+1/2 cup to ml	Convert(conversion=Conversion(amount=0.5, from=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), to=Unit(symbol=ml, dimension=VOLUME, factor=0.001), result=118.29411825))
+1 1/2 cups in ml	Convert(conversion=Conversion(amount=1.5, from=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), to=Unit(symbol=ml, dimension=VOLUME, factor=0.001), result=354.88235474999993))
+2½ cups in ml	Convert(conversion=Conversion(amount=2.5, from=Unit(symbol=cup, dimension=VOLUME, factor=0.2365882365), to=Unit(symbol=ml, dimension=VOLUME, factor=0.001), result=591.47059125))
+555-1234	SEARCH
+3 - 2	SEARCH
+10-3	SEARCH
+2026-12-05	SEARCH
+5 10	SEARCH
+24/7	SEARCH
+50% off shoes	SEARCH
+20% off 50	SEARCH
+20 percent off	SEARCH
+9 to 5	SEARCH
+5 to 7	SEARCH
+how old is 100 months in years	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=months, dimension=TIME, factor=2629746.0), to=Unit(symbol=years, dimension=TIME, factor=3.1556952E7), result=8.333333333333334))
+100 in cm	SEARCH
+100 in in cm	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=in, dimension=LENGTH, factor=0.0254), to=Unit(symbol=cm, dimension=LENGTH, factor=0.01), result=254.0))
+5 pounds in dollars	Currency(amount=5.0, from=GBP, to=USD)
+5 pounds in kilos	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=kg, dimension=MASS, factor=1.0), result=2.2679618500000003))
+pounds to dollars	Currency(amount=1.0, from=GBP, to=USD)
+pounds to ounces	Convert(conversion=Conversion(amount=1.0, from=Unit(symbol=lb, dimension=MASS, factor=0.45359237), to=Unit(symbol=oz, dimension=MASS, factor=0.028349523125), result=16.0))
+100 k in miles	Convert(conversion=Conversion(amount=100.0, from=Unit(symbol=km, dimension=LENGTH, factor=1000.0), to=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), result=62.13711922373339))
+5k to miles	Convert(conversion=Conversion(amount=5.0, from=Unit(symbol=km, dimension=LENGTH, factor=1000.0), to=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), result=3.1068559611866697))
+10k in miles	Convert(conversion=Conversion(amount=10.0, from=Unit(symbol=km, dimension=LENGTH, factor=1000.0), to=Unit(symbol=mi, dimension=LENGTH, factor=1609.344), result=6.2137119223733395))
+72 f	SEARCH
+c to f	SEARCH
+f to c	SEARCH
+b to c	SEARCH
+m to s	SEARCH

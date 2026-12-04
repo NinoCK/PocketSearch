@@ -45,6 +45,13 @@ class ConvertSkill(private val host: SkillHost) : Skill<Command.Convert> {
 
     private companion object {
         val unitNames = mapOf(
+            "µm" to ("micrometer" to "micrometers"), "dm" to ("decimeter" to "decimeters"),
+            "cm³" to ("cubic centimeter" to "cubic centimeters"), "cm²" to ("square centimeter" to "square centimeters"),
+            "in²" to ("square inch" to "square inches"), "yd²" to ("square yard" to "square yards"),
+            "ft/s" to ("foot per second" to "feet per second"), "months" to ("month" to "months"),
+            "Pa" to ("pascal" to "pascals"), "kPa" to ("kilopascal" to "kilopascals"), "bar" to ("bar" to "bar"),
+            "psi" to ("PSI" to "PSI"), "atm" to ("atmosphere" to "atmospheres"),
+            "W" to ("watt" to "watts"), "kW" to ("kilowatt" to "kilowatts"), "hp" to ("horsepower" to "horsepower"),
             "mm" to ("millimeter" to "millimeters"), "cm" to ("centimeter" to "centimeters"), "m" to ("meter" to "meters"),
             "km" to ("kilometer" to "kilometers"), "in" to ("inch" to "inches"), "ft" to ("foot" to "feet"),
             "yd" to ("yard" to "yards"), "mi" to ("mile" to "miles"), "nmi" to ("nautical mile" to "nautical miles"),

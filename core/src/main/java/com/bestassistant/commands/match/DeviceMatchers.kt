@@ -25,27 +25,52 @@ object DeviceMatchers {
 
     private val torchWords = setOf(
         "turn", "switch", "toggle", "the", "my", "on", "off", "flashlight", "flash", "light", "torch", "enable",
-        "disable", "activate", "deactivate", "use",
+        "disable", "activate", "deactivate", "use", "put", "open", "close", "start", "stop", "shut",
     )
+    private val torchOn = setOf("on", "enable", "activate", "open", "start")
+    private val torchOff = setOf("off", "disable", "deactivate", "close", "stop", "shut")
 
-    private fun flashlight(text: String): Command? {
+    /** The torch by other names: "the light on my phone", "my phone's light", and "flash on". */
+    private val phoneLight = Regex("\\b(?:phone(?:'s)? (?:flash ?light|light|torch|flash)|(?:flash ?light|light|torch|flash) (?:on|of) (?:my|the) phone)\\b")
+    private val flashSwitch = Regex("^(?:(?:turn|switch|put) )?(?:(on|off) )?(?:the |my )?flash(?: (on|off))?$")
+
+    private fun flashlight(said: String): Command? {
+        flashSwitch.matchEntire(said)?.let { m ->
+            val state = m.groupValues[1].ifEmpty { m.groupValues[2] }
+            return if (state.isEmpty()) null else Command.Flashlight(if (state == "on") Switch.ON else Switch.OFF)
+        }
+        val text = said.replace(phoneLight, "flashlight")
         val mentionsTorch = torchMention.containsMatchIn(text)
         if (!mentionsTorch || !onlyWords(text, torchWords)) return null
         val words = words(text)
         val state = when {
-            "on" in words || "enable" in words || "activate" in words -> Switch.ON
-            "off" in words || "disable" in words || "deactivate" in words -> Switch.OFF
+            words.any { it in torchOn } -> Switch.ON
+            words.any { it in torchOff } -> Switch.OFF
             else -> Switch.TOGGLE
         }
         return Command.Flashlight(state)
     }
 
-    private val volumeSet = Regex("^(?:set |turn |change |put )?(?:the |media )?volume (?:to |at )?(\\d{1,3})(?: ?%| percent)?$")
+    private val volumeSet = Regex(
+        "^(?:set |turn |change |put |make |adjust )?(?:the |my |media |the media |phone )?volume (?:up to |down to |to |at )?(\\d{1,3})(?: ?%| percent)?$|" +
+            // "raise the volume 10" would be by 10: these need a "to".
+            "^(?:turn up|turn down|raise|lower|increase|decrease|reduce|bring up|bring down) (?:the |my )?(?:media )?volume to (\\d{1,3})(?: ?%| percent)?$|" +
+            "^(\\d{1,3})(?: ?%| percent) volume$",
+    )
+
+    /** "a bit louder", "turn it up a little": how much doesn't change what is done. */
+    private val slightly = Regex("^(?:a (?:little )?bit|a little|slightly|much) | (?:a (?:little )?bit|a little|slightly|a lot)(?: more)?$| more$")
+    private const val SOUND = "(?:the |my )?(?:media |phone )?(?:volume|sound|music|audio)"
+    private val soundUp = Regex("^(?:turn|crank|bring) up $SOUND$|^(?:turn|bring) $SOUND up$|^(?:increase|raise|boost) $SOUND$|^music up$|^(?:it's |that's |the music is )?too quiet$")
+    private val soundDown = Regex("^(?:turn|bring) down $SOUND$|^(?:turn|bring) $SOUND down$|^(?:decrease|lower|reduce) $SOUND$|^music down$|^(?:it's |that's |the music is )?too loud$")
+    private val soundOff = Regex("^(?:turn|switch) off (?:the |my )?(?:sound|volume|audio)$|^(?:turn|switch) (?:the |my )?(?:sound|volume|audio) off$|^(?:sound|volume|audio) off$")
+    private val soundOn = Regex("^(?:turn|switch) (?:back )?on (?:the |my )?(?:sound|volume|audio)$|^(?:turn|switch) (?:the |my )?(?:sound|volume|audio) (?:back )?on$|^(?:sound|volume|audio) on$")
     private val volumeSetReverse = Regex("^(?:set |turn |change |put )?(?:the )?(?:media )?volume (?:to |at )?(max|maximum|full|min|minimum|half|zero)$")
 
-    private fun volume(text: String): Command? {
+    private fun volume(said: String): Command? {
+        val text = Spoken.numbers(said).replace(slightly, "")
         volumeSet.matchEntire(text)?.let { m ->
-            val percent = m.groupValues[1].toInt()
+            val percent = m.groupValues.drop(1).first { it.isNotEmpty() }.toInt()
             return if (percent in 0..100) Command.Volume(VolumeChange.Set(percent)) else null
         }
         volumeSetReverse.matchEntire(text)?.let { m ->
@@ -71,19 +96,29 @@ object DeviceMatchers {
             "unmute", "unmute volume", "unmute the volume", "volume unmute", "unmute media", "unmute sound",
             "unmute audio", "unmute music",
             -> VolumeChange.Unmute
-            else -> return null
+            else -> when {
+                soundUp.matches(text) -> VolumeChange.Up
+                soundDown.matches(text) -> VolumeChange.Down
+                soundOff.matches(text) -> VolumeChange.Mute
+                soundOn.matches(text) -> VolumeChange.Unmute
+                else -> return null
+            }
         }
         return Command.Volume(change)
     }
 
     private val brightnessSet = Regex(
         "^(?:set |turn |change |put |make |adjust )?(?:the )?(?:screen |display |phone )?brightness (?:to |at |level to |up to |down to )?(\\d{1,3})(?: ?%| percent)?$|" +
-            "^(\\d{1,3})(?: ?%| percent) brightness$",
+            "^(\\d{1,3})(?: ?%| percent) brightness$|" +
+            "^(?:turn up|turn down|raise|lower|increase|decrease|reduce|dim) (?:the |my )?(?:screen |display |phone )?brightness to (\\d{1,3})(?: ?%| percent)?$",
     )
     private val brightnessWords = Regex(
         "^(?:set |turn |change |put )?(?:the )?(?:screen |display )?brightness (?:to |at |all the way )?(max|maximum|full|highest|min|minimum|lowest|half|zero|up all the way)$|" +
-            "^(max|maximum|full|highest|min|minimum|lowest) (?:screen )?brightness$",
+            "^(max|maximum|full|highest|min|minimum|lowest|half) (?:screen )?brightness$",
     )
+    private const val BRIGHTNESS = "(?:the |my )?(?:screen |display |phone )?brightness"
+    private val moreBrightness = Regex("^(?:turn up|raise|increase|boost) $BRIGHTNESS$|^turn $BRIGHTNESS up$|^(?:the |my )?screen(?:'s| is) too (?:dark|dim)$")
+    private val lessBrightness = Regex("^(?:turn down|lower|reduce|decrease) $BRIGHTNESS$|^turn $BRIGHTNESS down$|^(?:the |my )?screen(?:'s| is) too bright$|^dim screen$")
     private val brightnessUp = setOf(
         "brightness up", "increase brightness", "increase the brightness", "turn up the brightness", "turn the brightness up",
         "turn brightness up", "raise the brightness", "raise brightness", "brighter", "make it brighter", "make the screen brighter",
@@ -122,9 +157,9 @@ object DeviceMatchers {
 
     /** Brightness and the ringer: "brightness 50%", "dim the screen", "silent mode", "vibrate". */
     private fun phoneSettings(raw: String): Command? {
-        val text = Spoken.digitize(raw)
+        val text = Spoken.digitize(raw).replace(slightly, "")
         brightnessSet.matchEntire(text)?.let { m ->
-            val percent = m.groupValues[1].ifEmpty { m.groupValues[2] }.toInt()
+            val percent = m.groupValues.drop(1).first { it.isNotEmpty() }.toInt()
             return if (percent in 0..100) Command.Brightness(BrightnessChange.Set(percent)) else null
         }
         brightnessWords.matchEntire(text)?.let { m ->
@@ -135,8 +170,8 @@ object DeviceMatchers {
             }
             return Command.Brightness(BrightnessChange.Set(percent))
         }
-        if (text in brightnessUp) return Command.Brightness(BrightnessChange.Up)
-        if (text in brightnessDown) return Command.Brightness(BrightnessChange.Down)
+        if (text in brightnessUp || moreBrightness.matches(text)) return Command.Brightness(BrightnessChange.Up)
+        if (text in brightnessDown || lessBrightness.matches(text)) return Command.Brightness(BrightnessChange.Down)
         autoBrightness.matchEntire(text)?.let { m ->
             val off = m.groupValues[2].isNotEmpty() || m.groupValues[3] == "off"
             return Command.Brightness(BrightnessChange.Auto(on = !off))
@@ -170,8 +205,10 @@ object DeviceMatchers {
         else -> null
     }
 
-    private val photo = Regex("^(?:take|snap|shoot|capture|grab)(?: me)? (?:a |an |my )?(?:photo|picture|pic|selfie|snapshot|photograph)$")
-    private val video = Regex("^(?:record|take|shoot|capture|film|start recording)(?: a| an)?(?: new)? video$")
+    private val photo = Regex("^(?:take|snap|shoot|capture|grab)(?: me)? (?:a |an |my )?(?:photo|picture|pic|selfie|snapshot|photograph)(?: of (?:me|us|this|that|myself))?$")
+    private val video = Regex(
+        "^(?:record|take|shoot|capture|film|make|start recording)(?: a| an)?(?: new)? video(?: of (?:me|us|this|that|myself))?$|^start (?:a )?video recording$",
+    )
 
     private fun camera(text: String): Command? = when {
         photo.matches(text) -> Command.Camera(video = false)
@@ -182,7 +219,12 @@ object DeviceMatchers {
     private val panelVerbs = setOf(
         "turn", "switch", "toggle", "enable", "disable", "on", "off", "the", "my", "settings", "setting", "open",
         "show", "panel", "connect", "to", "a", "go", "check", "manage", "options", "menu", "page",
+        "mode", "activate", "deactivate", "disconnect", "from",
     )
+
+    /** "put my phone in airplane mode", "take my phone off do not disturb": the phone, not a device called that. */
+    private val phoneInto = Regex("^(?:put|set|switch|turn) (?:my |the )?phone (?:on|in|into|to) ")
+    private val phoneOutOf = Regex("^(?:take|get) (?:my |the )?phone (?:off|out of) ")
     private val panelNames = listOf(
         "wi-fi" to SettingsPanel.WIFI, "wifi" to SettingsPanel.WIFI, "wi fi" to SettingsPanel.WIFI,
         "wireless" to SettingsPanel.WIFI,
@@ -195,16 +237,17 @@ object DeviceMatchers {
         "hotspot" to SettingsPanel.HOTSPOT, "hot spot" to SettingsPanel.HOTSPOT, "tethering" to SettingsPanel.HOTSPOT,
         "volume" to SettingsPanel.VOLUME, "sound" to SettingsPanel.VOLUME, "sounds" to SettingsPanel.VOLUME,
         "battery saver" to SettingsPanel.BATTERY, "power saving" to SettingsPanel.BATTERY,
-        "power saver" to SettingsPanel.BATTERY, "battery" to SettingsPanel.BATTERY,
+        "power saver" to SettingsPanel.BATTERY, "low power" to SettingsPanel.BATTERY, "battery" to SettingsPanel.BATTERY,
         "brightness" to SettingsPanel.DISPLAY, "display" to SettingsPanel.DISPLAY, "dark mode" to SettingsPanel.DISPLAY,
-        "dark theme" to SettingsPanel.DISPLAY,
+        "dark theme" to SettingsPanel.DISPLAY, "light mode" to SettingsPanel.DISPLAY,
         "location" to SettingsPanel.LOCATION, "gps" to SettingsPanel.LOCATION,
         "location services" to SettingsPanel.LOCATION,
         "do not disturb" to SettingsPanel.DND, "dnd" to SettingsPanel.DND, "focus mode" to SettingsPanel.DND,
     ).sortedByDescending { it.first.length }
         .map { (name, panel) -> Triple(Regex("(?:^| )${Regex.escape(name)}(?: |$)"), panel, name) }
 
-    fun panel(text: String): Command? {
+    fun panel(said: String): Command? {
+        val text = said.replace(phoneInto, "turn on ").replace(phoneOutOf, "turn off ")
         for ((pattern, panel, name) in panelNames) {
             if (!pattern.containsMatchIn(text)) continue
             val rest = text.replace(pattern, " ").trim()
@@ -213,8 +256,8 @@ object DeviceMatchers {
             if (rest.isEmpty() && name in setOf("data", "display", "sound", "sounds", "location", "airplane")) return null
             val words = words(rest)
             val requested = when {
-                "on" in words || "enable" in words -> Switch.ON
-                "off" in words || "disable" in words -> Switch.OFF
+                words.any { it == "on" || it == "enable" || it == "activate" } -> Switch.ON
+                words.any { it == "off" || it == "disable" || it == "deactivate" || it == "disconnect" } -> Switch.OFF
                 "toggle" in words -> Switch.TOGGLE
                 else -> null
             }

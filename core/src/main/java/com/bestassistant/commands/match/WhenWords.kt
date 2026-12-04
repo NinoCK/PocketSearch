@@ -41,10 +41,12 @@ internal object WhenWords {
         }
         var after = relative(words)
 
-        val dayWords = listOf("the day after tomorrow" to 2L, "day after tomorrow" to 2L, "tomorrow" to 1L, "today" to 0L)
+        val dayWords = listOf("the day after tomorrow" to 2L, "day after tomorrow" to 2L, "tomorrow" to 1L, "today" to 0L, "next week" to 7L)
         for ((phrase, offset) in dayWords) {
             val at = words.cut(phrase)
             if (at < 0) continue
+            // "next week on monday": the weekday says which day.
+            if (phrase == "next week" && words.any { it in weekdays }) continue
             day = today.plusDays(offset)
             // "tomorrow morning"
             words.getOrNull(at)?.let { dayParts[it] }?.let { part = it; words.removeAt(at) }

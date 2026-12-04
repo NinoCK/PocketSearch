@@ -631,7 +631,7 @@ play the album thriller	PlayMusic(query=thriller, app=null, kind=ALBUM, artist=n
 play my discover weekly playlist	PlayMusic(query=discover weekly, app=null, kind=PLAYLIST, artist=null)
 play some taylor swift on spotify	PlayMusic(query=taylor swift, app=SPOTIFY, kind=ANY, artist=null)
 listen to podcasts	PlayMusic(query=podcasts, app=null, kind=ANY, artist=null)
-put on some music	SEARCH
+put on some music	Media(action=PLAY)
 play next	SEARCH
 play some	PlayMusic(query=some, app=null, kind=ANY, artist=null)
 # weather
@@ -701,12 +701,12 @@ call me maybe	Call(who=me maybe)
 call of duty	Call(who=of duty)
 call it a day	Call(who=it a day)
 # message
-text mom i'm running late	Message(who=mom i'm running late, body=null)
+text mom i'm running late	Message(who=mom, body=i'm running late)
 message alex saying see you soon	Message(who=alex, body=see you soon)
 send a text to sam	Message(who=sam, body=null)
 sms dad	Message(who=dad, body=null)
 send mom flowers	SEARCH
-text me	Message(who=me, body=null)
+text me	SEARCH
 # panel
 wifi settings	OpenPanel(panel=WIFI, requested=null)
 turn off bluetooth	OpenPanel(panel=BLUETOOTH, requested=OFF)

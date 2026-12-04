@@ -17,15 +17,15 @@ object ReminderMatchers {
 
     private val reminderLead = Regex(
         "^(?:remind me|set (?:a |me a |up a )?reminder|create (?:a )?reminder|add (?:a )?reminder|make (?:a )?reminder|" +
-            "new reminder|reminder|don't let me forget|do not let me forget)(?: (.+))?$",
+            "new reminder|reminder|don't let me forget|do not let me forget|remember to|don't forget to|do not forget to)(?: (.+))?$",
     )
     private val showReminders = Regex(
         "^(?:(?:show|list|read|check|open|see|tell me)(?: me)? |what are )?(?:all )?(?:my |the )?(?:upcoming )?reminders$|" +
-            "^(?:do i have any|any|what) reminders(?: do i have)?$",
+            "^(?:do i have any|do i have|have i got any|any|what) reminders(?: do i have| are there)?(?: for today| today)?$|^what do i need to remember$",
     )
     private val cancelReminders = Regex("^(?:cancel|delete|remove|clear|turn off|stop)(?: all)?(?: of)?(?: my| the)? reminders?$")
 
-    private val reminderFillers = setOf("to", "that", "about", "of", "for", "me", "and", "so", "on", "at")
+    private val reminderFillers = setOf("to", "that", "about", "of", "for", "me", "and", "so", "on", "at", "later")
 
     private fun reminder(text: String, now: LocalDateTime): Command? {
         if (showReminders.matches(text)) return Command.ShowReminders
@@ -34,7 +34,7 @@ object ReminderMatchers {
         val words = words(m.groupValues[1]).toMutableList()
         val time = reminderTime(words, now)
         while (words.isNotEmpty() && words.first() in reminderFillers) words.removeAt(0)
-        while (words.isNotEmpty() && words.last() in setOf("to", "please", "and")) words.removeAt(words.lastIndex)
+        while (words.isNotEmpty() && words.last() in setOf("to", "please", "and", "later")) words.removeAt(words.lastIndex)
         return Command.Remind(words.joinToString(" ").takeIf { it.isNotEmpty() }, time)
     }
 

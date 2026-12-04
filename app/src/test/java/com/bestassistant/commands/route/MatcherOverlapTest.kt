@@ -79,6 +79,19 @@ class MatcherOverlapTest {
         setOf("shareLocation", "message"),
         // "what's the date today" is the clock's.
         setOf("clock", "dates"),
+        // The phone's clock, reminders, calendar and volume before the house: "set alarm for 8 in the evening",
+        // "set reminder to call mom at 5", "put dentist on my calendar tomorrow at 5", "turn the volume up to 50".
+        setOf("alarm", "home_assistant.early"),
+        setOf("reminder", "home_assistant.late"),
+        setOf("calendar", "home_assistant.late"),
+        setOf("volume", "home_assistant.late"),
+        // "add a reminder to call mom at 5" is a reminder, not an event.
+        setOf("reminder", "calendar"),
+        // "put on the flashlight" isn't a song.
+        setOf("flashlight", "music"),
+        // Muting the sound and changing the ringer, rather than their settings: "turn the sound off", "sound mode".
+        setOf("volume", "panel"),
+        setOf("phoneSettings", "panel"),
         // YouTube before the web search: "search youtube for cat videos".
         setOf("youTube", "webSearch"),
         // What PocketSearch answers itself, before a Wikipedia article: "what's on my calendar", "what's the
@@ -94,11 +107,16 @@ class MatcherOverlapTest {
         setOf("dates", "lookup"),
         setOf("dictionary", "lookup"),
         setOf("webSearch", "lookup"),
+        setOf("alarm", "lookup"),
+        setOf("media", "lookup"),
         // What PocketSearch does itself, before opening an app of that name: "show me my schedule",
         // "show me berlin on the map", "start recording video", "open wifi settings".
         setOf("youTube", "openApp"),
         setOf("reminder", "openApp"),
         setOf("timer", "openApp"),
+        setOf("alarm", "openApp"),
+        setOf("flashlight", "openApp"),
+        setOf("media", "openApp"),
         setOf("calendar", "openApp"),
         setOf("camera", "openApp"),
         setOf("navigate", "openApp"),

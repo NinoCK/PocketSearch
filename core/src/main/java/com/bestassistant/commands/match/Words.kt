@@ -7,10 +7,13 @@ internal object Words {
 
     private val politePrefixes = listOf(
         "hey assistant ", "ok assistant ", "ok pocket ", "okay pocket ", "hey pocket ", "pocket ", "hey ", "ok ", "okay ", "please ", "can you ", "could you ",
-        "would you ", "will you ", "can u ", "i want to ", "i'd like to ", "i need to ", "go ahead and ",
+        "would you ", "will you ", "can u ", "i want to ", "i wanna ", "i'd like to ", "i would like to ", "i want you to ", "i need you to ", "i'd like you to ", "i need to ", "go ahead and ",
         "just ", "quickly ",
     )
     private val politeSuffixes = listOf(" please", " for me", " thanks", " thank you", " right now", " now")
+
+    /** "tell me what time it is", "do you know how many ...": the question is what follows. */
+    private val askingLead = Regex("^(?:tell me|do you know|let me know|know) (?=(?:what|what's|how|how's|who|who's|when|when's|where|where's|which) )")
 
     /** A comma that ends a word, as opposed to one inside a number. */
     private val wordComma = Regex(",(?=\\s|$)")
@@ -33,6 +36,10 @@ internal object Words {
                     text = text.removePrefix(prefix).trimStart(',', ' ')
                     changed = true
                 }
+            }
+            askingLead.find(text)?.let {
+                text = text.substring(it.range.last + 1)
+                changed = true
             }
             for (suffix in politeSuffixes) {
                 if (text.endsWith(suffix) && text.length > suffix.length) {

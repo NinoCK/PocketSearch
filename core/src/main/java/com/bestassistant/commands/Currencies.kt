@@ -75,10 +75,10 @@ object Currencies {
     private const val SYMBOL = "([$€£¥])"
 
     /** "100 dollars to euros", "$100 in euros", "100$ to €", "dollars to euros". */
-    private val forward = Regex("^(?:convert |change |what is |what's |how much is |how much are |how much would )?(?:$SYMBOL ?)?(?:$AMOUNT ?)?(?:$SYMBOL )?(.*?) ?(?:to|in|into|in to|=|->|→|is how many|are how many|be in) (.+?)(?: be)?$")
+    private val forward = Regex("^(?:convert |change |exchange |calculate |give me |what is |what's |how much is |how much are |how much would )?(?:$SYMBOL ?)?(?:$AMOUNT ?)?(?:$SYMBOL )?(.*?) ?(?:to|in|into|in to|=|->|→|is how many|are how many|be in) (.+?)(?: be)?$")
 
     /** "how many euros is 100 dollars", "how many yen in a euro". */
-    private val howMany = Regex("^how (?:many|much) (.+?) (?:is|are|in|for|per|to|would i get for|do i get for|is there in) (?:$SYMBOL ?)?(?:$AMOUNT ?)?(.+)$")
+    private val howMany = Regex("^how (?:many|much) (.+?) (?:are there in|is there in|are in|is in|is|are|in|for|per|to|would i get for|do i get for) (?:$SYMBOL ?)?(?:$AMOUNT ?)?(.+)$")
 
     /** "euro to dollar exchange rate", "exchange rate from dollars to euros", "what's the dollar rate in euros". */
     private val rate = Regex("^(?:what(?:'s| is) )?(?:the )?(?:current )?(?:exchange|conversion) rate (?:of |for |from |between )?(.+?) (?:to|and|in|into|vs|versus|against) (.+)$")
@@ -88,7 +88,7 @@ object Currencies {
     private val scaled = Regex("(\\d+(?:[.,]\\d+)?|a|an|one) (hundred|thousand|million|k)(?![a-z])")
 
     fun parse(raw: String): Command.Currency? {
-        val text = Spoken.digitize(raw).replace(scaled) { m ->
+        val text = Spoken.numbers(raw).replace(scaled) { m ->
             val base = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: 1.0
             val factor = when (m.groupValues[2]) {
                 "hundred" -> 100.0

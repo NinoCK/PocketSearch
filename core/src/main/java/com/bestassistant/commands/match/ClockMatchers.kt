@@ -16,14 +16,23 @@ object ClockMatchers {
     val clockControls: Matcher = Matcher("clockControls") { clockControls(it.text) }
 
     private val timerWord = Regex("\\b(?:timer|countdown)s?\\b")
-    private val showTimers = Regex("^(?:show |open |check |view |see |list )?(?:my |the |all )?(?:timers?|countdowns?)$")
+    private val showTimers = Regex(
+        "^(?:show (?:me )?|open |check |view |see |list )?(?:my |the |all )?(?:timers?|countdowns?)$|" +
+            // Without a length, the clock app's timers are where one is picked; it's also the only place to pause one.
+            "^(?:set|start|create|make|add|new|pause|resume|continue|restart|reset)(?: up)?(?: me)?(?: an?| the| my)?(?: new)? (?:timer|countdown)$|" +
+            "^how (?:much time|much longer|long|many minutes)(?: is| are| do i have| have i got)?(?: left| remaining)? (?:on|in|for) (?:the |my )?(?:timer|countdown)$",
+    )
+
+    /** Other ways to say "countdown": "count down from 10 minutes", "time me for 5 minutes". */
+    private val countDown = Regex("^(?:count down|time me)(?: from| for)?(?= )")
     private val timerFillers = setOf(
         "set", "start", "create", "make", "put", "begin", "add", "a", "an", "the", "my", "new", "me", "for",
         "of", "on", "to", "and", "with", "called", "named", "labeled", "labelled", "label", "timer", "countdown",
         "minute", "up",
     )
 
-    private fun timer(text: String): Command? {
+    private fun timer(said: String): Command? {
+        val text = said.replace(countDown, "countdown")
         if (showTimers.matches(text)) return Command.ShowTimers
         if (!timerWord.containsMatchIn(text)) return null
         val window = longestDuration(words(text)) ?: return null
@@ -49,7 +58,16 @@ object ClockMatchers {
     }
 
     private val alarmWord = Regex("\\b(?:alarm|wake me|wake up|get me up)\\b")
-    private val showAlarms = Regex("^(?:show |open |check |view |see |list )?(?:my |the |all )?alarms?$")
+    private val showAlarms = Regex(
+        "^(?:show (?:me )?|open |check |view |see |list |what are )?(?:my |the |all )?(?:my )?alarms?$|" +
+            "^(?:set|create|make|add|new)(?: up)?(?: me)?(?: an?| the| my)?(?: new)? alarm$|" +
+            "^(?:when|what time)(?:'s| is| are| does) (?:my |the )?(?:next )?alarms?(?: set)?(?: for| go off| ring)?$|" +
+            "^(?:what|which|do i have any|do i have an|have i got any|have i got an|are there any|any|is my|is there an) alarms?" +
+            "(?: (?:do i have|have i got|are))?(?: (?:set|on))?(?: for (?:today|tomorrow))?$",
+    )
+
+    /** "Wake me up tomorrow at 7" is in the morning, even when 7 in the evening comes first. */
+    private val morningHours = 4..11
     private val relativeAlarm = Regex("^.*\\bin (.+)$")
     private val morning = Regex("\\b(?:in the morning|tomorrow morning|this morning|morning)\\b")
     private val evening = Regex("\\b(?:in the evening|this evening|tonight|in the afternoon|this afternoon|at night|evening|afternoon)\\b")
@@ -75,6 +93,7 @@ object ClockMatchers {
             evening.containsMatchIn(text) -> Spoken.Meridiem.PM
             else -> null
         }
+        val tomorrow = "tomorrow" in words(text)
         val stripped = text.replace(morning, " ").replace(evening, " ").replace(Words.spaces, " ").trim()
         val words = words(stripped)
         for (length in minOf(words.size, 5) downTo 1) {
@@ -85,6 +104,8 @@ object ClockMatchers {
                 val label = leftover(rest, alarmFillers)
                 val withHint = if (time.meridiem == null && meridiemHint != null && time.hour in 1..12) {
                     time.copy(meridiem = meridiemHint)
+                } else if (time.meridiem == null && tomorrow && time.hour in morningHours) {
+                    time.copy(meridiem = Spoken.Meridiem.AM)
                 } else {
                     time
                 }
@@ -105,6 +126,7 @@ object ClockMatchers {
         "today's", "morning", "ringing", "current", "wake", "up",
     )
     private val snooze = Regex("^snooze(?: (?:the|my|this|that|it))?(?: alarm)?(?: (?:for |by )?(.+))?$")
+    private val moreMinutes = Regex("^(?:give me |just )?(\\S+(?: \\S+)? more minutes?|another \\S+ minutes?)$")
     private val stopTimer = Regex(
         "^(?:stop|dismiss|silence|cancel|turn off|switch off|end|shut off|kill|delete|remove|clear)" +
             "(?: the| my| this| that| all| all the| all my| all of my)? (?:timers?|countdowns?)(?: that's ringing| ringing)?$",
@@ -113,8 +135,8 @@ object ClockMatchers {
     /** "cancel my 7am alarm", "stop the alarm", "snooze for 5 minutes", "stop the timer". */
     private fun clockControls(text: String): Command? {
         if (stopTimer.matches(text)) return Command.StopTimer
-        snooze.matchEntire(text)?.let { m ->
-            val rest = m.groupValues[1]
+        (moreMinutes.matchEntire(text) ?: snooze.matchEntire(text))?.let { m ->
+            val rest = m.groupValues[1].replace(" more ", " ").removePrefix("another ")
             if (rest.isEmpty()) return Command.SnoozeAlarm()
             val seconds = Spoken.duration(rest, bareNumberUnit = 60) ?: return null
             return Command.SnoozeAlarm((seconds / 60).coerceIn(1, MAX_SNOOZE_MINUTES))

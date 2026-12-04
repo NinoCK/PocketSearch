@@ -31,7 +31,11 @@ object Calculator {
 
     private val phoneLike = Regex("^\\+?[\\d\\s()-]+$")
 
-    fun evaluate(input: String, locale: Locale = Locale.getDefault()): Result? {
+    /** [input] as an expression or, failing that, as a sum put in words: "what's 20 percent of 50". */
+    fun evaluate(input: String, locale: Locale = Locale.getDefault()): Result? =
+        calculate(input, locale) ?: SpokenMath.expression(input)?.let { calculate(it, locale) }
+
+    private fun calculate(input: String, locale: Locale): Result? {
         val trimmed = input.trim()
         if (trimmed.isEmpty() || trimmed.length > 200) return null
         if (trimmed.count { it.isDigit() } >= 7 && phoneLike.matches(trimmed)) return null

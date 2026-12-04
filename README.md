@@ -28,8 +28,8 @@ more.)
 | Alarms | `alarm 7am`, `wake me up in 30 minutes` | `AlarmClock.ACTION_SET_ALARM` |
 | Timers | `timer 5 min`, `10 minute pasta timer` | `AlarmClock.ACTION_SET_TIMER` |
 | World clock | `time in tokyo` | `java.time`, offline |
-| Conversions | `5 km to miles` | offline table |
-| Maths | `12*(3+4)` | offline calculator |
+| Conversions | `5 km to miles`, `inches to centimeters`, `5 foot 10 in cm` | offline table |
+| Maths | `12*(3+4)`, `20 percent of 50` | offline calculator |
 | Device | `flashlight`, `volume 40%`, `mute` | `CameraManager`, `AudioManager` |
 | People | `call mom`, `text alex saying on my way` | dialer / SMS app, pre-filled |
 | Apps & places | `open spotify`, `navigate to the airport` | launcher, `geo:` intent |
