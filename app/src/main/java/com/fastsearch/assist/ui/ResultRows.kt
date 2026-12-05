@@ -84,12 +84,14 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.bestassistant.commands.Command
 import com.bestassistant.skills.SkillRegistry
+import com.bestassistant.skills.facts.factSkill
 import com.bestassistant.skills.needsContact
 import com.fastsearch.R
 import com.fastsearch.assist.AgendaUi
 import com.fastsearch.assist.CallsUi
 import com.fastsearch.assist.CurrencyUi
 import com.fastsearch.assist.DefinitionUi
+import com.fastsearch.assist.FactUi
 import com.fastsearch.assist.SearchUiState
 import com.fastsearch.assist.TopHit
 import com.fastsearch.assist.WeatherUi
@@ -173,6 +175,10 @@ sealed interface ResultRow {
         override val key = "calls"
     }
 
+    data class Fact(val command: Command, val ui: FactUi) : ResultRow {
+        override val key = "fact"
+    }
+
     data object Examples : ResultRow {
         override val key = "examples"
     }
@@ -199,6 +205,7 @@ fun buildRows(state: SearchUiState, skills: SkillRegistry): List<ResultRow> = bu
         command is Command.Agenda || command == Command.NextEvent -> state.agenda?.let { add(ResultRow.Agenda(command, it)) }
         command == Command.MissedCalls -> state.calls?.let { add(ResultRow.Calls(command, it)) }
         command is Command.OpenApp -> Unit
+        command != null && skills.factSkill(command) != null -> state.fact?.let { add(ResultRow.Fact(command, it)) }
         command != null && command.needsContact(skills) -> state.commandContact?.let { add(ResultRow.CommandItem(command, it)) }
         command != null -> add(ResultRow.CommandItem(command, null))
     }
@@ -266,6 +273,7 @@ fun ResultRowContent(
         is ResultRow.Definition -> DefinitionCard(row.command, row.ui, actions)
         is ResultRow.Agenda -> AgendaCard(row.command, row.ui, actions)
         is ResultRow.Calls -> CallsCard(row.command, row.ui, actions)
+        is ResultRow.Fact -> FactCard(row.command, row.ui, topHit is TopHit.Info, topHitBounds, actions)
         ResultRow.Examples -> ExamplesRow(onPick = { textState.setTextAndPlaceCursorAtEnd(it) })
     }
 }

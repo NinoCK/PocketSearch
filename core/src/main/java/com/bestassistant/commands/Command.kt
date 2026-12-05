@@ -106,6 +106,18 @@ sealed interface Command {
 
     data class Weather(val place: String?, val day: WeatherDay) : Command
 
+    /**
+     * "what time is sunset", "sunrise in paris tomorrow": when the sun [rises] or sets at [place]
+     * (here when null), on [day] (the next time when null).
+     */
+    data class Sun(val rises: Boolean, val place: String? = null, val day: WeatherDay? = null) : Command
+
+    /** "say that again": the last thing PocketSearch said. */
+    data object SayAgain : Command
+
+    /** "where am i": the address of where the phone is. */
+    data object WhereAmI : Command
+
     /** Current time and date, at [zone] or on the device when it's null. */
     data class Clock(val zone: ZoneId?, val place: String?) : Command
 

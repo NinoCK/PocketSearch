@@ -14,6 +14,7 @@ import com.bestassistant.skills.calendar.AgendaSkill
 import com.bestassistant.skills.calendar.NextEventSkill
 import com.bestassistant.skills.calls.MissedCallsSkill
 import com.bestassistant.skills.facts.CurrencySkill
+import com.bestassistant.skills.facts.factSkill
 import com.bestassistant.skills.isConfident
 import com.bestassistant.skills.isInformation
 import com.bestassistant.skills.isSelfContained
@@ -128,6 +129,25 @@ sealed interface CallsUi {
     data class Ready(val missed: List<PhoneCall>, val last: PhoneCall?) : CallsUi
 }
 
+/** An answer of one line that's looked up: "what time is sunset", "where am i". */
+@Immutable
+sealed interface FactUi {
+    val command: Command
+
+    data class Loading(override val command: Command) : FactUi
+
+    /** [value] under its [caption]; [spoken] is the same as a sentence. */
+    data class Ready(
+        override val command: Command,
+        val caption: String,
+        val value: String,
+        val spoken: String,
+        val footnote: String? = null,
+    ) : FactUi
+    data class Failed(override val command: Command, val message: String) : FactUi
+    data class NeedsLocation(override val command: Command) : FactUi
+}
+
 @Immutable
 data class SearchUiState(
     val query: String = "",
@@ -149,6 +169,7 @@ data class SearchUiState(
     val definition: DefinitionUi? = null,
     val agenda: AgendaUi? = null,
     val calls: CallsUi? = null,
+    val fact: FactUi? = null,
     val showExamples: Boolean = false,
     val topHit: TopHit? = null,
 )
@@ -313,14 +334,37 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         if (!asked) emit(null) else emit(skills.get<MissedCallsSkill>().load(granted))
     }
 
-    private data class Cards(val currency: CurrencyUi?, val definition: DefinitionUi?, val agenda: AgendaUi?, val calls: CallsUi?)
+    private val fact = combine(
+        parsed.map { p -> p.command?.takeIf { skills.factSkill(it) != null } }.distinctUntilChanged(),
+        settings.map { it.weather }.distinctUntilChanged(),
+        locationPermission,
+    ) { command, weather, located ->
+        // Sunrise and sunset come from the weather service: not when that's turned off.
+        command.takeIf { weather || it !is Command.Sun } to located
+    }.transformLatest { (command, located) ->
+        if (command == null) {
+            emit(null)
+            return@transformLatest
+        }
+        emit(FactUi.Loading(command))
+        delay(400) // the question may still be being typed
+        skills.factSkill(command)?.let { emit(it.load(command, located)) }
+    }
+
+    private data class Cards(
+        val currency: CurrencyUi?,
+        val definition: DefinitionUi?,
+        val agenda: AgendaUi?,
+        val calls: CallsUi?,
+        val fact: FactUi?,
+    )
 
     val uiState: StateFlow<SearchUiState> = combine(
         local,
         contacts,
         suggestions,
         answer,
-        combine(settings, weather, wiki, combine(currency, definition, agenda, calls, ::Cards)) { s, w, k, cards -> Extras(s, w, k, cards) },
+        combine(settings, weather, wiki, combine(currency, definition, agenda, calls, fact, ::Cards)) { s, w, k, cards -> Extras(s, w, k, cards) },
     ) { l, c, s, a, extras ->
         val st = extras.settings
         val normalizedQuery = l.query.lowercase()
@@ -354,6 +398,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
             definition = extras.cards.definition,
             agenda = extras.cards.agenda,
             calls = extras.cards.calls,
+            fact = extras.cards.fact,
             showExamples = l.query.isEmpty() && st.commandHints,
             topHit = topHit(l, c, commandContact),
         )

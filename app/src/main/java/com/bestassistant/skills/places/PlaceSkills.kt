@@ -3,6 +3,7 @@ package com.bestassistant.skills.places
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import com.bestassistant.commands.Command
 import com.bestassistant.commands.match.PlaceMatchers
 import com.bestassistant.commands.NavigationApp
@@ -17,10 +18,15 @@ import com.bestassistant.skills.skillOf
 import com.bestassistant.weather.DeviceLocation
 import com.fastsearch.data.AppSettings
 import com.fastsearch.data.NavigationChoice
+import com.fastsearch.fastSearch
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 
 /**
  * Getting somewhere: directions in the navigation app the user named or picked in settings, a
@@ -53,8 +59,31 @@ class PlaceSkills(private val host: SkillHost) {
     /** In the order their matchers are asked: the car before other trips ("take me to my car"). */
     val all: List<Skill<*>> = listOf(saveParking, findCar, navigate)
 
+    /**
+     * Finding where the phone is can take a few seconds, and people who have just parked put it in
+     * their pocket: closing PocketSearch meanwhile doesn't lose the spot, and how it went is still shown.
+     */
     private suspend fun saveParking(): Step {
-        val here = location.precise() ?: return Step.Failed(words.noFix())
+        val scope = context.fastSearch.appScope
+        val saving = scope.async { saveSpot() }
+        try {
+            return saving.await()
+        } catch (e: CancellationException) {
+            scope.launch(Dispatchers.Main) {
+                val outcome = when (val step = saving.await()) {
+                    is Step.Done -> step.confirmation
+                    is Step.Failed -> step.message
+                    else -> null
+                }
+                outcome?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+            }
+            throw e
+        }
+    }
+
+    private suspend fun saveSpot(): Step {
+        // An older fix may be from a few streets back.
+        val here = location.precise()?.takeIf { System.currentTimeMillis() - it.time < SPOT_MS } ?: return Step.Failed(words.noFix())
         parking.save(here)
         val rough = if (here.hasAccuracy() && here.accuracy > ROUGH_METERS) here.accuracy.roundToInt() else null
         return Step.Done(words.parked(), spoken = words.parkedReply(rough))
@@ -132,5 +161,6 @@ class PlaceSkills(private val host: SkillHost) {
     private companion object {
         /** A fix less exact than this is mentioned when saving where the car is. */
         const val ROUGH_METERS = 100f
+        const val SPOT_MS = 5 * 60 * 1000L
     }
 }

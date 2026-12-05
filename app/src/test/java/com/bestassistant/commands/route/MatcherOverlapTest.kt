@@ -109,6 +109,8 @@ class MatcherOverlapTest {
         setOf("webSearch", "lookup"),
         setOf("alarm", "lookup"),
         setOf("media", "lookup"),
+        setOf("whereAmI", "lookup"),
+        setOf("sun", "lookup"),
         // What PocketSearch does itself, before opening an app of that name: "show me my schedule",
         // "show me berlin on the map", "start recording video", "open wifi settings".
         setOf("youTube", "openApp"),

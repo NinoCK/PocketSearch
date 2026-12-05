@@ -4,6 +4,7 @@ import android.net.Uri
 import android.util.Log
 import android.util.LruCache
 import androidx.compose.runtime.Immutable
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -25,6 +26,8 @@ data class Forecast(
     val humidity: Int,
     val days: List<DayForecast>,
     val imperial: Boolean,
+    /** The time there. */
+    val time: LocalDateTime? = null,
 ) {
     val temperatureUnit: String get() = if (imperial) "°F" else "°C"
     val windUnit: String get() = if (imperial) "mph" else "km/h"
@@ -38,6 +41,9 @@ data class DayForecast(
     val min: Double,
     /** Chance of precipitation in percent, when the model provides it. */
     val precipitation: Int?,
+    /** In the place's own time; null on days it doesn't rise and set. */
+    val sunrise: LocalDateTime? = null,
+    val sunset: LocalDateTime? = null,
 )
 
 data class GeoPlace(val name: String, val latitude: Double, val longitude: Double)
@@ -84,7 +90,7 @@ class WeatherClient {
         val units = if (imperial) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else ""
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
             "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m" +
-            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
             "&timezone=auto&forecast_days=7$units"
         val body = get(url) ?: return null
         val forecast = runCatching { parse(JSONObject(body), place, imperial) }
@@ -102,13 +108,21 @@ class WeatherClient {
         val max = daily.getJSONArray("temperature_2m_max")
         val min = daily.getJSONArray("temperature_2m_min")
         val rain = daily.optJSONArray("precipitation_probability_max")
+        val sunrises = daily.optJSONArray("sunrise")
+        val sunsets = daily.optJSONArray("sunset")
         val days = (0 until dates.length()).map { i ->
+            // Both at midnight: the sun stays up, or down, all day.
+            val sunrise = time(sunrises?.optString(i))
+            val sunset = time(sunsets?.optString(i))
+            val both = sunrise != sunset
             DayForecast(
                 date = LocalDate.parse(dates.getString(i)),
                 code = codes.optInt(i),
                 max = max.optDouble(i),
                 min = min.optDouble(i),
                 precipitation = rain?.takeIf { !it.isNull(i) }?.optInt(i),
+                sunrise = sunrise.takeIf { both },
+                sunset = sunset.takeIf { both },
             )
         }
         return Forecast(
@@ -121,8 +135,11 @@ class WeatherClient {
             humidity = current.optInt("relative_humidity_2m"),
             days = days,
             imperial = imperial,
+            time = time(current.optString("time")),
         )
     }
+
+    private fun time(text: String?): LocalDateTime? = text?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
 
     private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
         runCatching {

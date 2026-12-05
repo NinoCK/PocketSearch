@@ -11,6 +11,7 @@ object PlaceMatchers {
 
     val navigate: Matcher = Matcher("navigate") { navigate(it.text) ?: wantToGo(it.raw) }
     val parking: Matcher = Matcher("parking") { parking(it.text) }
+    val whereAmI: Matcher = Matcher("whereAmI") { if (whereAmI(it.text)) Command.WhereAmI else null }
     val shareLocation: Matcher = Matcher("shareLocation") { shareLocation(it.text) }
 
     private val saveParking = setOf(
@@ -32,12 +33,27 @@ object PlaceMatchers {
         "where is my parking spot", "where did i leave the car parked",
     )
 
+    /** "save my parking location", "save the car's location", "remember this spot". */
+    private val saveSpot = Regex(
+        "^(?:save|remember|store|mark|note|record|log|pin) (?:(?:my|the|this|current) )*(?:parking|parked|car(?:'s)?|parked car(?:'s)?|parking car) " +
+            "(?:location|spot|space|place|position|here)$|^(?:save|remember|mark|pin) (?:my (?:current )?location|this (?:location|spot|place))$|" +
+            "^(?:i am|i'm|we|we're|we are|we have|we've) parked here$",
+    )
+
     private fun parking(text: String): Command? = when {
-        text in saveParking -> Command.SaveParking
+        text in saveParking || saveSpot.matches(text) -> Command.SaveParking
         findCarDirections.matches(text) -> Command.FindCar(directions = true)
         text in findCarMap -> Command.FindCar(directions = false)
         else -> null
     }
+
+    private val here = Regex(
+        "^where (?:am i|are we|i am|we are)(?: at)?$|^what(?:'s| is) (?:my|our|the) (?:current |exact )?(?:location|address|position|whereabouts)$|" +
+            "^(?:what|which) (?:street|road|city|town|village|area|neighborhood|neighbourhood|place|country) (?:am i|are we)(?: (?:in|on|at))?$|" +
+            "^(?:what|which) (?:street|road|city|town|village|area|neighborhood|neighbourhood|place) is this$|^my (?:current )?address$",
+    )
+
+    private fun whereAmI(text: String): Boolean = here.matches(text)
 
     private val myLocation = "(?:my (?:current |exact )?(?:location|position|whereabouts)|where i am|where i'm at|where i'm)"
     private val locationTo = Regex("^(?:send|share|text|message|sms|give)(?: my)? (?:current )?(?:location|position|whereabouts|where i am) (?:to|with) (.+)$")

@@ -77,6 +77,10 @@ class Speaker(private val context: Context, private val preferences: AppPreferen
     /** The reply the engine is playing itself, and what to do once it has been said. */
     @Volatile
     private var afterReply: Pair<String, () -> Unit>? = null
+    /** The last thing said (or cut off while saying it), for "say that again". */
+    @Volatile
+    var lastSaid: String? = null
+        private set
     private val main = Handler(Looper.getMainLooper())
     private val counter = AtomicInteger()
     private var job: Job? = null
@@ -108,6 +112,7 @@ class Speaker(private val context: Context, private val preferences: AppPreferen
             if (then != null) main.post(then)
             return
         }
+        lastSaid = text
         val engine = tts ?: start()
         if (!ready) {
             pending = text // spoken as soon as the engine is up

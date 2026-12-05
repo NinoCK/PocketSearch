@@ -52,7 +52,7 @@ class SkillRegistryTest {
         Command.Remind("call mom", null), Command.ShowReminders, Command.CancelReminders,
         Command.NameDays(LocalDate.of(2026, 10, 17)), Command.NameDay("eleni"), Command.SaveParking, Command.FindCar(true),
         Command.ShareLocation("alex"), Command.Integration("homeassistant", object : Request {}), Command.Camera(false),
-        Command.OpenPanel(SettingsPanel.WIFI, null),
+        Command.OpenPanel(SettingsPanel.WIFI, null), Command.Sun(rises = false), Command.SayAgain, Command.WhereAmI,
     )
 
     /** What `Command`'s own flags said before they moved into the skills. */
@@ -63,10 +63,11 @@ class SkillRegistryTest {
             Command.Weather::class, Command.Clock::class, Command.Convert::class, Command.Lookup::class, Command.NameDays::class,
             Command.NameDay::class, Command.Battery::class, Command.DaysUntil::class, Command.WhatDay::class, Command.Currency::class,
             Command.Define::class, Command.Spell::class, Command.Agenda::class, Command.NextEvent::class, Command.MissedCalls::class,
+            Command.Sun::class, Command.SayAgain::class, Command.WhereAmI::class,
         )
         val contact = setOf(Command.Call::class, Command.Message::class, Command.ShareLocation::class)
         val media = setOf(Command.NowPlaying::class, Command.LikeSong::class, Command.Shuffle::class, Command.Repeat::class)
-        val location = setOf(Command.SaveParking::class, Command.ShareLocation::class)
+        val location = setOf(Command.SaveParking::class, Command.ShareLocation::class, Command.Sun::class, Command.WhereAmI::class)
         val calendar = setOf(Command.Agenda::class, Command.NextEvent::class, Command.AddEvent::class)
         val callLog = setOf(Command.MissedCalls::class, Command.CallBack::class)
         for (c in samples) {

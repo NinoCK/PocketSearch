@@ -1343,11 +1343,11 @@ do i need an umbrella	Weather(place=null, day=NOW)
 do i need a jacket today	Weather(place=null, day=TODAY)
 do i need a coat	Weather(place=null, day=NOW)
 what should i wear today	Weather(place=null, day=TODAY)
-when does the sun set	SEARCH
-when is sunset	SEARCH
-what time is sunset	SEARCH
-what time is sunrise	SEARCH
-what time does the sun rise	SEARCH
+when does the sun set	Sun(rises=false, place=null, day=null)
+when is sunset	Sun(rises=false, place=null, day=null)
+what time is sunset	Sun(rises=false, place=null, day=null)
+what time is sunrise	Sun(rises=true, place=null, day=null)
+what time does the sun rise	Sun(rises=true, place=null, day=null)
 how windy is it	Weather(place=null, day=NOW)
 is it windy	Weather(place=null, day=NOW)
 is it snowing	Weather(place=null, day=NOW)
@@ -1496,10 +1496,10 @@ find a restaurant	SEARCH
 where can i eat	SEARCH
 gas station near me	SEARCH
 is there a pharmacy nearby	Navigate(destination=pharmacy, place=null, app=null, map=true)
-where am i	SEARCH
-what's my location	Lookup(topic=my location)
-where am i right now	SEARCH
-what's my address	Lookup(topic=my address)
+where am i	WhereAmI
+what's my location	WhereAmI
+where am i right now	WhereAmI
+what's my address	WhereAmI
 show me on the map	Navigate(destination=me, place=null, app=null, map=true)
 show athens on the map	Navigate(destination=athens, place=null, app=null, map=true)
 map of athens	Navigate(destination=athens, place=null, app=null, map=true)
@@ -1642,8 +1642,8 @@ hello	SEARCH
 hi	SEARCH
 thank you	SEARCH
 how are you	SEARCH
-repeat that	SEARCH
-say that again	SEARCH
+repeat that	SayAgain
+say that again	SayAgain
 # · near-misses of the new phrasings
 inch	SEARCH
 centimeters	SEARCH
@@ -1877,3 +1877,57 @@ cancel my monday 7am alarm	DismissAlarm(target=At(hour=7, minute=0, pm=false))
 set an alarm for 6 pm called sunday roast	SetAlarm(hour=18, minute=0, label=sunday roast, days=[], once=false)
 monday alarm	SEARCH
 every day	SEARCH
+# · sunrise and sunset, saying it again, where the phone is, parking
+what time is sunset today	Sun(rises=false, place=null, day=TODAY)
+what time is the sunset	Sun(rises=false, place=null, day=null)
+what's the sunset time	Sun(rises=false, place=null, day=null)
+when's sunset	Sun(rises=false, place=null, day=null)
+when does the sun set tomorrow	Sun(rises=false, place=null, day=TOMORROW)
+when will the sun go down	Sun(rises=false, place=null, day=null)
+what time the sun sets	Sun(rises=false, place=null, day=null)
+tell me when the sun sets	Sun(rises=false, place=null, day=null)
+what time is sunrise tomorrow	Sun(rises=true, place=null, day=TOMORROW)
+when is sunrise in paris	Sun(rises=true, place=paris, day=null)
+sunset in athens	Sun(rises=false, place=athens, day=null)
+sunrise tomorrow	Sun(rises=true, place=null, day=TOMORROW)
+sunset tomorrow in new york	Sun(rises=false, place=new york, day=TOMORROW)
+when does it get dark	Sun(rises=false, place=null, day=null)
+when will it get light tomorrow	Sun(rises=true, place=null, day=TOMORROW)
+how long until sunset	Sun(rises=false, place=null, day=null)
+sunset	SEARCH
+sunrise	SEARCH
+sunset boulevard	SEARCH
+sunrise alarm	SEARCH
+what is a sunset	Lookup(topic=sunset)
+when does the sun die	SEARCH
+can you say that again please	SayAgain
+say it again	SayAgain
+can you repeat that	SayAgain
+what did you say	SayAgain
+what did you just say	SayAgain
+pardon	SayAgain
+i didn't hear that	SayAgain
+repeat	Repeat(on=true)
+say again	SayAgain
+say what again	SEARCH
+where are we	WhereAmI
+do you know where i am	WhereAmI
+what's my current location	WhereAmI
+what street am i on	WhereAmI
+what city is this	WhereAmI
+where am i parked	FindCar(directions=false)
+where am i going	SEARCH
+where am i going wrong	SEARCH
+save my parking location	SaveParking
+save the parking spot	SaveParking
+save my car's location	SaveParking
+save the car location	SaveParking
+save my location	SaveParking
+save this location	SaveParking
+remember this spot	SaveParking
+remember my car location	SaveParking
+hey pocket save my parking location please	SaveParking
+save money	SEARCH
+save the date	SEARCH
+mark my words	SEARCH
+pin this	SEARCH

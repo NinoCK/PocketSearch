@@ -27,6 +27,9 @@ more.)
 | Weather | `weather tomorrow in paris`, `will it rain tomorrow` | Open-Meteo (keyless), coarse location |
 | Alarms | `alarm 7am`, `wake me up in 30 minutes`, `alarm at 7 on weekdays` | `AlarmClock.ACTION_SET_ALARM` |
 | Timers | `timer 5 min`, `10 minute pasta timer` | `AlarmClock.ACTION_SET_TIMER` |
+| Sunrise & sunset | `what time is sunset`, `sunrise in paris tomorrow` | Open-Meteo, coarse location |
+| Where you are | `where am I`, `save my parking location`, `take me to my car` | location, Android's address lookup |
+| Repeating | `say that again` | the last reply |
 | World clock | `time in tokyo` | `java.time`, offline |
 | Conversions | `5 km to miles`, `inches to centimeters`, `5 foot 10 in cm` | offline table |
 | Maths | `12*(3+4)`, `20 percent of 50` | offline calculator |
@@ -199,7 +202,8 @@ app/src/main/java/
   clocks, apps, contacts and calculations never leave the phone.
 - The wake word is heard by an offline model on the phone. The only network use is the one-time
   model download from alphacephei.com.
-- Weather sends the city name or your location **rounded to about 1 km** to Open-Meteo. "What
+- "Where am I" sends your location to the phone's own address lookup (Google's, or its maker's).
+- Weather (and sunrise and sunset) sends the city name or your location **rounded to about 1 km** to Open-Meteo. "What
   is…" questions send the topic to Wikipedia. Both can be turned off.
 - Asking Spotify for an artist, song or album sends that name to Wikidata once, to find its
   Spotify page; the answer is kept on the phone. Saved playlists never leave it.

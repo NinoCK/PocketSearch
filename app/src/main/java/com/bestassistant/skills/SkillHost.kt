@@ -34,6 +34,9 @@ interface SkillHost {
     /** What [text] asks for, with what's installed now: tells a new request from an answer to a question. */
     fun parse(text: String): Command?
 
+    /** The last thing PocketSearch said out loud; null when it hasn't said anything since it started. */
+    val lastSaid: String?
+
     /** For adding an event; reading it goes through [sources]. */
     val calendar: CalendarStore
     val calls: CallHistory
@@ -66,6 +69,7 @@ class AppSkillHost(private val fastSearch: FastSearchApp) : SkillHost {
     override fun phoneClock(hour: Int, minute: Int): String = TimeText.clock(fastSearch, hour, minute)
     override val sources: InfoReplies.Sources get() = fastSearch.answers
     override fun parse(text: String): Command? = fastSearch.parse(text)
+    override val lastSaid: String? get() = fastSearch.speaker.lastSaid
     override val calendar: CalendarStore get() = fastSearch.calendar
     override val calls: CallHistory get() = fastSearch.calls
     override val app: Context get() = fastSearch

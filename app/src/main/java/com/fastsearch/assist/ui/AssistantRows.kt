@@ -332,7 +332,7 @@ private fun describe(command: Command, contact: Contact?): CommandText {
         // Shown by their own rows (answers, weather card, Wikipedia card, app grid).
         is Command.Convert, is Command.Clock, is Command.OpenApp, is Command.Weather, is Command.Lookup, is Command.NameDays, is Command.NameDay,
         is Command.Battery, is Command.DaysUntil, is Command.WhatDay, is Command.Currency, is Command.Define, is Command.Spell,
-        is Command.Agenda, Command.NextEvent, Command.MissedCalls,
+        is Command.Agenda, Command.NextEvent, Command.MissedCalls, is Command.Sun, Command.SayAgain, Command.WhereAmI,
         -> CommandText(Icons.Rounded.Schedule, "", "")
     }
 }
@@ -365,6 +365,7 @@ internal fun CommandRow(
         is Command.NameDays, is Command.NameDay -> return NameDayRow(command, highlighted, topHitBounds, actions)
         is Command.Battery -> return BatteryRow(command, highlighted, topHitBounds, actions)
         is Command.DaysUntil, is Command.WhatDay -> return DateRow(command, highlighted, topHitBounds, actions)
+        Command.SayAgain -> return SayAgainRow(highlighted, topHitBounds, actions)
         is Command.Spell -> return SpellRow(command, highlighted, topHitBounds, actions)
         else -> Unit
     }
@@ -798,7 +799,7 @@ internal fun ExamplesRow(onPick: (String) -> Unit) {
         R.string.example_reminder, R.string.example_nameday, R.string.example_youtube, R.string.example_parking,
         R.string.example_battery, R.string.example_calendar, R.string.example_add_event, R.string.example_days_until,
         R.string.example_currency, R.string.example_define, R.string.example_coin, R.string.example_silent,
-        R.string.example_brightness, R.string.example_missed_calls,
+        R.string.example_brightness, R.string.example_missed_calls, R.string.example_sunset, R.string.example_where,
     ).map { stringResource(it) }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),

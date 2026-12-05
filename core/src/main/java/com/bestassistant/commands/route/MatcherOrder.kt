@@ -47,6 +47,8 @@ object MatcherOrder {
         add(ReminderMatchers.reminder)
         // Before directions: "take me to my car" is the parked car, not a place called "my car".
         add(PlaceMatchers.parking)
+        // Before Wikipedia: "what's my location".
+        add(PlaceMatchers.whereAmI)
         // Before texting: "text alex my current location" sends where I am, not those words.
         add(PlaceMatchers.shareLocation)
         // Before Wikipedia: "what's the exchange rate from dollars to euros".
@@ -76,6 +78,9 @@ object MatcherOrder {
         add(MediaMatchers.music)
         // Before Wikipedia: "what's the weather", "what's the temperature".
         add(KnowledgeMatchers.weather)
+        // Before dates and Wikipedia: "how long until sunset", "what's the sunset time".
+        add(KnowledgeMatchers.sun)
+        add(KnowledgeMatchers.sayAgain)
         // Before dates and Wikipedia: "what's the date today" is today's date, said by the clock.
         add(KnowledgeMatchers.clock)
         // Before Wikipedia: "what's the date next friday".

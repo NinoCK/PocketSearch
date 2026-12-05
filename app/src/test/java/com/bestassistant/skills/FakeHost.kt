@@ -35,6 +35,7 @@ open class FakeHost(
     override fun phoneClock(hour: Int, minute: Int): String = texts.clock(hour, minute)
     override val sources: InfoReplies.Sources get() = lookups ?: unused()
     override fun parse(text: String): Command? = router.parse(text)
+    override var lastSaid: String? = null
     override val calendar: CalendarStore get() = unused()
     override val calls: CallHistory get() = unused()
     override val app: Context get() = unused()

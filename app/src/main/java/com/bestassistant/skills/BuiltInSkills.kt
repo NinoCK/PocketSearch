@@ -12,6 +12,8 @@ import com.bestassistant.skills.facts.ClockSkill
 import com.bestassistant.skills.facts.ConvertSkill
 import com.bestassistant.skills.facts.CurrencySkill
 import com.bestassistant.skills.facts.DaysUntilSkill
+import com.bestassistant.skills.facts.SayAgainSkill
+import com.bestassistant.skills.facts.SunSkill
 import com.bestassistant.skills.facts.WhatDaySkill
 import com.bestassistant.skills.integrations.IntegrationSkill
 import com.bestassistant.skills.knowledge.DefineSkill
@@ -22,6 +24,7 @@ import com.bestassistant.skills.namedays.NameDaySkill
 import com.bestassistant.skills.namedays.NameDaysSkill
 import com.bestassistant.skills.people.PeopleSkills
 import com.bestassistant.skills.places.PlaceSkills
+import com.bestassistant.skills.places.WhereAmISkill
 import com.bestassistant.skills.reminders.ReminderSkills
 import com.bestassistant.skills.routines.RoutineSkill
 import com.bestassistant.skills.search.SearchSkills
@@ -33,6 +36,9 @@ fun builtInSkills(host: SkillHost): List<Skill<*>> = listOf<Skill<*>>(
     LookupSkill(host),
     DefineSkill(host),
     SpellSkill(host),
+    SunSkill(host),
+    SayAgainSkill(host),
+    WhereAmISkill(host),
     ClockSkill(host),
     ConvertSkill(host),
     CurrencySkill(host),

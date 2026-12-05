@@ -407,7 +407,7 @@
 
     <string name="section_privacy">Privacy</string>
     <string name="privacy_title">Your requests stay on the device</string>
-    <string name="privacy_body">Commands are understood on the phone itself, with no AI service and no cloud. Alarms, timers, the flashlight, volume, media, conversions, the world clock, apps, contacts and calculations never leave your phone. The wake word is heard by an offline listener on the phone. Web suggestions and instant answers send what you type to DuckDuckGo. Weather sends a city name, or your location rounded to about 1 km, to Open-Meteo. “What is…” questions are sent to Wikipedia. The name of an artist, song or album you ask Spotify to play is looked up on Wikidata, once. The optional “press play in Spotify” helper only looks at Spotify, for a few seconds after you ask. Currency conversions download the European Central Bank\'s daily rates; nothing is sent. Words you ask to define are sent to Wiktionary. Your calendar and call history are read on the phone and never leave it. Replies are spoken by the phone\'s own offline voice.</string>
+    <string name="privacy_body">Commands are understood on the phone itself, with no AI service and no cloud. Alarms, timers, the flashlight, volume, media, conversions, the world clock, apps, contacts and calculations never leave your phone. The wake word is heard by an offline listener on the phone. Web suggestions and instant answers send what you type to DuckDuckGo. Weather sends a city name, or your location rounded to about 1 km, to Open-Meteo, which also gives sunrise and sunset. “Where am I” sends your location to your phone\'s own address service. “What is…” questions are sent to Wikipedia. The name of an artist, song or album you ask Spotify to play is looked up on Wikidata, once. The optional “press play in Spotify” helper only looks at Spotify, for a few seconds after you ask. Currency conversions download the European Central Bank\'s daily rates; nothing is sent. Words you ask to define are sent to Wiktionary. Your calendar and call history are read on the phone and never leave it. Replies are spoken by the phone\'s own offline voice.</string>
     <string name="version">Version %1$s</string>
 
     <!-- Settings menu: one page per group -->
@@ -542,6 +542,25 @@
     <string name="cmd_no_parking">No parking spot saved yet</string>
     <string name="cmd_find_car">Walk back to your car</string>
     <string name="cmd_where_car">Where you parked</string>
+    <string name="example_sunset">what time is sunset</string>
+    <string name="example_where">where am I</string>
+    <string name="fact_loading">One moment…</string>
+    <string name="fact_location_title">This depends on where you are</string>
+    <string name="fact_location_body">Allow location to see the answer</string>
+    <string name="fact_unavailable">I couldn\'t look that up. Is the phone online?</string>
+    <string name="fact_no_place">I couldn\'t find a place called %1$s.</string>
+    <string name="fact_no_address">I couldn\'t find the address of where you are. Is the phone online?</string>
+    <string name="sun_rise">Sunrise</string>
+    <string name="sun_set">Sunset</string>
+    <string name="say_sun">%1$s%2$s is at %3$s %4$s.</string>
+    <string name="sun_never_rises">The sun doesn\'t rise there that day.</string>
+    <string name="sun_never_sets">The sun doesn\'t set there that day.</string>
+    <string name="here">You are at</string>
+    <string name="here_rough">You are around</string>
+    <string name="say_here">You are at %1$s.</string>
+    <string name="say_here_rough">You are around %1$s.</string>
+    <string name="say_again_caption">I said</string>
+    <string name="say_nothing_yet">I haven\'t said anything yet.</string>
     <string name="example_parking">remember where I parked</string>
 
     <string name="share_location_body">I\'m here: %1$s</string>

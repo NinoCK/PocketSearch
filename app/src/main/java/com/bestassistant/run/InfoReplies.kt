@@ -10,6 +10,7 @@ import com.bestassistant.skills.calendar.AgendaSkill
 import com.bestassistant.skills.calendar.NextEventSkill
 import com.bestassistant.skills.calls.MissedCallsSkill
 import com.bestassistant.skills.facts.CurrencySkill
+import com.bestassistant.skills.facts.factSkill
 import com.bestassistant.skills.knowledge.DefineSkill
 import com.bestassistant.skills.knowledge.LookupSkill
 import com.bestassistant.skills.reply
@@ -59,7 +60,10 @@ class InfoReplies(private val skills: SkillRegistry) {
         is Command.Agenda -> state.agenda?.let { skills.get<AgendaSkill>().fromLoaded(command, it) }
         Command.NextEvent -> state.agenda?.let(skills.get<NextEventSkill>()::fromLoaded)
         Command.MissedCalls -> state.calls?.let(skills.get<MissedCallsSkill>()::fromLoaded)
-        else -> skills.reply(command)
+        else -> when (val fact = skills.factSkill(command)) {
+            null -> skills.reply(command)
+            else -> state.fact?.let { fact.fromLoaded(command, it) }
+        }
     }
 
     /** The answer for [command], looked up now; a request with nothing to look up says its reply. */

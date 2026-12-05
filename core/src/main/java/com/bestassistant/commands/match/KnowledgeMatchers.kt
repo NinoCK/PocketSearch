@@ -18,6 +18,8 @@ import java.util.Locale
 object KnowledgeMatchers {
 
     val weather: Matcher = Matcher("weather") { weather(it.text) }
+    val sun: Matcher = Matcher("sun") { sun(it.text) }
+    val sayAgain: Matcher = Matcher("sayAgain") { if (again.matches(it.text)) Command.SayAgain else null }
     val clock: Matcher = Matcher("clock") { clock(it.text) }
     val dates: Matcher = Matcher("dates") { dates(it.text, it.now) }
     val nameDays: Matcher = Matcher("nameDays") { nameDays(it.text, it.now) }
@@ -173,6 +175,44 @@ object KnowledgeMatchers {
             ?: return null
         if (place in herePlaces) return Command.Weather(null, day)
         return Command.Weather(placeName(place), day)
+    }
+
+    private val again = Regex(
+        "^(?:say|read|repeat) (?:that|it|this)(?: to me)?(?: again| once more| one more time)$|^(?:say again|come again|pardon|pardon me)$|" +
+            "^repeat (?:that|yourself|the answer|your answer|the last answer|what you (?:just )?said)(?: to me)?$|" +
+            "^what (?:did you (?:just )?say|was that|you (?:just )?said)$|^i (?:didn't|did not) (?:hear|catch|get|understand) (?:that|you|it)$",
+    )
+
+    private const val SUN_EVENT = "(sunset|sun set|sundown|sunrise|sun rise|sunup)"
+    private val sunQuestion = listOf(
+        // "sunset" alone may be a film, a song or an app: a time, a day or a place makes it a question.
+        Regex("^(?:(?:what time|when)(?:'s| is| will be| will)?|how long (?:until|till|to|before)|what(?:'s| is)) (?:the )?(?:next )?$SUN_EVENT(?: time)?(?: be| is)?( .+)?$"),
+        Regex("^(?:the )?$SUN_EVENT times?( .+)?$"),
+        Regex("^$SUN_EVENT( (?:today|tonight|tomorrow)(?: in .+)?| in .+)$"),
+        Regex("^(?:what time|when) (?:does |will |is )?the sun (sets?|go(?:es)? down|going down|setting|rises?|comes? up|coming up|rising)( .+)?$"),
+        Regex("^(?:what time|when) (?:does|will|is) it (?:get|be|getting|start getting) (dark|light)( .+)?$"),
+    )
+    private val sunDays = mapOf(
+        "today" to WeatherDay.TODAY, "tonight" to WeatherDay.TODAY, "this evening" to WeatherDay.TODAY, "this morning" to WeatherDay.TODAY,
+        "tomorrow" to WeatherDay.TOMORROW, "tomorrow morning" to WeatherDay.TOMORROW, "tomorrow evening" to WeatherDay.TOMORROW,
+    ).entries.sortedByDescending { it.key.length }.map { (phrase, day) -> Regex(" $phrase(?= |$)") to day }
+    private val sunPlace = Regex("^(?:in|at|for) (?:the )?(.+)$")
+    private val rising = Regex("^(?:sun ?rise|sunup|ris|com|light).*")
+
+    /** "what time is sunset", "when does the sun rise tomorrow", "sunset in athens". */
+    private fun sun(text: String): Command? {
+        val m = sunQuestion.firstNotNullOfOrNull { it.matchEntire(text) } ?: return null
+        var tail = m.groupValues[2]
+        var day: WeatherDay? = null
+        for ((pattern, value) in sunDays) {
+            if (!pattern.containsMatchIn(tail)) continue
+            day = value
+            tail = tail.replace(pattern, "")
+            break
+        }
+        tail = tail.trim()
+        val place = if (tail.isEmpty() || tail in herePlaces) null else sunPlace.matchEntire(tail)?.groupValues?.get(1) ?: return null
+        return Command.Sun(rising.matches(m.groupValues[1]), place?.takeIf { it !in herePlaces }, day)
     }
 
     private val notPlaces = setOf(

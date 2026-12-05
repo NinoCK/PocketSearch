@@ -28,13 +28,16 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Snooze
 import androidx.compose.material.icons.rounded.Spellcheck
 import androidx.compose.material.icons.rounded.TimerOff
 import androidx.compose.material.icons.rounded.Toll
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +77,7 @@ import com.fastsearch.assist.AgendaUi
 import com.fastsearch.assist.CallsUi
 import com.fastsearch.assist.CurrencyUi
 import com.fastsearch.assist.DefinitionUi
+import com.fastsearch.assist.FactUi
 import com.fastsearch.fastSearch
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -303,6 +307,44 @@ internal fun CurrencyCard(command: Command.Currency, ui: CurrencyUi, highlighted
         is CurrencyUi.Unsupported -> NoteCard(stringResource(R.string.currency_unsupported, command.from, command.to))
         CurrencyUi.Unavailable -> NoteCard(stringResource(R.string.currency_unavailable))
     }
+}
+
+/** Sunrise and sunset, and where the phone is. */
+@Composable
+internal fun FactCard(command: Command, ui: FactUi, highlighted: Boolean, topHitBounds: BoundsHolder, actions: SearchActions) {
+    when (ui) {
+        is FactUi.Ready -> AnswerValueRow(
+            icon = if (command == Command.WhereAmI) Icons.Rounded.LocationOn else Icons.Rounded.WbTwilight,
+            caption = ui.caption,
+            value = ui.value,
+            footnote = ui.footnote,
+            highlighted = highlighted,
+            topHitBounds = topHitBounds,
+            onSpeak = { actions.runCommand(command, null, null) },
+            onCopy = if (command == Command.WhereAmI) ({ actions.copy(ui.footnote ?: ui.value) }) else null,
+            valueLines = 3,
+        )
+        is FactUi.Loading -> LoadingCard(stringResource(R.string.fact_loading))
+        is FactUi.Failed -> NoteCard(ui.message)
+        is FactUi.NeedsLocation -> AllowCard(stringResource(R.string.fact_location_title), stringResource(R.string.fact_location_body)) {
+            actions.runCommand(command, null, null)
+        }
+    }
+}
+
+@Composable
+internal fun SayAgainRow(highlighted: Boolean, topHitBounds: BoundsHolder, actions: SearchActions) {
+    AnswerValueRow(
+        icon = Icons.Rounded.Replay,
+        caption = stringResource(R.string.say_again_caption),
+        value = LocalContext.current.fastSearch.speaker.lastSaid ?: stringResource(R.string.say_nothing_yet),
+        footnote = null,
+        highlighted = highlighted,
+        topHitBounds = topHitBounds,
+        onSpeak = { actions.runCommand(Command.SayAgain, null, null) },
+        onCopy = null,
+        valueLines = 6,
+    )
 }
 
 @Composable
