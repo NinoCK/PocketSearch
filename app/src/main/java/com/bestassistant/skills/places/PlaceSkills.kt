@@ -45,7 +45,7 @@ class PlaceSkills(private val host: SkillHost) {
     val saveParking = skillOf<Command.SaveParking>(
         "save_parking",
         matchers = listOf(PlaceMatchers.parking),
-        needs = setOf(Requirement.LOCATION),
+        needs = setOf(Requirement.LOCATION, Requirement.PRECISE_LOCATION),
     ) { _, _ -> if (location.hasPermission()) Step.Remote { saveParking() } else Step.Failed(words.noLocationAccess()) }
 
     val findCar = skillOf<Command.FindCar>("find_car", reply = { _, _ -> words.findCarReply() }) { c, _ -> findCar(c) }

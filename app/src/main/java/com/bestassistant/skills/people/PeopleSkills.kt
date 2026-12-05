@@ -25,7 +25,7 @@ class PeopleSkills(private val host: SkillHost) {
         "share_location",
         kind = Kind.NEEDS_CONTACT,
         matchers = listOf(PlaceMatchers.shareLocation),
-        needs = setOf(Requirement.CONTACT, Requirement.LOCATION),
+        needs = setOf(Requirement.CONTACT, Requirement.LOCATION, Requirement.PRECISE_LOCATION),
         reply = { c, contact -> words.shareLocationReply(contact?.name ?: c.who) },
     ) { _, contact ->
         val number = contact?.number

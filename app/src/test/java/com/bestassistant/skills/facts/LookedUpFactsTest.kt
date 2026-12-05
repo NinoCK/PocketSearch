@@ -34,7 +34,7 @@ class LookedUpFactsTest {
     private class Sources(val time: LocalDateTime, val days: List<DayForecast>, val located: Boolean = true) {
         val fake = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(InfoReplies.Sources::class.java)) { _, method, args ->
             when {
-                method.name == "hasLocation" -> located
+                method.name == "hasLocation" || method.name == "hasPreciseLocation" -> located
                 method.name == "getImperial" -> false
                 method.name == "here" -> 37.98 to 23.73
                 method.name == "forecast" -> Forecast(args[2] as String?, 20.0, 20.0, 0, true, 5.0, 50, days, false, time)
@@ -76,6 +76,9 @@ class LookedUpFactsTest {
         val address = ShortAddress("Ermou 12, Athens", "Ermou 12, Athens 105 63, Greece")
         assertEquals("You are at Ermou 12, Athens.", said(Whereabouts.Found.At(address, rough = false)))
         assertEquals("You are around Plaka, Athens.", said(Whereabouts.Found.At(ShortAddress("Plaka, Athens", null), rough = true)))
+        // Found with approximate location, then precise was allowed: waits for the better answer.
+        val skill = WhereAmISkill(FakeHost(lookups = Sources(saturday.atTime(8, 15), emptyList()).fake)) { Whereabouts.Found.NoFix }
+        assertNull(skill.fromLoaded(Command.WhereAmI, FactUi.Ready(Command.WhereAmI, "", "", "You are around Athens.", precise = false)))
         assertEquals("I am unable to find where you are right now. Is location turned on?", said(Whereabouts.Found.NoFix))
     }
 

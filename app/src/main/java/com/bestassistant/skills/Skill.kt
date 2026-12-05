@@ -7,7 +7,13 @@ import com.fastsearch.data.Contact
 import kotlin.reflect.KClass
 
 /** What a command needs before it can run: a permission, or access the user grants in settings. */
-enum class Requirement { LOCATION, CALENDAR_READ, CALENDAR_WRITE, CALL_LOG, NOTIFICATIONS, MEDIA_SESSION, CONTACT }
+enum class Requirement {
+    LOCATION,
+
+    /** With [LOCATION]: the approximate one is streets away from the car. Asked for, but not insisted on. */
+    PRECISE_LOCATION,
+    CALENDAR_READ, CALENDAR_WRITE, CALL_LOG, NOTIFICATIONS, MEDIA_SESSION, CONTACT,
+}
 
 /** How a command behaves on screen and on Enter. */
 enum class Kind {

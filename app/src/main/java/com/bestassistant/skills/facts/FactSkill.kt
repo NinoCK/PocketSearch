@@ -29,7 +29,8 @@ abstract class FactSkill<C : Command>(protected val host: SkillHost) : Skill<C> 
     /** What is said for what the card shows; null while it's loading, or still showing an earlier question. */
     fun fromLoaded(c: Command, fact: FactUi): String? = when {
         fact.command != c -> null
-        fact is FactUi.Ready -> fact.spoken
+        // Precise location was just allowed: a better answer is on its way.
+        fact is FactUi.Ready -> if (!fact.precise && host.sources.hasPreciseLocation()) null else fact.spoken
         fact is FactUi.Failed -> fact.message
         // Just allowed: the answer is on its way.
         fact is FactUi.NeedsLocation -> if (host.sources.hasLocation()) null else host.texts.get(R.string.error_location_permission)

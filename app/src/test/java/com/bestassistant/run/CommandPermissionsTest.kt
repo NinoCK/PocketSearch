@@ -42,9 +42,15 @@ class CommandPermissionsTest {
     @Test
     fun locationAsksForExactAndApproximate() {
         val both = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        val approximate = setOf(Manifest.permission.ACCESS_COARSE_LOCATION)
         assertEquals(both, permissions().missing(Command.SaveParking))
-        // Approximate is enough: nothing more is asked for.
-        assertEquals(emptyList<String>(), permissions(granted = setOf(Manifest.permission.ACCESS_COARSE_LOCATION)).missing(Command.SaveParking))
+        // Approximate, allowed for the weather, is streets away from the car: the exact one is still asked for.
+        assertEquals(both, permissions(granted = approximate).missing(Command.SaveParking))
+        assertEquals(both, permissions(granted = approximate).missing(Command.WhereAmI))
+        assertEquals(emptyList<String>(), permissions(granted = both.toSet()).missing(Command.SaveParking))
+        // For the sun it's enough.
+        assertEquals(approximate.toList(), permissions().missing(Command.Sun(rises = false)))
+        assertEquals(emptyList<String>(), permissions(granted = approximate).missing(Command.Sun(rises = false)))
     }
 
     @Test

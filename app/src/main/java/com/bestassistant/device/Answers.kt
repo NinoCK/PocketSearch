@@ -12,6 +12,7 @@ import java.time.LocalDate
 class Answers(private val app: FastSearchApp) : InfoReplies.Sources {
     override val imperial: Boolean get() = app.preferences.settings.value.units.isImperial()
     override fun hasLocation() = app.location.hasPermission()
+    override fun hasPreciseLocation() = app.location.hasPrecisePermission()
     override suspend fun here() = app.location.current()?.let { it.latitude to it.longitude }
     override suspend fun geocode(place: String) = app.weather.geocode(place)
     override suspend fun forecast(latitude: Double, longitude: Double, place: String?, imperial: Boolean) =

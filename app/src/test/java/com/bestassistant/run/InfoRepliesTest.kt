@@ -50,6 +50,7 @@ class InfoRepliesTest {
         var missed = listOf<PhoneCall>()
 
         override fun hasLocation() = located
+        override fun hasPreciseLocation() = located
         override suspend fun here() = here
         override suspend fun geocode(place: String) = places.getValue(place)
         override suspend fun forecast(latitude: Double, longitude: Double, place: String?, imperial: Boolean) = forecasts[place]

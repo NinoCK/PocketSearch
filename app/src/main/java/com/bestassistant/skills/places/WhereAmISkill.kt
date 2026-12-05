@@ -19,11 +19,12 @@ class WhereAmISkill(
     override val type = Command.WhereAmI::class
     override val matchers: List<Matcher> = listOf(PlaceMatchers.whereAmI)
 
-    override fun needs(c: Command.WhereAmI): Set<Requirement> = setOf(Requirement.LOCATION)
+    override fun needs(c: Command.WhereAmI): Set<Requirement> = setOf(Requirement.LOCATION, Requirement.PRECISE_LOCATION)
 
     override suspend fun load(c: Command.WhereAmI, located: Boolean): FactUi {
         if (!located) return FactUi.NeedsLocation(c)
         val texts = host.texts
+        val precise = host.sources.hasPreciseLocation()
         return when (val found = whereabouts.find()) {
             Whereabouts.Found.NoFix -> FactUi.Failed(c, texts.get(R.string.error_no_fix))
             Whereabouts.Found.NoAddress -> FactUi.Failed(c, texts.get(R.string.fact_no_address))
@@ -32,6 +33,7 @@ class WhereAmISkill(
                 caption = texts.get(if (found.rough) R.string.here_rough else R.string.here),
                 value = found.address.short,
                 footnote = found.address.full,
+                precise = precise,
                 spoken = texts.get(if (found.rough) R.string.say_here_rough else R.string.say_here, found.address.short),
             )
         }

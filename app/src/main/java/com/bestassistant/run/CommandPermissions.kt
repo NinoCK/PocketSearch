@@ -31,9 +31,12 @@ class CommandPermissions(
             if (Requirement.CALENDAR_WRITE in needed && !granted(Manifest.permission.WRITE_CALENDAR)) add(Manifest.permission.WRITE_CALENDAR)
         }
         if (Requirement.CALL_LOG in needed && !granted(Manifest.permission.READ_CALL_LOG)) add(Manifest.permission.READ_CALL_LOG)
-        // Exact location is asked for, but approximate will do (the reply then says how rough the spot is).
-        if (Requirement.LOCATION in needed && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+        // Where an exact place matters it's asked for even when approximate location is allowed (Android
+        // stops asking once it's been turned down twice), and approximate still does: the reply says how rough it is.
+        if (Requirement.PRECISE_LOCATION in needed && !granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+        } else if (Requirement.LOCATION in needed && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
             add(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
         if (Requirement.NOTIFICATIONS in needed && sdk >= Build.VERSION_CODES.TIRAMISU && !granted(Manifest.permission.POST_NOTIFICATIONS)) {

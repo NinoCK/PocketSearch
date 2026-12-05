@@ -143,6 +143,8 @@ sealed interface FactUi {
         val value: String,
         val spoken: String,
         val footnote: String? = null,
+        /** False when precise location, which would have made it better, wasn't allowed. */
+        val precise: Boolean = true,
     ) : FactUi
     data class Failed(override val command: Command, val message: String) : FactUi
     data class NeedsLocation(override val command: Command) : FactUi
@@ -192,6 +194,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     private val query = MutableStateFlow("")
     private val contactsPermission = MutableStateFlow(app.contacts.hasPermission())
     private val locationPermission = MutableStateFlow(app.location.hasPermission())
+    private val preciseLocationPermission = MutableStateFlow(app.location.hasPrecisePermission())
     private val calendarPermission = MutableStateFlow(app.calendar.canRead())
     private val callLogPermission = MutableStateFlow(app.calls.canRead())
     private val settings = app.preferences.settings
@@ -208,6 +211,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
     fun refreshPermissions() {
         contactsPermission.value = app.contacts.hasPermission()
         locationPermission.value = app.location.hasPermission()
+        preciseLocationPermission.value = app.location.hasPrecisePermission()
         calendarPermission.value = app.calendar.canRead()
         callLogPermission.value = app.calls.canRead()
         if (app.apps.apps.value.isEmpty()) app.apps.refresh()
@@ -338,7 +342,8 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         parsed.map { p -> p.command?.takeIf { skills.factSkill(it) != null } }.distinctUntilChanged(),
         settings.map { it.weather }.distinctUntilChanged(),
         locationPermission,
-    ) { command, weather, located ->
+        preciseLocationPermission, // looked up again once it's allowed
+    ) { command, weather, located, _ ->
         // Sunrise and sunset come from the weather service: not when that's turned off.
         command.takeIf { weather || it !is Command.Sun } to located
     }.transformLatest { (command, located) ->

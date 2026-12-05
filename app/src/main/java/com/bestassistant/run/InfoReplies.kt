@@ -35,6 +35,7 @@ class InfoReplies(private val skills: SkillRegistry) {
         /** Temperatures in °F and wind in mph. */
         val imperial: Boolean
         fun hasLocation(): Boolean
+        fun hasPreciseLocation(): Boolean
 
         /** Where the phone is, latitude to longitude; null without a recent fix. */
         suspend fun here(): Pair<Double, Double>?
