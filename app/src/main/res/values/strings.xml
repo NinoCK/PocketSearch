@@ -816,4 +816,19 @@
     <string name="step_system_settings_body" formatted="false">“Brightness 50%”, “dim the screen”</string>
     <string name="step_dnd_title">Do Not Disturb access</string>
     <string name="step_dnd_body">“Silent mode”, “turn on do not disturb”. Media control often includes it already.</string>
+
+    <!-- Pocket cards: what PocketLauncher's panel shows of PocketSearch -->
+    <string name="pref_pocket_cards_title">Show cards in PocketLauncher</string>
+    <string name="pref_pocket_cards_body">Let PocketLauncher’s panel show your upcoming reminders, where you parked and your routines. Only your home app can read them.</string>
+    <string name="card_reminders_title">Reminders</string>
+    <string name="card_no_reminders">No reminders set</string>
+    <string name="card_parking_title">Parking</string>
+    <string name="card_navigate">Navigate</string>
+    <string name="card_clear">Clear</string>
+    <string name="card_routines_title">Routines</string>
+    <string name="card_no_routines">No routines yet</string>
+    <plurals name="card_routines_count">
+        <item quantity="one">%d routine</item>
+        <item quantity="other">%d routines</item>
+    </plurals>
 </resources>

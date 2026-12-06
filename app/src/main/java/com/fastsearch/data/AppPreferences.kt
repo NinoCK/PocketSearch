@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.core.content.edit
+import com.bestassistant.pocketcards.PocketCardsProvider
 import com.bestassistant.speech.VoiceGender
 import com.fastsearch.R
 import com.fastsearch.icons.ThemedIconMode
@@ -73,6 +74,8 @@ data class AppSettings(
     /** Where "take me home" goes; empty lets Waze use its own saved Home. */
     val homeAddress: String = "",
     val workAddress: String = "",
+    /** Offer PocketLauncher's panel cards for reminders, parking and routines (the Pocket cards contract). */
+    val pocketCards: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_WAKE_PHRASE = "ok Pocket"
@@ -99,7 +102,7 @@ enum class SpeechMode {
  * Settings backed by SharedPreferences: reads are synchronous and tiny, which keeps the
  * assistant's first frame from waiting on disk or flashing the wrong theme.
  */
-class AppPreferences(context: Context) {
+class AppPreferences(private val context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val state = MutableStateFlow(read())
     val settings: StateFlow<AppSettings> = state.asStateFlow()
@@ -124,7 +127,8 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit { putBoolean(KEY_ASKED_LOCATION, value) }
 
     fun update(transform: (AppSettings) -> AppSettings) {
-        val next = transform(state.value)
+        val previous = state.value
+        val next = transform(previous)
         state.value = next
         prefs.edit {
             putBoolean(KEY_WEB, next.webSuggestions)
@@ -150,7 +154,9 @@ class AppPreferences(context: Context) {
             putString(KEY_NAVIGATION_APP, next.navigationApp.name)
             putString(KEY_HOME_ADDRESS, next.homeAddress)
             putString(KEY_WORK_ADDRESS, next.workAddress)
+            putBoolean(KEY_POCKET_CARDS, next.pocketCards)
         }
+        if (next.pocketCards != previous.pocketCards) PocketCardsProvider.notifyChanged(context)
     }
 
     private fun read(): AppSettings {
@@ -182,6 +188,7 @@ class AppPreferences(context: Context) {
                 .getOrDefault(defaults.navigationApp),
             homeAddress = prefs.getString(KEY_HOME_ADDRESS, null).orEmpty(),
             workAddress = prefs.getString(KEY_WORK_ADDRESS, null).orEmpty(),
+            pocketCards = prefs.getBoolean(KEY_POCKET_CARDS, defaults.pocketCards),
         )
     }
 
@@ -212,5 +219,6 @@ class AppPreferences(context: Context) {
         const val KEY_NAVIGATION_APP = "navigation_app"
         const val KEY_HOME_ADDRESS = "home_address"
         const val KEY_WORK_ADDRESS = "work_address"
+        const val KEY_POCKET_CARDS = "pocket_cards"
     }
 }
