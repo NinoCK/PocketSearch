@@ -29,6 +29,11 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
 import com.fastsearch.icons.ThemedIconRenderer
 import com.fastsearch.icons.ThemedIconStyle
+import com.fastsearch.launcher.LauncherAppKey
+import com.fastsearch.launcher.LauncherShortcut
+import com.fastsearch.launcher.LauncherState
+import com.fastsearch.launcher.asInLauncher
+import com.fastsearch.launcher.shortcutsOf
 import com.fastsearch.search.SearchKey
 import com.fastsearch.ui.theme.colorSchemeFor
 import com.fastsearch.ui.theme.isDark
@@ -36,10 +41,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -50,15 +59,24 @@ import kotlin.math.roundToInt
 
 @Immutable
 data class AppEntry(
-    /** Stable identity across refreshes: component + profile. */
+    /** Stable identity across refreshes: component + profile; for a shortcut, `shortcut:` + profile, package and id. */
     val key: String,
     val label: String,
     val packageName: String,
     val component: ComponentName,
     val user: UserHandle,
+    /** The profile's serial number, as PocketLauncher tells profiles apart. */
+    val userSerial: Long,
     val isWorkProfile: Boolean,
     val isSystemApp: Boolean,
-    val searchKey: SearchKey,
+    /** The names it is found by: its label, and for an app renamed in PocketLauncher its own name as well. */
+    val searchKeys: List<SearchKey>,
+    /** Set for one of PocketLauncher's shortcuts, opened through the launcher; [component] is then its app's. */
+    val shortcut: LauncherShortcut? = null,
+    /** The app whose icon it shows: its own [key], or for a shortcut its app's. */
+    val iconKey: String = key,
+    /** The name of its app as shown: its [label], or for a shortcut its app's. */
+    val appLabel: String = label,
 )
 
 /**
@@ -73,6 +91,7 @@ class AppRepository(
     private val context: Context,
     private val scope: CoroutineScope,
     private val settings: StateFlow<AppSettings>,
+    launcher: StateFlow<LauncherState?>,
 ) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val userManager = context.getSystemService(UserManager::class.java)
@@ -80,7 +99,18 @@ class AppRepository(
     private val iconSizePx = (ICON_DP * context.resources.displayMetrics.density).roundToInt()
 
     private val state = MutableStateFlow<List<AppEntry>>(emptyList())
-    val apps: StateFlow<List<AppEntry>> = state.asStateFlow()
+
+    /**
+     * The apps as the results show them: as PocketLauncher's drawer does while it shares its state (hidden apps left
+     * out, renamed ones by the name given there), otherwise as the system lists them. Empty until what PocketLauncher
+     * shared last has been read back, so hidden apps never show for a moment.
+     */
+    val apps: StateFlow<List<AppEntry>> = combine(state, launcher.filterNotNull(), ::shownInLauncher)
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    /** PocketLauncher's shortcuts of the apps in [apps], as results; none while it shares nothing. */
+    val shortcuts: StateFlow<List<AppEntry>> = combine(apps, launcher.filterNotNull(), ::launcherShortcuts)
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private val activityInfo = HashMap<String, LauncherActivityInfo>()
     private val loadMutex = Mutex()
@@ -139,9 +169,10 @@ class AppRepository(
                     packageName = info.componentName.packageName,
                     component = info.componentName,
                     user = user,
+                    userSerial = serial,
                     isWorkProfile = user != myUser,
                     isSystemApp = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0,
-                    searchKey = SearchKey.of(label, info.componentName.packageName),
+                    searchKeys = listOf(SearchKey.of(label, info.componentName.packageName)),
                 )
             }
         }.sortedBy { it.label.lowercase() }
@@ -153,6 +184,38 @@ class AppRepository(
         state.value = entries
         prewarmIcons(entries)
     }
+
+    /** [raw] as PocketLauncher shows it ([apps]): renamed apps keep their own name as a second way to find them. */
+    private fun shownInLauncher(raw: List<AppEntry>, launcher: LauncherState): List<AppEntry> {
+        if (launcher.hidden.isEmpty() && launcher.labels.isEmpty()) return raw
+        return asInLauncher(raw, launcher, ::launcherKey) { entry, label ->
+            entry.copy(label = label, appLabel = label, searchKeys = listOf(SearchKey.of(label, entry.packageName)) + entry.searchKeys)
+        }.sortedBy { it.label.lowercase() }
+    }
+
+    /** PocketLauncher's enabled shortcuts of the shown [apps], each a result with its app's icon. */
+    private fun launcherShortcuts(apps: List<AppEntry>, launcher: LauncherState): List<AppEntry> =
+        shortcutsOf(apps, launcher, ::launcherKey).map { (shortcut, app) ->
+            AppEntry(
+                key = "shortcut:${shortcut.userSerial}/${shortcut.packageName}/${shortcut.id}",
+                label = shortcut.shortLabel,
+                packageName = app.packageName,
+                component = app.component,
+                user = app.user,
+                userSerial = app.userSerial,
+                isWorkProfile = app.isWorkProfile,
+                isSystemApp = app.isSystemApp,
+                searchKeys = listOfNotNull(
+                    SearchKey.of(shortcut.shortLabel),
+                    shortcut.longLabel?.takeIf { it != shortcut.shortLabel }?.let { SearchKey.of(it) },
+                ),
+                shortcut = shortcut,
+                iconKey = app.key,
+                appLabel = app.label,
+            )
+        }
+
+    private fun launcherKey(entry: AppEntry) = LauncherAppKey(entry.packageName, entry.component.className, entry.userSerial)
 
     private fun invalidate(packageName: String) {
         icons.snapshot().keys.filter { it.startsWith("$packageName/") }.forEach { icons.remove(it) }
@@ -204,16 +267,16 @@ class AppRepository(
     fun cachedIcon(key: String): ImageBitmap? = icons.get(key)
 
     suspend fun icon(entry: AppEntry): ImageBitmap? =
-        icons.get(entry.key) ?: withContext(Dispatchers.IO) { loadIconBlocking(entry) }
+        icons.get(entry.iconKey) ?: withContext(Dispatchers.IO) { loadIconBlocking(entry) }
 
     private fun loadIconBlocking(entry: AppEntry): ImageBitmap? {
-        val info = synchronized(activityInfo) { activityInfo[entry.key] } ?: return null
+        val info = synchronized(activityInfo) { activityInfo[entry.iconKey] } ?: return null
         val style = currentStyle()
         val icon = runCatching {
             drawIcon(info, entry.user, style).toBitmap(iconSizePx, iconSizePx).asImageBitmap()
         }.getOrNull() ?: return null
         // One drawn in a style that has changed since is shown to whoever asked, but never kept.
-        synchronized(styleLock) { if (this.style == style) icons.put(entry.key, icon) }
+        synchronized(styleLock) { if (this.style == style) icons.put(entry.iconKey, icon) }
         return icon
     }
 

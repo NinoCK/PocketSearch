@@ -108,6 +108,17 @@
         <!-- "take me home": the navigation apps -->
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.waze" />
+        <!--
+            PocketLauncher, when it is the home app: its hidden apps, names and shortcuts
+            (docs/contracts/pocketsearch-launcher-state.md). Release, preview and debug builds.
+        -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <provider android:authorities="io.github.ninock.pocketlauncher.launcherstate" />
+        <provider android:authorities="io.github.ninock.pocketlauncher.preview.launcherstate" />
+        <provider android:authorities="io.github.ninock.pocketlauncher.debug.launcherstate" />
     </queries>
 
     <application

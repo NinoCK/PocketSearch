@@ -57,7 +57,7 @@ val LocalImageSource = staticCompositionLocalOf<ImageSource> { error("ImageSourc
 
 /** The app's own images: icons, contact photos and web images from the repositories' caches. */
 class AppImageSource(private val app: FastSearchApp) : ImageSource {
-    override fun cachedAppIcon(entry: AppEntry) = app.apps.cachedIcon(entry.key)
+    override fun cachedAppIcon(entry: AppEntry) = app.apps.cachedIcon(entry.iconKey)
     override suspend fun appIcon(entry: AppEntry) = app.apps.icon(entry)
     override val appIconVersion get() = app.apps.iconVersion
     override fun cachedPhoto(uri: Uri) = app.contacts.cachedPhoto(uri)

@@ -234,9 +234,11 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         val command: Command? = null,
     )
 
-    private val local = combine(parsed, app.apps.apps, settings) { p, apps, s -> Triple(p, apps, s) }
-        .mapLatest { (p, apps, s) -> computeLocal(p, apps, s) }
+    private val local = combine(parsed, app.apps.apps, app.apps.shortcuts, settings) { p, apps, shortcuts, s -> LocalInput(p, apps, shortcuts, s) }
+        .mapLatest { computeLocal(it.parsed, it.apps, it.shortcuts, it.settings) }
         .flowOn(Dispatchers.Default)
+
+    private data class LocalInput(val parsed: ParsedQuery, val apps: List<AppEntry>, val shortcuts: List<AppEntry>, val settings: AppSettings)
 
     private val contacts = combine(parsed, contactsPermission, settings.map { it.searchContacts }.distinctUntilChanged()) { p, granted, enabled ->
         Triple(contactQuery(p), granted, enabled)
@@ -411,7 +413,11 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
 
     private data class Extras(val settings: AppSettings, val weather: WeatherUi?, val wiki: WikiUi?, val cards: Cards)
 
-    private fun computeLocal(parsed: ParsedQuery, apps: List<AppEntry>, settings: AppSettings): Local {
+    /**
+     * The local results for [parsed]: the apps, and for a plain query (not a command such as "open …") PocketLauncher's
+     * [shortcuts] of them too, ranked together.
+     */
+    private fun computeLocal(parsed: ParsedQuery, apps: List<AppEntry>, shortcuts: List<AppEntry>, settings: AppSettings): Local {
         val q = parsed.query.trim()
         if (q.isEmpty()) {
             val suggested = if (settings.suggestedApps) app.apps.suggestions(apps, app.usage, SUGGESTED_APPS) else emptyList()
@@ -422,8 +428,9 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         // "open spotify" ranks apps by "spotify".
         val normalized = FuzzyMatcher.normalize((command as? Command.OpenApp)?.name ?: q)
         val compact = normalized.replace(" ", "")
-        val scored = apps.mapNotNull { entry ->
-            val base = FuzzyMatcher.score(normalized, entry.searchKey)
+        val candidates = if (command == null) apps + shortcuts else apps
+        val scored = candidates.mapNotNull { entry ->
+            val base = FuzzyMatcher.score(normalized, entry.searchKeys)
             if (base <= 0) null else Scored(entry, base, base + app.usage.boost(entry.key, compact))
         }
         val bestBase = scored.maxOfOrNull { it.base } ?: 0
@@ -431,7 +438,7 @@ class SearchViewModel(private val app: FastSearchApp) : ViewModel() {
         val floor = if (bestBase >= FuzzyMatcher.SUBSTRING) FuzzyMatcher.TYPO - 50 else 0
         val ranked = scored
             .filter { it.base >= floor }
-            .sortedWith(compareByDescending<Scored> { it.total }.thenBy { it.entry.label.lowercase() })
+            .sortedWith(compareByDescending<Scored> { it.total }.thenBy { it.entry.shortcut != null }.thenBy { it.entry.label.lowercase() })
             .take(MAX_APPS)
 
         return Local(

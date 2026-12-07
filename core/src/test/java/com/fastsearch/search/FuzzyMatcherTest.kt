@@ -70,4 +70,13 @@ class FuzzyMatcherTest {
         assertEquals(1, FuzzyMatcher.osaDistance("kitten", "sitten"))
         assertEquals(3, FuzzyMatcher.osaDistance("kitten", "sitting"))
     }
+
+    @Test
+    fun severalKeysScoreTheirBest() {
+        val keys = listOf(SearchKey.of("Post"), SearchKey.of("Gmail", "com.google.android.gm"))
+        assertEquals(FuzzyMatcher.EXACT, FuzzyMatcher.score("gmail", keys))
+        assertEquals(FuzzyMatcher.EXACT, FuzzyMatcher.score("post", keys))
+        assertEquals(0, FuzzyMatcher.score("zebra", keys))
+        assertEquals(0, FuzzyMatcher.score("post", emptyList()))
+    }
 }

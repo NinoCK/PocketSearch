@@ -831,4 +831,7 @@
         <item quantity="one">%d routine</item>
         <item quantity="other">%d routines</item>
     </plurals>
+
+    <!-- L5: PocketLauncher's app shortcuts in the app results, as screen readers say them: the shortcut, then its app -->
+    <string name="app_shortcut_description">%1$s, a shortcut in %2$s</string>
 </resources>

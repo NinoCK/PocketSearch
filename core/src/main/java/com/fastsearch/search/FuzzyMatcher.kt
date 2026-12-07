@@ -126,6 +126,9 @@ object FuzzyMatcher {
         return 0
     }
 
+    /** The best [score] of [query] over [keys], for something found by more than one name (an app renamed in the launcher). */
+    fun score(query: String, keys: List<SearchKey>): Int = keys.maxOfOrNull { score(query, it) } ?: 0
+
     private fun matchesWordsInOrder(queryWords: List<String>, words: List<String>): Boolean {
         var w = 0
         for (qw in queryWords) {

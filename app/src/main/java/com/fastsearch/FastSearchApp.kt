@@ -43,6 +43,7 @@ import com.fastsearch.data.AppPreferences
 import com.fastsearch.data.AppRepository
 import com.fastsearch.data.ContactRepository
 import com.fastsearch.data.DuckDuckGoClient
+import com.fastsearch.data.LauncherStateRepository
 import com.fastsearch.data.UsageStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,10 @@ class FastSearchApp : Application() {
     lateinit var usage: UsageStore
         private set
     lateinit var apps: AppRepository
+        private set
+
+    /** What PocketLauncher shares, so the app results match its drawer: hidden apps, names and shortcuts. */
+    lateinit var launcher: LauncherStateRepository
         private set
     lateinit var contacts: ContactRepository
         private set
@@ -162,7 +167,8 @@ class FastSearchApp : Application() {
         speaker = Speaker(this, preferences)
         responder = Responder { localized }
         wakeModel = WakeModel(this, appScope)
-        apps = AppRepository(this, appScope, preferences.settings)
+        launcher = LauncherStateRepository(this, appScope)
+        apps = AppRepository(this, appScope, preferences.settings, launcher.state)
         // Index apps right away so the first assistant invocation already has results.
         apps.refresh()
     }
