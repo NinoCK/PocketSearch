@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
 import com.bestassistant.language.AppLanguage
+import com.bestassistant.pocketcards.PocketCardsProvider
 import com.fastsearch.R
 import com.fastsearch.fastSearch
 import org.json.JSONArray
@@ -42,6 +43,7 @@ class Reminders(private val context: Context) {
         val reminder = Reminder(id, at, text)
         write(read() + reminder, nextId = id + 1)
         schedule(reminder)
+        PocketCardsProvider.notifyChanged(context)
         return reminder
     }
 
@@ -51,6 +53,7 @@ class Reminders(private val context: Context) {
         val all = read()
         for (reminder in all) alarms.cancel(alarmIntent(reminder))
         write(emptyList())
+        PocketCardsProvider.notifyChanged(context)
         return all.count { it.at > System.currentTimeMillis() }
     }
 
@@ -59,6 +62,7 @@ class Reminders(private val context: Context) {
     internal fun fire(id: Int) {
         val reminder = read().firstOrNull { it.id == id } ?: return
         write(read().filter { it.id != id })
+        PocketCardsProvider.notifyChanged(context)
         show(reminder)
     }
 
@@ -68,6 +72,7 @@ class Reminders(private val context: Context) {
         val now = System.currentTimeMillis()
         val (due, coming) = read().partition { it.at <= now }
         write(coming)
+        PocketCardsProvider.notifyChanged(context)
         due.forEach(::show)
         coming.forEach(::schedule)
     }

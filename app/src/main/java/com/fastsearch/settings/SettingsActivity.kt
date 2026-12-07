@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Extension
@@ -566,6 +567,9 @@ private fun SettingsScreen(
                         }
                         SwitchRow(Icons.Rounded.RecordVoiceOver, R.string.pref_spoken_title, R.string.pref_spoken_body, settings.runSpokenCommands) { on ->
                             update { it.copy(runSpokenCommands = on) }
+                        }
+                        SwitchRow(Icons.Rounded.Dashboard, R.string.pref_pocket_cards_title, R.string.pref_pocket_cards_body, settings.pocketCards) { on ->
+                            update { it.copy(pocketCards = on) }
                         }
                         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {

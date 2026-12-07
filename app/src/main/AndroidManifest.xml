@@ -88,6 +88,11 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
         </intent>
+        <!-- Pocket cards: which app is the home screen, the only reader of the cards -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <!-- "play iron maiden": find which music apps are installed -->
         <intent>
             <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
@@ -207,6 +212,24 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!--
+            Pocket cards (docs/contracts/pocket-cards.md): reminders, parking and routines for
+            PocketLauncher's panel. No permission: each call checks that the caller is the home app.
+        -->
+        <provider
+            android:name="com.bestassistant.pocketcards.PocketCardsProvider"
+            android:authorities="${applicationId}.pocketcards"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.ninock.pocket.action.POCKET_CARDS" />
+            </intent-filter>
+        </provider>
+
+        <!-- The card buttons that work without opening the app: clear the parking spot, run a routine -->
+        <receiver
+            android:name="com.bestassistant.pocketcards.CardActionReceiver"
+            android:exported="false" />
 
         <service
             android:name=".tile.SearchTileService"

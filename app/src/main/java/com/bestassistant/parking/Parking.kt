@@ -3,20 +3,30 @@ package com.bestassistant.parking
 import android.content.Context
 import android.location.Location
 import androidx.core.content.edit
+import com.bestassistant.pocketcards.PocketCardsProvider
 
 /** Where the car was left: saved on the phone only (and kept out of backups), one spot at a time. */
-class Parking(context: Context) {
+class Parking(private val context: Context) {
 
     /** [time] is when it was saved, in epoch milliseconds; [accuracy] in meters, when known. */
     data class Spot(val latitude: Double, val longitude: Double, val accuracy: Float?, val time: Long)
 
     private val prefs = context.getSharedPreferences("parking", Context.MODE_PRIVATE)
 
-    fun save(location: Location) = prefs.edit {
-        putString(KEY_LATITUDE, location.latitude.toString())
-        putString(KEY_LONGITUDE, location.longitude.toString())
-        if (location.hasAccuracy()) putFloat(KEY_ACCURACY, location.accuracy) else remove(KEY_ACCURACY)
-        putLong(KEY_TIME, System.currentTimeMillis())
+    fun save(location: Location) {
+        prefs.edit {
+            putString(KEY_LATITUDE, location.latitude.toString())
+            putString(KEY_LONGITUDE, location.longitude.toString())
+            if (location.hasAccuracy()) putFloat(KEY_ACCURACY, location.accuracy) else remove(KEY_ACCURACY)
+            putLong(KEY_TIME, System.currentTimeMillis())
+        }
+        PocketCardsProvider.notifyChanged(context)
+    }
+
+    /** Forgets the saved spot. */
+    fun clear() {
+        prefs.edit { clear() }
+        PocketCardsProvider.notifyChanged(context)
     }
 
     fun spot(): Spot? {

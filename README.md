@@ -128,6 +128,22 @@ icon when it has no clear shape. Icons keep the phone's icon shape and follow th
 colours and dark mode included. They're drawn in the background and kept in memory like the
 other icons. Off by default.
 
+## Pocket cards in PocketLauncher
+
+PocketLauncher's left panel can show **Pocket cards**: small cards that Pocket apps supply as data
+and the launcher draws in its own style. PocketSearch offers three, from what it already keeps:
+
+- **Reminders**: the next five reminders with their times; a tap opens the assistant on "show my reminders".
+- **Parking**: where you parked and since when, with *Navigate* (a map at the spot) and *Clear*
+  (forgets the spot, without opening the app). With nothing saved the card says so.
+- **Routines**: up to four of your routines as buttons that run them without opening PocketSearch
+  (replies are read out when *Spoken replies* is *Always*, otherwise shown briefly).
+
+The cards come through a content provider (`<applicationId>.pocketcards`) that answers only the
+phone's default home app and nobody else, with no network use. *Settings › Assistant › Show cards
+in PocketLauncher* (on by default) turns it off: the provider then offers no cards. The contract is
+in [docs/contracts/pocket-cards.md](docs/contracts/pocket-cards.md).
+
 ## Build and install
 
 Requirements: JDK 17+ and the Android SDK (platform 37). The Gradle wrapper is included.
@@ -212,6 +228,8 @@ app/src/main/java/
 - The optional "press play in Spotify" helper is an accessibility service limited to Spotify. It
   looks at Spotify's screen only for a few seconds after you ask to play something, taps one
   button, and stores or sends nothing.
+- Pocket cards give your reminders, parking spot and routines to the phone's home app only (the provider checks
+  who is asking), and only while *Show cards in PocketLauncher* is on.
 - Web suggestions and instant answers send what you type to DuckDuckGo, as in FastSearch.
 - Voice requests use the system recognizer, preferring offline recognition. Replies use an
   on-device text-to-speech voice.

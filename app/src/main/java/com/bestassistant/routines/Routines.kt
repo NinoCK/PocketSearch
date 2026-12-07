@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.core.content.edit
 import com.bestassistant.commands.CommandParser
 import com.bestassistant.commands.match.RoutineTrigger
+import com.bestassistant.pocketcards.PocketCardsProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,7 +40,7 @@ data class Routine(val id: String, val phrases: List<String>, val steps: List<St
 }
 
 /** The user's routines, kept on the phone; the app's router is built from their [triggers]. */
-class Routines(context: Context) {
+class Routines(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("routines", Context.MODE_PRIVATE)
     private val state = MutableStateFlow(read())
@@ -71,6 +72,7 @@ class Routines(context: Context) {
             )
         }
         prefs.edit { putString(KEY, array.toString()) }
+        PocketCardsProvider.notifyChanged(context)
     }
 
     private fun read(): List<Routine> = runCatching {
