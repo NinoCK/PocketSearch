@@ -816,4 +816,7 @@
     <string name="step_system_settings_body" formatted="false">“Brightness 50%”, “dim the screen”</string>
     <string name="step_dnd_title">Do Not Disturb access</string>
     <string name="step_dnd_body">“Silent mode”, “turn on do not disturb”. Media control often includes it already.</string>
+
+    <!-- L5: PocketLauncher's app shortcuts in the app results, as screen readers say them: the shortcut, then its app -->
+    <string name="app_shortcut_description">%1$s, a shortcut in %2$s</string>
 </resources>

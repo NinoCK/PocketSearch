@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cloud backups and device transfers skip the Home Assistant token and where the car is parked. -->
+<!--
+    Cloud backups and device transfers skip the Home Assistant token, where the car is parked, and what PocketLauncher
+    shares (it lists the apps hidden there).
+-->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="secrets.xml" />
         <exclude domain="sharedpref" path="parking.xml" />
+        <exclude domain="sharedpref" path="launcher_state.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="secrets.xml" />
         <exclude domain="sharedpref" path="parking.xml" />
+        <exclude domain="sharedpref" path="launcher_state.xml" />
     </device-transfer>
 </data-extraction-rules>

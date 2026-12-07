@@ -37,6 +37,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.Shortcut
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Contacts
@@ -74,6 +75,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -401,9 +404,8 @@ private fun AppCell(
                 )
                 .padding(top = 10.dp, bottom = 8.dp, start = 2.dp, end = 2.dp),
         ) {
-            AppIcon(
-                entry = entry,
-                modifier = Modifier
+            Box(
+                Modifier
                     .size(52.dp)
                     .graphicsLayer {
                         scaleX = scale
@@ -411,8 +413,17 @@ private fun AppCell(
                     }
                     .trackBounds(iconBounds)
                     .trackBounds(if (highlighted) topHitBounds else null),
-            )
+            ) {
+                AppIcon(entry = entry, modifier = Modifier.fillMaxSize())
+                if (entry.shortcut != null) ShortcutBadge(Modifier.align(Alignment.BottomEnd))
+            }
             Spacer(Modifier.height(6.dp))
+            // A shortcut is read as what it is, and whose.
+            val shortcutDescription = if (entry.shortcut != null) {
+                stringResource(R.string.app_shortcut_description, entry.label, entry.appLabel)
+            } else {
+                null
+            }
             Text(
                 text = entry.label,
                 style = MaterialTheme.typography.labelMedium,
@@ -420,7 +431,9 @@ private fun AppCell(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (shortcutDescription != null) Modifier.clearAndSetSemantics { contentDescription = shortcutDescription } else Modifier),
             )
         }
         DropdownMenu(
@@ -436,7 +449,7 @@ private fun AppCell(
                     actions.appInfo(entry, iconBounds.rect)
                 },
             )
-            if (!entry.isSystemApp) {
+            if (!entry.isSystemApp && entry.shortcut == null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_uninstall)) },
                     leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) },
@@ -447,6 +460,25 @@ private fun AppCell(
                 )
             }
         }
+    }
+}
+
+/** Marks a result as one of PocketLauncher's app shortcuts, on its app's icon: the icon is its app's own. */
+@Composable
+private fun ShortcutBadge(modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(20.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Icon(
+            Icons.AutoMirrored.Rounded.Shortcut,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(14.dp),
+        )
     }
 }
 

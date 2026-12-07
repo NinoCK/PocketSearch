@@ -59,6 +59,7 @@ import com.fastsearch.ui.theme.isDarkTheme
 import java.util.function.Consumer
 import kotlin.math.roundToInt
 import kotlin.reflect.KMutableProperty0
+import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Rect as ComposeRect
 
 /**
@@ -215,6 +216,12 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
         listenOnOpen(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // PocketLauncher's hidden apps, names and shortcuts: read again, and followed while the overlay shows.
+        fastSearch.launcher.watch()
+    }
+
     override fun onResume() {
         super.onResume()
         openedApp = false
@@ -229,6 +236,7 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
 
     override fun onStop() {
         super.onStop()
+        fastSearch.launcher.unwatch()
         // Covered by something else. A screen that timed out isn't: an answer may still be listened to.
         val screenOn = getSystemService(PowerManager::class.java).isInteractive
         if (!isChangingConfigurations && !awaitingResult && !isFinishing && !openedApp && screenOn) voiceSession.left()
@@ -412,6 +420,18 @@ class AssistActivity : ComponentActivity(), VoiceSession.Overlay {
     override fun openApp(entry: AppEntry, bounds: ComposeRect?) {
         haptic()
         viewModel.recordLaunch(entry)
+        val shortcut = entry.shortcut
+        if (shortcut != null) {
+            // Only the home app may open another app's shortcuts, so PocketLauncher opens it, from an intent it gives.
+            openedApp = true
+            lifecycleScope.launch {
+                if (!fastSearch.launcher.open(shortcut)) {
+                    openedApp = false
+                    toast(R.string.error_launch)
+                }
+            }
+            return
+        }
         openedApp = fastSearch.apps.launch(entry, window.decorView.onScreen(bounds), window.decorView.scaleUpFrom(bounds))
         if (!openedApp) toast(R.string.error_launch)
     }

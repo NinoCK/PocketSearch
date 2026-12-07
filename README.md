@@ -128,6 +128,24 @@ icon when it has no clear shape. Icons keep the phone's icon shape and follow th
 colours and dark mode included. They're drawn in the background and kept in memory like the
 other icons. Off by default.
 
+## With PocketLauncher
+
+When PocketLauncher is the home app, the app results
+match its drawer:
+- apps **hidden** there are left out of the results and the suggestions;
+- apps **renamed** there show the name given in the launcher, and are found by it and by their own;
+- the apps' **shortcuts** (those in their long-press menus, and those placed on home) show among
+  the app results, with the app's icon and a shortcut mark, found by their labels as you type
+  (not for commands such as "open …"). Only the home app may open another app's shortcuts, so a
+  tap asks PocketLauncher to open it.
+
+PocketLauncher shares this through a content provider that answers only PocketSearch, and only
+while its *Share with PocketSearch* setting (Settings › Search) is on. PocketSearch reads it in the
+background, keeps a copy so results never wait for it, reads again each time it opens and whenever
+the launcher says something changed, and drops the copy when the launcher stops sharing. Nothing
+changes with another home app. The contract is in
+[`docs/contracts/pocketsearch-launcher-state.md`](docs/contracts/pocketsearch-launcher-state.md).
+
 ## Build and install
 
 Requirements: JDK 17+ and the Android SDK (platform 37). The Gradle wrapper is included.
@@ -213,6 +231,8 @@ app/src/main/java/
   looks at Spotify's screen only for a few seconds after you ask to play something, taps one
   button, and stores or sends nothing.
 - Web suggestions and instant answers send what you type to DuckDuckGo, as in FastSearch.
+- What PocketLauncher shares (its hidden apps, names and shortcuts) comes over a provider on the
+  phone. The copy PocketSearch keeps stays in its private storage and is left out of backups.
 - Voice requests use the system recognizer, preferring offline recognition. Replies use an
   on-device text-to-speech voice.
 - Permissions are requested only when a feature needs them: contacts, coarse location,
